@@ -17,6 +17,7 @@ type PurchaseAction = {
 const { product } = Astro.props as { product: ProductPage };
 const hasDemo = Boolean(product.demo?.src);
 const productName = product.headline;
+const purchaseTrackingEvent = product.status === "free" ? "generate_lead" : product.status === "archive" ? "select_content" : "begin_checkout";
 const displaySpecifications = product.price
   ? [
       { label: "Price", value: product.price },
@@ -123,7 +124,7 @@ const breadcrumbSchema = {
     {purchaseActions.length || previewAction || toolActions.length ? (
       <div class="product-landing-actions" aria-label="Product actions">
         {purchaseActions.map((action, index) => (
-          <a class={actionClass(index)} data-track="begin_checkout" data-track-product={product.slug} data-track-placement="product_hero" href={action.url} target="_blank" rel="noopener noreferrer">
+          <a class={actionClass(index)} data-track={purchaseTrackingEvent} data-track-product={product.slug} data-track-placement="product_hero" href={action.url} target="_blank" rel="noopener noreferrer">
             <span class={action.icon} aria-hidden="true"></span>
             {action.label}
           </a>
@@ -352,14 +353,14 @@ const breadcrumbSchema = {
     <section class="product-final-cta" aria-labelledby="product-final-cta-title">
       <h2 id="product-final-cta-title">{product.finalCtaTitle || `Ready to download ${productName}?`}</h2>
       <p>{product.slug === "burnshaper" ? (
-        <TimedOfferText productUrl={product.route} kind="note" suffix=" 30-day refunds for purchases from October 13, 2026, 00:00 Europe/Bucharest. Earlier buyers keep lifetime refunds." />
+        <TimedOfferText productUrl={product.route} kind="note" suffix=" 30-day full-refund guarantee." />
       ) : product.slug === "kreativ-kollection-v1" ? (
         <TimedOfferText productUrl={product.route} kind="note" prefix="Get the €144 collection. " suffix=" Applicable taxes are added and calculated at checkout." />
       ) : (product.finalCtaText || product.ctaLine || product.description)}</p>
       {purchaseActions.length || previewAction || toolActions.length ? (
         <div class="product-landing-actions">
           {purchaseActions.map((action, index) => (
-            <a class={actionClass(index)} data-track="begin_checkout" data-track-product={product.slug} data-track-placement="product_footer" href={action.url} target="_blank" rel="noopener noreferrer">
+            <a class={actionClass(index)} data-track={purchaseTrackingEvent} data-track-product={product.slug} data-track-placement="product_footer" href={action.url} target="_blank" rel="noopener noreferrer">
               <span class={action.icon} aria-hidden="true"></span>
               {action.label}
             </a>

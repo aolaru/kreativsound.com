@@ -1,4 +1,4 @@
-import { products, type Product, type ProductCategory } from "./products";
+import { products, type Product, type ProductCategory, type ProductStatus } from "./products";
 import { landingCopyOverrides, type ProductLandingCopy } from "./product-content";
 import { productInstallations, type ProductInstallation } from "./product-installation";
 
@@ -30,6 +30,7 @@ export type ProductRelatedItem = {
 };
 
 export type ProductPage = {
+  status: ProductStatus;
   slug: string;
   route: string;
   hubLabel: "Sounds" | "Plugins";
@@ -596,6 +597,7 @@ export const productPages: ProductPage[] = products
     const description = override.description || defaultDescription(product, name);
 
     return {
+      status: product.status,
       slug,
       route,
       hubLabel: isPlugin ? "Plugins" : "Sounds",

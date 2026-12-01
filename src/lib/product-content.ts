@@ -22,7 +22,7 @@ export const landingCopyOverrides = {
     shortMeta: "v1.0.1 • 144 factory presets • Six character modes • macOS AU/VST3 • Windows x64 VST3",
     ctaLine: burnshaperOffer.note,
     finalCtaTitle: "Shape your sound with KS BurnShaper.",
-    finalCtaText: `${burnshaperOffer.note} 30-day refunds for purchases from October 13, 2026, 00:00 Europe/Bucharest. Earlier buyers keep lifetime refunds.`,
+    finalCtaText: `${burnshaperOffer.note} 30-day full-refund guarantee.`,
     longDescription: [
       "Control distortion separately in the low, mid, and high bands, with draggable crossovers and band solo/mute. Blend two editable ten-point waveshaping curves with smooth, hard, or stepped segments.",
       "Choose Direct, Tube, Tape, Hard, Fold, or Digital character. Input filtering and nine output filter modes shape the result, while Scream, Instability, and a switchable Afterburn tail add resonance, movement, and space.",
@@ -41,7 +41,7 @@ export const landingCopyOverrides = {
       { label: "Interface scaling", value: "100%, 125%, 150%, or 175%; remembered independently of presets and projects" },
       { label: "Activation", value: "Gumroad licence key; one-time online activation, then offline use" },
       { label: "Licence", value: "One individual user, multiple owned or controlled computers; commercial rendered audio permitted without extra royalties" },
-      { label: "Refunds", value: "30-day full refunds from October 13, 2026, 00:00 Europe/Bucharest (October 12, 21:00 UTC). Earlier purchases retain lifetime refunds." },
+      { label: "Refunds", value: "30-day full refunds; no explanation required." },
       { label: "Delivery", value: "Separate ZIP downloads with installation guides; no installer" }
     ],
     requirements: [

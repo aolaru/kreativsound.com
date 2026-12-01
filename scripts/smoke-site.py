@@ -114,7 +114,7 @@ def main() -> int:
             "/sounds/strange-signals-lite-sylenth1-presets": ["16 presets", "Sylenth1", "https://kreativ.gumroad.com/l/strange-signals-free-sylenth1-presets", "/sounds/strange-signals-sylenth1-presets"],
             "/sounds/surgical-cz-surge-xt-presets": ["132 presets", "Surge XT", "eight KS XTRA", "https://kreativ.gumroad.com/l/surgical-cz-surge-xt-presets"],
             "/plugins/ghostform": ["KS Ghostform", "Download Free", "144 factory presets", "macOS AU and VST3", "Windows 64-bit VST3", "Product Specifications", "Requirements", "Version 1.0.1", "Release notes", "Ghostform User Manual v1.0.1", "Installation", "not a standalone application", "unsigned 64-bit VST3 ZIP", "100% to 200%", "Fit mode", "Cmd/Ctrl+0", "Smoother voice stealing", "select a factory preset again"],
-            "/plugins/burnshaper": ["KS BurnShaper", "Buy on Gumroad", "144 factory presets", "macOS 12", "14.44", "unsigned", "Reason 13 on Windows", "a minimum supported Windows version has not been established", "do not disable protections", "Direct, Tube, Tape, Hard, Fold, or Digital", "fixed 4x oversampling", "Gumroad licence key", "Unactivated copies pass dry audio", "Requirements", "Installation", "Release notes", "30-day full refunds", "Earlier purchases retain lifetime refunds", "October 12, 21:00 UTC", "https://kreativ.gumroad.com/l/ks-burnshaper", "/assets/thumbs/burnshaper-interface.webp"],
+            "/plugins/burnshaper": ["KS BurnShaper", "Buy on Gumroad", "144 factory presets", "macOS 12", "14.44", "unsigned", "Reason 13 on Windows", "a minimum supported Windows version has not been established", "do not disable protections", "Direct, Tube, Tape, Hard, Fold, or Digital", "fixed 4x oversampling", "Gumroad licence key", "Unactivated copies pass dry audio", "Requirements", "Installation", "Release notes", "30-day full refunds", "https://kreativ.gumroad.com/l/ks-burnshaper", "/assets/thumbs/burnshaper-interface.webp"],
             "/posts/burnshaper-release-2026-10-10.html": ["KS BurnShaper", "144 factory presets", "macOS 12", "Windows", "unsigned", "November 9", "€19", "https://kreativ.gumroad.com/l/ks-burnshaper"],
             "/tools/": ["Preset Mutator Free", "3 free / 32 Pro", "Free + Pro", "Open Preset Mutator Pro", "Get Pro for €19", "Wave Mutator Free", "Pattern Mutator Free"],
             "/tools/pattern-mutator/": ["Pattern Mutator Free", "Generate. Lock. Mutate.", "Set the musical boundaries", "Download MIDI", "Selected velocity"],
@@ -183,6 +183,18 @@ def main() -> int:
             for text in ("BIOFORMS Lite has moved", 'content="noindex,follow"', 'href="https://kreativsound.com/sounds/bioforms-lite-synplant-2-presets"', 'content="0; url=/sounds/bioforms-lite-synplant-2-presets"'):
                 require(dom, text, route, errors)
 
+        # Product CTAs must report the same action type as their catalog cards.
+        for route, event in (
+            ("/plugins/ghostform", "generate_lead"),
+            ("/sounds/brutus-lite-imposcar-presets", "generate_lead"),
+            ("/sounds/abyss-pro-53-presets", "select_content"),
+            ("/sounds/brutus-imposcar-presets", "begin_checkout"),
+        ):
+            dom = fetch_html(base_url + route)
+            for placement in ("product_hero", "product_footer"):
+                if not re.search(rf'data-track="{event}"[^>]*data-track-placement="{placement}"', dom):
+                    errors.append(f"{route}: {placement} must use {event}")
+
         for route, needles in pages.items():
             dom = fetch_html(base_url + route)
             forbid(dom, "BIOFORMS 2 Lite", route, errors)
@@ -190,7 +202,7 @@ def main() -> int:
                 require(dom, needle, route, errors)
 
             if route == "/plugins/burnshaper":
-                for text in ("Version 1.0.1", "100%, 125%, 150%, and 175%", "remembered independently of presets and projects", "does not change the sound, presets, or existing projects", "Earlier buyers keep lifetime refunds."):
+                for text in ("Version 1.0.1", "100%, 125%, 150%, and 175%", "remembered independently of presets and projects", "does not change the sound, presets, or existing projects", "30-day full-refund guarantee."):
                     require(dom, text, route, errors)
                 forbid(dom, "Includes a lifetime, no-questions-asked refund promise.", route, errors)
                 schema = next((json.loads(value) for value in re.findall(r'<script\b[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', dom, re.S)
@@ -245,9 +257,7 @@ def main() -> int:
             if route == "/refunds/":
                 require(dom, "KS BurnShaper", route, errors)
                 require(dom, "30-day full-refund guarantee", route, errors)
-                require(dom, "Purchases before that cutoff retain", route, errors)
-                require(dom, "does not remove earlier buyers' lifetime refund rights", route, errors)
-                require(dom, "October 12 at 21:00 UTC", route, errors)
+                forbid(dom, "lifetime refund", route, errors)
             if route == "/license/":
                 require(dom, "KS BurnShaper plugin", route, errors)
 

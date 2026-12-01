@@ -73,7 +73,9 @@ jobs:
           npm run check:preset-mutator-pro
           python3 scripts/check-product-assets.py
           npm run check:thumbnails
+          npm run check:pattern-mutator
           npm run check:wave-mutator
+          npm run check:wave-mutator-pro
           npm run check:tool-releases
           npm run check:search
           npm run check:links
