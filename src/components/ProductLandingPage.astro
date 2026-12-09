@@ -235,6 +235,8 @@ const breadcrumbSchema = {
     </section>
   ) : null}
 
+  {["acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"].includes(product.slug) && <section class="product-landing-section"><h2>Explore the complete collection</h2><p>Get all five Legacy packs with 579 WAV files for €9, or choose this individual pack for €3.</p><p><a href="/sounds/legacy-loops-collection">View the Legacy Loops Collection</a></p></section>}
+
   {product.slug === "preset-mutator" ? <PresetMutatorDetails /> : null}
   {product.slug === "kreativ-kollection-v1" ? <KollectionDetails /> : null}
 

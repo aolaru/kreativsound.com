@@ -15,6 +15,200 @@ export type ProductLandingCopy = {
 };
 
 export const landingCopyOverrides = {
+  "legacy-loops-collection": {
+    "subtitle": "Five Legacy loop packs with 579 WAV files for electronic and experimental production.",
+    "shortMeta": "579 WAV files • 44.1 kHz WAV • €9",
+    "ctaLine": "Available as a digital download on Gumroad.",
+    "includedProducts": ["acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"],
+    "longDescription": [
+      "Five complete packs: Acid (111), Circuit (144), Pulse (186), Rust (81), and Haze (57).",
+      "Five separate ZIP downloads. The same complete packs are also sold individually; no exclusive audio is included.",
+      "BPM and key information has not been comprehensively verified and is not supplied in the filenames. Audition and adjust playback, stretching, and project tempo as needed.",
+      "Royalty-free use in finished commercial and non-commercial productions under the included single-user licence. The sample files may not be shared, resold, or redistributed as a sound library."
+    ],
+    "specifications": [
+      {
+        "label": "Included",
+        "value": "579 WAV files"
+      },
+      {
+        "label": "Format",
+        "value": "44.1 kHz PCM WAV; Acid, Circuit, Pulse, and Rust include 16-bit and 24-bit files; Haze is 16-bit."
+      },
+      {
+        "label": "Delivery",
+        "value": "Digital ZIP download via Gumroad"
+      },
+      {
+        "label": "Licence",
+        "value": "Single-user licence; royalty-free use in finished productions"
+      }
+    ],
+    "requirements": [
+      "Use a DAW, sampler, or audio editor that supports PCM WAV audio. No additional instrument or effects plugin is required."
+    ]
+  },
+  "acid-legacy": {
+    "subtitle": "111 WAV files of 303-style bassline loops and resonant electronic phrases.",
+    "shortMeta": "111 WAV files • 44.1 kHz WAV • €3",
+    "ctaLine": "Available as a digital download on Gumroad.",
+    "longDescription": [
+      "111 WAV files organised into source folders, with artwork, a readme, and a licence.",
+      "Also available in the five-pack Legacy Loops Collection for €9.",
+      "BPM and key information has not been comprehensively verified and is not supplied in the filenames. Audition and adjust playback, stretching, and project tempo as needed.",
+      "Royalty-free use in finished commercial and non-commercial productions under the included single-user licence. The sample files may not be shared, resold, or redistributed as a sound library."
+    ],
+    "specifications": [
+      {
+        "label": "Included",
+        "value": "111 WAV files"
+      },
+      {
+        "label": "Format",
+        "value": "44.1 kHz PCM WAV, 16-bit and 24-bit."
+      },
+      {
+        "label": "Delivery",
+        "value": "Digital ZIP download via Gumroad"
+      },
+      {
+        "label": "Licence",
+        "value": "Single-user licence; royalty-free use in finished productions"
+      }
+    ],
+    "requirements": [
+      "Use a DAW, sampler, or audio editor that supports PCM WAV audio. No additional instrument or effects plugin is required."
+    ]
+  },
+  "circuit-legacy": {
+    "subtitle": "144 WAV files of electronic drum grooves and rhythmic loops.",
+    "shortMeta": "144 WAV files • 44.1 kHz WAV • €3",
+    "ctaLine": "Available as a digital download on Gumroad.",
+    "longDescription": [
+      "144 WAV files organised into source folders, with artwork, a readme, and a licence.",
+      "Also available in the five-pack Legacy Loops Collection for €9.",
+      "BPM and key information has not been comprehensively verified and is not supplied in the filenames. Audition and adjust playback, stretching, and project tempo as needed.",
+      "Royalty-free use in finished commercial and non-commercial productions under the included single-user licence. The sample files may not be shared, resold, or redistributed as a sound library."
+    ],
+    "specifications": [
+      {
+        "label": "Included",
+        "value": "144 WAV files"
+      },
+      {
+        "label": "Format",
+        "value": "44.1 kHz PCM WAV, 16-bit and 24-bit."
+      },
+      {
+        "label": "Delivery",
+        "value": "Digital ZIP download via Gumroad"
+      },
+      {
+        "label": "Licence",
+        "value": "Single-user licence; royalty-free use in finished productions"
+      }
+    ],
+    "requirements": [
+      "Use a DAW, sampler, or audio editor that supports PCM WAV audio. No additional instrument or effects plugin is required."
+    ]
+  },
+  "pulse-legacy": {
+    "subtitle": "186 WAV files of synth sequences, arpeggios, and rhythmic phrases.",
+    "shortMeta": "186 WAV files • 44.1 kHz WAV • €3",
+    "ctaLine": "Available as a digital download on Gumroad.",
+    "longDescription": [
+      "186 WAV files organised into source folders, with artwork, a readme, and a licence.",
+      "Also available in the five-pack Legacy Loops Collection for €9.",
+      "BPM and key information has not been comprehensively verified and is not supplied in the filenames. Audition and adjust playback, stretching, and project tempo as needed.",
+      "Royalty-free use in finished commercial and non-commercial productions under the included single-user licence. The sample files may not be shared, resold, or redistributed as a sound library."
+    ],
+    "specifications": [
+      {
+        "label": "Included",
+        "value": "186 WAV files"
+      },
+      {
+        "label": "Format",
+        "value": "44.1 kHz PCM WAV, 16-bit and 24-bit."
+      },
+      {
+        "label": "Delivery",
+        "value": "Digital ZIP download via Gumroad"
+      },
+      {
+        "label": "Licence",
+        "value": "Single-user licence; royalty-free use in finished productions"
+      }
+    ],
+    "requirements": [
+      "Use a DAW, sampler, or audio editor that supports PCM WAV audio. No additional instrument or effects plugin is required."
+    ]
+  },
+  "rust-legacy": {
+    "subtitle": "81 WAV files of lo-fi and experimental loops with rough texture.",
+    "shortMeta": "81 WAV files • 44.1 kHz WAV • €3",
+    "ctaLine": "Available as a digital download on Gumroad.",
+    "longDescription": [
+      "81 WAV files organised into source folders, with artwork, a readme, and a licence.",
+      "Also available in the five-pack Legacy Loops Collection for €9.",
+      "BPM and key information has not been comprehensively verified and is not supplied in the filenames. Audition and adjust playback, stretching, and project tempo as needed.",
+      "Royalty-free use in finished commercial and non-commercial productions under the included single-user licence. The sample files may not be shared, resold, or redistributed as a sound library."
+    ],
+    "specifications": [
+      {
+        "label": "Included",
+        "value": "81 WAV files"
+      },
+      {
+        "label": "Format",
+        "value": "44.1 kHz PCM WAV, 16-bit and 24-bit."
+      },
+      {
+        "label": "Delivery",
+        "value": "Digital ZIP download via Gumroad"
+      },
+      {
+        "label": "Licence",
+        "value": "Single-user licence; royalty-free use in finished productions"
+      }
+    ],
+    "requirements": [
+      "Use a DAW, sampler, or audio editor that supports PCM WAV audio. No additional instrument or effects plugin is required."
+    ]
+  },
+  "haze-legacy": {
+    "subtitle": "57 WAV files of atmospheric loops, ambient textures, and sound effects.",
+    "shortMeta": "57 WAV files • 44.1 kHz WAV • €3",
+    "ctaLine": "Available as a digital download on Gumroad.",
+    "longDescription": [
+      "57 WAV files organised into source folders, with artwork, a readme, and a licence.",
+      "Also available in the five-pack Legacy Loops Collection for €9.",
+      "BPM and key information has not been comprehensively verified and is not supplied in the filenames. Audition and adjust playback, stretching, and project tempo as needed.",
+      "Royalty-free use in finished commercial and non-commercial productions under the included single-user licence. The sample files may not be shared, resold, or redistributed as a sound library."
+    ],
+    "specifications": [
+      {
+        "label": "Included",
+        "value": "57 WAV files"
+      },
+      {
+        "label": "Format",
+        "value": "44.1 kHz PCM WAV, 16-bit."
+      },
+      {
+        "label": "Delivery",
+        "value": "Digital ZIP download via Gumroad"
+      },
+      {
+        "label": "Licence",
+        "value": "Single-user licence; royalty-free use in finished productions"
+      }
+    ],
+    "requirements": [
+      "Use a DAW, sampler, or audio editor that supports PCM WAV audio. No additional instrument or effects plugin is required."
+    ]
+  },
+
   ...newPresetCopy,
   ...recentPresetCopy,
   "burnshaper": {
@@ -314,19 +508,19 @@ export const landingCopyOverrides = {
   },
   "bioforms-synplant-2-presets": {
     subtitle: "128 evolving presets for organic motion, cinematic atmospheres, and wild textures.",
-    shortMeta: "128 presets • Synplant 2 • Seven categories • Includes all 32 Lite sounds",
+    shortMeta: "128 presets • Synplant 2 • Seven categories • Includes all 16 Lite sounds",
     ctaLine: "Get the full 128-preset BIOFORMS 2 bank on Gumroad.",
     longDescription: [
       "BIOFORMS 2 explores Synplant 2's organic side with evolving pads and drones, basses, keys, vocal textures, hybrid multis, and abstract sound-design material for ambient, cinematic, and experimental music.",
       "Version 2 adds 93 cinematic, abstract, and wild variations alongside the core sounds, with consistent category naming and refined note response across the new material. Explore, mutate, and re-seed the sounds inside Synplant 2.",
-      "The full collection includes all 32 Lite presets plus 96 additional sounds: 128 unique presets, not 160. A preset list, installation readme, and license are included."
+      "The full collection includes all 16 Lite presets plus 112 additional sounds: 128 unique presets, not 144. A preset list, installation readme, and license are included."
     ],
     specifications: [
       { label: "Product type", value: "Preset bank" },
       { label: "Synth", value: "Sonic Charge Synplant 2" },
       { label: "Format", value: "128 .synplant preset files in a ZIP" },
       { label: "Categories", value: "15 BASS, 15 DRONE, 22 FX, 14 KEYS, 29 MULTI, 22 PAD, and 11 VOX" },
-      { label: "Lite selection", value: "All 32 Lite presets are included in Full" },
+      { label: "Lite selection", value: "All 16 Lite presets are included in Full" },
       { label: "Extras", value: "Preset list, installation readme, and license" },
       { label: "License", value: "Personal and commercial music, film, game, and client projects; no preset redistribution or resale" }
     ],
@@ -336,18 +530,18 @@ export const landingCopyOverrides = {
     ]
   },
   "bioforms-lite-synplant-2-presets": {
-    subtitle: "32 free Synplant 2 presets selected from BIOFORMS 2 Full.",
-    shortMeta: "32 presets • Synplant 2 • Seven categories • Free subset of BIOFORMS 2",
+    subtitle: "16 free Synplant 2 presets selected from BIOFORMS 2 Full.",
+    shortMeta: "16 presets • Synplant 2 • Seven categories • Free subset of BIOFORMS 2",
     ctaLine: "Enter 0 on Gumroad to download free. Contributions are optional.",
     longDescription: [
       "BIOFORMS Lite introduces the bank's organic movement, cinematic atmospheres, and abstract experimental textures with a selection from the core, cinematic, abstract, and wild material.",
-      "All 32 Lite presets are also in the full 128-preset bank. Lite is a subset, not an extra expansion for existing Full owners. The ZIP includes a preset list, installation readme, and license."
+      "All 16 Lite presets are also in the full 128-preset bank. Lite is a subset, not an extra expansion for existing Full owners. The ZIP includes a preset list, installation readme, and license."
     ],
     specifications: [
       { label: "Product type", value: "Free preset bank" },
       { label: "Synth", value: "Sonic Charge Synplant 2" },
-      { label: "Format", value: "32 .synplant preset files in a ZIP" },
-      { label: "Categories", value: "4 BASS, 4 DRONE, 6 FX, 4 KEYS, 5 MULTI, 5 PAD, and 4 VOX" },
+      { label: "Format", value: "16 .synplant preset files in a ZIP" },
+      { label: "Categories", value: "2 BASS, 2 DRONE, 2 FX, 2 KEYS, 2 MULTI, 3 PAD, and 3 VOX" },
       { label: "Extras", value: "Preset list, ReadMe.txt, and License.txt" },
       { label: "Access", value: "Free on Gumroad; optional contributions" },
       { label: "License", value: "Royalty-free commercial and non-commercial music; no preset redistribution, resale, or inclusion in other preset packs" }

@@ -89,6 +89,7 @@ type ProductPageOverride = Partial<Pick<
 >>;
 
 const productPageOverrides: Record<string, ProductPageOverride> = {
+  "legacy-loops-collection": { headline: "Legacy Loops Collection", kicker: "Five-pack sample bundle", description: "Five Legacy loop packs with 579 WAV files for acid basslines, electronic drums, synth sequences, lo-fi loops, and atmospheric textures." },
   "brutus-imposcar-presets": { headline: "BRUTUS", description: "Atmospheric presets for GForce impOSCar 2 and 3, including individual files, installation guidance, and compatibility notes.", kicker: "impOSCar preset collection" },
   "brutus-lite-imposcar-presets": { headline: "BRUTUS Lite", description: "16 free atmospheric sounds for GForce impOSCar 2 and 3, with installation and compatibility notes.", kicker: "Free impOSCar preset collection" },
   "strange-signals-sylenth1-presets": { headline: "STRANGE SIGNALS", description: "122 atmospheric and experimental Sylenth1 presets in one FXB bank for drones, textures, sequences, and effects.", kicker: "Sylenth1 preset bank" },
@@ -96,12 +97,12 @@ const productPageOverrides: Record<string, ProductPageOverride> = {
   "surgical-cz-surge-xt-presets": { headline: "SURGICAL CZ", description: "132 free CZ-inspired Surge XT presets, including eight alternate versions, with embedded wavetable data.", kicker: "Free Surge XT preset bank" },
   "bioforms-synplant-2-presets": {
     headline: "BIOFORMS 2",
-    description: "128 evolving Synplant 2 presets across seven categories for organic motion, cinematic atmospheres, and experimental textures. Includes all 32 Lite sounds.",
+    description: "128 evolving Synplant 2 presets across seven categories for organic motion, cinematic atmospheres, and experimental textures. Includes all 16 Lite sounds.",
     kicker: "Synplant 2 preset bank"
   },
   "bioforms-lite-synplant-2-presets": {
     headline: "BIOFORMS Lite",
-    description: "32 free Synplant 2 presets selected from BIOFORMS 2 Full: basses, drones, FX, keys, multis, pads, and vocals. Preset list, installation readme, and license included.",
+    description: "16 free Synplant 2 presets selected from BIOFORMS 2 Full: basses, drones, FX, keys, multis, pads, and vocals. Preset list, installation readme, and license included.",
     kicker: "Free Synplant 2 preset bank"
   },
   "obsidian-serum-2-presets": {
@@ -237,19 +238,19 @@ const liteComparisons: Record<string, ProductLiteComparison> = {
   },
   "bioforms-lite-synplant-2-presets": {
     title: "BIOFORMS Lite vs BIOFORMS 2",
-    intro: "Try all seven categories free. Full includes these 32 sounds plus 96 more.",
+    intro: "Try all seven categories free. Full includes these 16 sounds plus 112 more.",
     liteLabel: "Lite",
     fullLabel: "BIOFORMS 2 Full",
     rows: [
-      { label: "Included", lite: "32 selected presets", full: "128 unique presets, including all Lite sounds" },
-      { label: "Categories", lite: "4 basses, 4 drones, 6 FX, 4 keys, 5 multis, 5 pads, 4 vocals", full: "15 basses, 15 drones, 22 FX, 14 keys, 29 multis, 22 pads, 11 vocals" },
+      { label: "Included", lite: "16 selected presets", full: "128 unique presets, including all Lite sounds" },
+      { label: "Categories", lite: "2 basses, 2 drones, 2 FX, 2 keys, 2 multis, 3 pads, 3 vocals", full: "15 basses, 15 drones, 22 FX, 14 keys, 29 multis, 22 pads, 11 vocals" },
       { label: "Price", lite: "Free; optional contributions", full: "€9" }
     ],
     upgradeUrl: "https://kreativ.gumroad.com/l/bioforms-synplant-2-presets",
     upgradeLabel: "Get BIOFORMS 2 Full",
     secondaryUrl: "/sounds/bioforms-synplant-2-presets",
     secondaryLabel: "View full details",
-    note: "Lite is a subset. Owning both gives you 128 unique sounds, not 160. Both editions require Synplant 2; Synplant 1 is not supported."
+    note: "Lite is a subset. Owning both gives you 128 unique sounds, not 144. Both editions require Synplant 2; Synplant 1 is not supported."
   },
   "obsidian-lite-serum-2-presets": {
     title: "OBSIDIAN Lite vs Full",

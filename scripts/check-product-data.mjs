@@ -135,8 +135,9 @@ for (const product of products) {
     errors.push(`${product.title}: missing demo asset ${product.demo.src}`);
   }
   if (paidSoundCategories.has(product.category)) {
-    if (product.price !== "9 EUR") errors.push(`${product.title}: paid sound pack price should be 9 EUR.`);
-    if (product.priceAmount !== 9) errors.push(`${product.title}: paid sound pack priceAmount should be 9.`);
+    const expectedPrice = ["acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"].includes(slugFromDetailsUrl(product.detailsUrl)) ? 3 : 9;
+    if (product.price !== `${expectedPrice} EUR`) errors.push(`${product.title}: paid sound pack price should be ${expectedPrice} EUR.`);
+    if (product.priceAmount !== expectedPrice) errors.push(`${product.title}: paid sound pack priceAmount should be ${expectedPrice}.`);
     if (product.priceCurrency !== "EUR") errors.push(`${product.title}: paid sound pack priceCurrency should be EUR.`);
   }
 }

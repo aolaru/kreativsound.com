@@ -92,7 +92,7 @@ function ctaTrackingEvent(product: { status?: string }) {
                   )}
                   <span class="product-meta">{item.format} | {item.count}</span>
                   {item.price ? <span class="product-price"><TimedOfferText productUrl={item.detailsUrl} value={item.price} /></span> : null}
-                  {isBundle ? <span class="product-bundle-offer">16 products · €144 individual value</span> : null}
+                  {item.detailsUrl === "/sounds/kreativ-kollection-v1" ? <span class="product-bundle-offer">16 products · €144 individual value</span> : item.detailsUrl === "/sounds/legacy-loops-collection" ? <span class="product-bundle-offer">5 packs · 579 WAV files · €15 individual value</span> : null}
                   <span class="product-use">{item.useCase}</span>
                   {item.demo?.src ? (
                     <div class="product-card-demo">
