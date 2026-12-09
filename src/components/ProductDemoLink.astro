@@ -1,5 +1,5 @@
 ---
-const { slug } = Astro.props as { slug: string };
+const { slug, cover = false } = Astro.props as { slug: string; cover?: boolean };
 type Demo = { url: string; label: string; note?: string; videoUrl?: string; videoLabel?: string; embed?: { id: string; poster: string; title: string; posterAlt: string } };
 const demos: Record<string, Demo> = {
   "brutus-imposcar-presets": { url: "https://www.youtube.com/watch?v=FvP9J4v9Jrs", label: "Watch the BRUTUS sound demo", note: "The video features 16 sounds recorded in impOSCar 3, with two additional drone-pad performances. Related impOSCar 2 sounds may differ." },
@@ -25,19 +25,23 @@ const demo = demos[slug];
 ---
 {demo && (
   <section class="product-landing-demo" aria-label="Product demo">
-    <h2>Hear the sounds</h2>
-    {demo.embed && (
+    {!cover && <h2>Hear the sounds</h2>}
+    {demo.embed && (cover ? (
+      <div class="product-video-player">
+        <iframe src={`https://www.youtube-nocookie.com/embed/${demo.embed.id}?rel=0`} title={demo.embed.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+    ) : (
       <div class="product-video-player" data-product-video-player>
         <a class="product-video-preview" href={demo.url} target="_blank" rel="noopener noreferrer" aria-label={`Play ${demo.embed.title} (loads YouTube)`} data-product-video-id={demo.embed.id} data-product-video-title={demo.embed.title}>
           <img src={demo.embed.poster} width="1536" height="1024" loading="lazy" alt={demo.embed.posterAlt} />
           <span class="product-video-play"><span aria-hidden="true">▶</span> Play full demo</span>
         </a>
       </div>
-    )}
+    ))}
     {demo.videoUrl && <p><a href={demo.videoUrl} target="_blank" rel="noopener noreferrer">{demo.videoLabel}</a></p>}
     <p><a href={demo.url} target="_blank" rel="noopener noreferrer">{demo.label}</a></p>
     {demo.note && <p>{demo.note}</p>}
-    {demo.embed && <p>YouTube loads only when you press play.</p>}
+    {demo.embed && !cover && <p>YouTube loads only when you press play.</p>}
   </section>
 )}
 

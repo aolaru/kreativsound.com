@@ -15,6 +15,7 @@ type PurchaseAction = {
 };
 
 const { product } = Astro.props as { product: ProductPage };
+const videoCover = ["acid-legacy", "circuit-legacy", "pulse-legacy"].includes(product.slug);
 const hasDemo = Boolean(product.demo?.src);
 const productName = product.headline;
 const purchaseTrackingEvent = product.status === "free" ? "generate_lead" : product.status === "archive" ? "select_content" : "begin_checkout";
@@ -151,7 +152,7 @@ const breadcrumbSchema = {
     ) : null}
     {product.shortMeta ? <p class="product-landing-meta">{product.shortMeta}</p> : null}
 
-    {product.slug === "ghostform" ? <GhostformDemo /> : (
+    {product.slug === "ghostform" ? <GhostformDemo /> : videoCover ? <ProductDemoLink slug={product.slug} cover /> : (
       <figure class="product-landing-media">
         <img class="product-landing-image" src={product.image} width="1040" height="585" alt={product.imageAlt} />
       </figure>
@@ -167,7 +168,7 @@ const breadcrumbSchema = {
       </section>
     ) : null}
 
-    <ProductDemoLink slug={product.slug} />
+    {!videoCover && <ProductDemoLink slug={product.slug} />}
 
   </header>
 
