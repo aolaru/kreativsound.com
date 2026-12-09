@@ -74,7 +74,7 @@ for (const [getOffer, expiry, before, after] of [
 const productSlugs = products.map((product) => slugFromDetailsUrl(product.detailsUrl)).filter(Boolean);
 const productSlugSet = new Set(productSlugs);
 const landingCopySlugSet = new Set(Object.keys(landingCopyOverrides));
-const paidSoundCategories = new Set(["Presets", "Samples"]);
+const paidSoundCategories = new Set(["Presets", "Samples", "Loops"]);
 const allowedStatuses = new Set(["available", "comingSoon", "free", "archive"]);
 
 const bundleCopy = landingCopyOverrides["kreativ-kollection-v1"];

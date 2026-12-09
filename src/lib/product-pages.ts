@@ -388,6 +388,8 @@ function categoryKicker(category: ProductCategory) {
       return "Preset pack";
     case "Samples":
       return "Sample collection";
+    case "Loops":
+      return "Loop collection";
     case "Free":
       return "Free release";
     case "Legacy":
@@ -396,7 +398,7 @@ function categoryKicker(category: ProductCategory) {
 }
 
 function productVariant(slug: string, category: ProductCategory): ProductPage["variant"] {
-  if (category === "Bundle") return "bundle";
+  if (category === "Bundle" || slug === "legacy-loops-collection") return "bundle";
   if (category === "Legacy") return "archive";
   if (category === "Free") return "free";
 
@@ -416,6 +418,7 @@ function defaultDescription(product: Product, name: string) {
     Tools: "a Kreativ Sound browser tool",
     Presets: "a Kreativ Sound preset bank",
     Samples: "a Kreativ Sound sample collection",
+    Loops: "a Kreativ Sound loop collection",
     Free: "a free Kreativ Sound release",
     Legacy: "a Kreativ Sound archive release"
   };
@@ -454,6 +457,8 @@ function productTypeLabel(category: ProductCategory) {
       return "Browser sound-design tool";
     case "Samples":
       return "Sample collection";
+    case "Loops":
+      return "Loop collection";
     case "Free":
       return "Free release";
     case "Legacy":
@@ -478,7 +483,7 @@ function defaultRequirements(product: Product) {
     ];
   }
 
-  if (product.category === "Samples") {
+  if (product.category === "Samples" || product.category === "Loops") {
     return [
       "Use any DAW, sampler, or audio editor that can import WAV audio.",
       "No specific synth plugin is required."
@@ -514,13 +519,13 @@ function demoBlurb(product: Product, name: string) {
 }
 
 function includedGroupTitle(product: Product) {
-  if (product.category === "Samples") return "Samples / Audio Packs";
+  if (product.category === "Samples" || product.category === "Loops") return "Samples / Audio Packs";
   if (product.category === "Free" || product.category === "Legacy") return "Free / Legacy";
   return "Preset Banks";
 }
 
 function includedItemDetail(product: Product) {
-  if (product.category === "Samples") return product.useCase.toLowerCase();
+  if (product.category === "Samples" || product.category === "Loops") return product.useCase.toLowerCase();
   return product.format;
 }
 

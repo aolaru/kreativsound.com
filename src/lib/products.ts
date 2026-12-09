@@ -1,6 +1,6 @@
 import { burnshaperOffer, kollectionOffer } from "./plugin-offers.ts";
 
-export type ProductCategory = "Bundle" | "Tools" | "Presets" | "Samples" | "Free" | "Legacy";
+export type ProductCategory = "Bundle" | "Tools" | "Presets" | "Samples" | "Loops" | "Free" | "Legacy";
 export type ProductStatus = "available" | "comingSoon" | "free" | "archive";
 
 export type ProductDemo = {
@@ -106,7 +106,7 @@ export const products: Product[] = [
   },
   {
     title: "Legacy Loops Collection - Five WAV Packs",
-    category: "Bundle",
+    category: "Loops",
     status: "available",
     url: "https://kreativ.gumroad.com/l/ooyvu",
     detailsUrl: "/sounds/legacy-loops-collection",
@@ -121,7 +121,7 @@ export const products: Product[] = [
   },
   {
     title: "Acid Legacy - 303-Style Bassline Loops",
-    category: "Samples",
+    category: "Loops",
     status: "available",
     url: "https://kreativ.gumroad.com/l/zsrpeg",
     detailsUrl: "/sounds/acid-legacy",
@@ -136,7 +136,7 @@ export const products: Product[] = [
   },
   {
     title: "Circuit Legacy - Electronic Drum Loops",
-    category: "Samples",
+    category: "Loops",
     status: "available",
     url: "https://kreativ.gumroad.com/l/ggmvay",
     detailsUrl: "/sounds/circuit-legacy",
@@ -151,7 +151,7 @@ export const products: Product[] = [
   },
   {
     title: "Pulse Legacy - Synth Sequences & Arpeggios",
-    category: "Samples",
+    category: "Loops",
     status: "available",
     url: "https://kreativ.gumroad.com/l/aenqyb",
     detailsUrl: "/sounds/pulse-legacy",
@@ -166,7 +166,7 @@ export const products: Product[] = [
   },
   {
     title: "Rust Legacy - Lo-Fi & Experimental Loops",
-    category: "Samples",
+    category: "Loops",
     status: "available",
     url: "https://kreativ.gumroad.com/l/cwefkn",
     detailsUrl: "/sounds/rust-legacy",
@@ -181,7 +181,7 @@ export const products: Product[] = [
   },
   {
     title: "Haze Legacy - Atmospheric Loops",
-    category: "Samples",
+    category: "Loops",
     status: "available",
     url: "https://kreativ.gumroad.com/l/uuzafc",
     detailsUrl: "/sounds/haze-legacy",
@@ -746,13 +746,14 @@ export const products: Product[] = [
   }
 ];
 
-export const preferredCategoryOrder: ProductCategory[] = ["Bundle", "Tools", "Presets", "Samples", "Free", "Legacy"];
+export const preferredCategoryOrder: ProductCategory[] = ["Bundle", "Tools", "Presets", "Samples", "Loops", "Free", "Legacy"];
 
 export const categoryLabels: Record<ProductCategory, string> = {
   Bundle: "Bundles",
   Tools: "Creative Tools",
   Presets: "Preset Packs",
   Samples: "Sample Packs",
+  Loops: "Loops Packs",
   Free: "Free Packs",
   Legacy: "Legacy Archive"
 };
@@ -762,6 +763,7 @@ export const categoryIds: Record<ProductCategory, string> = {
   Tools: "catalog-tools",
   Presets: "catalog-presets",
   Samples: "catalog-samples",
+  Loops: "catalog-loops",
   Free: "catalog-free",
   Legacy: "catalog-legacy"
 };

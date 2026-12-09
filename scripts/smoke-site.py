@@ -334,6 +334,16 @@ def main() -> int:
                 require(dom, 'class="catalog-anchor-links"', route, errors)
                 require(dom, 'href="#catalog-presets"', route, errors)
                 require(dom, 'href="#catalog-samples"', route, errors)
+                require(dom, 'href="#catalog-loops"', route, errors)
+                for section_id, expected, forbidden in (("catalog-bundle", ["Kreativ Kollection V1"], ["Legacy Loops Collection"]), ("catalog-samples", ["SFXS 2"], ["Legacy Loops Collection", "Acid Legacy"]), ("catalog-loops", ["Legacy Loops Collection", "Acid Legacy", "Circuit Legacy", "Pulse Legacy", "Rust Legacy", "Haze Legacy"], [])):
+                    section = re.search(rf'<section\b[^>]*id="{section_id}"[^>]*>(.*?)</section>', dom, re.S)
+                    if not section:
+                        errors.append(f"{route}: missing {section_id} section")
+                        continue
+                    for text in expected:
+                        require(section.group(1), text, section_id, errors)
+                    for text in forbidden:
+                        forbid(section.group(1), text, section_id, errors)
                 require(dom, 'href="#catalog-free"', route, errors)
                 require(dom, 'href="#catalog-legacy"', route, errors)
                 forbid(dom, 'data-catalog-query', route, errors)

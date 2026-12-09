@@ -12,12 +12,12 @@ const categories = [
   ...preferredCategoryOrder.filter((category) => discoveredCategories.includes(category)),
   ...discoveredCategories.filter((category) => !preferredCategoryOrder.includes(category))
 ].filter((category) => visibleCategories.includes(category));
-const anchorCategories = categories.filter((category) => ["Presets", "Samples", "Free", "Legacy"].includes(category));
+const anchorCategories = categories.filter((category) => ["Presets", "Samples", "Loops", "Free", "Legacy"].includes(category));
 const CategoryHeading = "h2";
 
-function ctaText(product: { category: string; status?: string }) {
+function ctaText(product: { category: string; status?: string; detailsUrl?: string }) {
   if (product.status === "free" || product.category === "Free") return "Download Free";
-  if (product.category === "Bundle") return "Get the bundle";
+  if (product.category === "Bundle" || product.detailsUrl === "/sounds/legacy-loops-collection") return "Get the bundle";
   if (product.category === "Tools") return "Get Tool";
   if (product.category === "Legacy") return "View Archive";
   return "Get Pack";
