@@ -12,6 +12,9 @@ export type SiteUpdate = {
 };
 
 export const siteUpdates: SiteUpdate[] = [
+  { date: "2026-12-09", kind: "new", title: "Legacy Loops Collection added to the catalog", description: "Explore five loop packs with 579 WAV files, available individually or together as a collection.", href: "/sounds/legacy-loops-collection" },
+  { date: "2026-12-09", kind: "update", title: "Loop packs now have their own section", description: "Find the Legacy collection and its five individual packs together under Loops Packs on the Sounds page.", href: "/sounds/#catalog-loops" },
+  { date: "2026-12-09", kind: "update", title: "BIOFORMS Lite details updated", description: "The free Synplant 2 edition now lists 16 presets, with updated artwork and Full-versus-Lite details.", href: "/sounds/bioforms-lite-synplant-2-presets" },
   { date: "2026-11-23", kind: "new", title: "BRUTUS and BRUTUS Lite added to the catalog", description: "Explore impOSCar 2 and 3 sounds, with separate file counts and compatibility notes.", href: "/sounds/brutus-imposcar-presets", releaseNote: "/posts/new-preset-catalog-november-2026.html" },
   { date: "2026-11-23", kind: "new", title: "STRANGE SIGNALS and Lite added to the catalog", description: "Discover 122 Sylenth1 presets or try the free 16-preset selection.", href: "/sounds/strange-signals-sylenth1-presets", releaseNote: "/posts/new-preset-catalog-november-2026.html" },
   { date: "2026-11-23", kind: "new", title: "SURGICAL CZ added to the catalog", description: "Download 132 free CZ-inspired Surge XT presets.", href: "/sounds/surgical-cz-surge-xt-presets", releaseNote: "/posts/new-preset-catalog-november-2026.html" },
