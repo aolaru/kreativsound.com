@@ -1,11 +1,14 @@
 ---
 const { slug } = Astro.props as { slug: string };
-type Demo = { url: string; label: string; note?: string; videoUrl?: string; videoLabel?: string; embed?: { id: string; poster: string; title: string } };
+type Demo = { url: string; label: string; note?: string; videoUrl?: string; videoLabel?: string; embed?: { id: string; poster: string; title: string; posterAlt: string } };
 const demos: Record<string, Demo> = {
   "brutus-imposcar-presets": { url: "https://www.youtube.com/watch?v=FvP9J4v9Jrs", label: "Watch the BRUTUS sound demo", note: "The video features 16 sounds recorded in impOSCar 3, with two additional drone-pad performances. Related impOSCar 2 sounds may differ." },
   "brutus-lite-imposcar-presets": { url: "https://www.youtube.com/watch?v=FvP9J4v9Jrs", label: "Watch the BRUTUS Lite sound demo", note: "The video features the 16 Lite sounds recorded in impOSCar 3, with two additional drone-pad performances. Matching impOSCar 2 sounds may differ." },
   "strange-signals-sylenth1-presets": { url: "https://www.youtube.com/watch?v=GtJkwObAVZ4", label: "Watch the STRANGE SIGNALS sound demo" },
-  "abyss-pro-53-presets": { url: "https://www.youtube.com/watch?v=X4RubeTjA4I", label: "Watch the full ABYSS demo on YouTube", note: "The original archive demo presents a selection of sounds; the current ABYSS pack contains 256 presets.", embed: { id: "X4RubeTjA4I", poster: "/assets/thumbs/abyss-cover-experimental-v1.webp", title: "ABYSS — Original PRO-53 Audio Demo" } },
+  "abyss-pro-53-presets": { url: "https://www.youtube.com/watch?v=X4RubeTjA4I", label: "Watch the full ABYSS demo on YouTube", note: "The original archive demo presents a selection of sounds; the current ABYSS pack contains 256 presets.", embed: { id: "X4RubeTjA4I", poster: "/assets/thumbs/abyss-cover-experimental-v1.webp", title: "ABYSS — Original PRO-53 Audio Demo", posterAlt: "ABYSS experimental cover with abstract PRO-53 controls" } },
+  "acid-legacy": { url: "https://www.youtube.com/watch?v=L25-BWOUzDA", label: "Watch the Acid Legacy demo on YouTube", note: "The demo features nine selected loops from the collection.", embed: { id: "L25-BWOUzDA", poster: "/assets/thumbs/acid-legacy.webp", title: "Acid Legacy — 9-loop demo", posterAlt: "Acid Legacy cover artwork" } },
+  "circuit-legacy": { url: "https://www.youtube.com/watch?v=Nj7AHIQZ1nc", label: "Watch the Circuit Legacy demo on YouTube", note: "The demo features nine selected loops from the collection.", embed: { id: "Nj7AHIQZ1nc", poster: "/assets/thumbs/circuit-legacy.webp", title: "Circuit Legacy — 9-loop demo", posterAlt: "Circuit Legacy cover artwork" } },
+  "pulse-legacy": { url: "https://www.youtube.com/watch?v=WKnyxX-8T1g", label: "Watch the Pulse Legacy demo on YouTube", note: "The demo features nine selected loops from the collection.", embed: { id: "WKnyxX-8T1g", poster: "/assets/thumbs/pulse-legacy.webp", title: "Pulse Legacy — 9-loop demo", posterAlt: "Pulse Legacy cover artwork" } },
   "ghostform": { url: "https://www.youtube.com/watch?v=rVsOdRHXjjc", label: "Watch the official Ghostform 1.0.1 demo" },
   "bioforms-synplant-2-presets": { url: "https://www.youtube.com/watch?v=sQ3L7qA7sGE", label: "Watch the BIOFORMS 2 showcase" },
   "bioforms-lite-synplant-2-presets": { url: "https://www.youtube.com/watch?v=sQ3L7qA7sGE", label: "Watch the BIOFORMS 2 showcase", note: "This showcase previews the full collection; not every sound shown is included in Lite." },
@@ -26,7 +29,7 @@ const demo = demos[slug];
     {demo.embed && (
       <div class="product-video-player" data-product-video-player>
         <a class="product-video-preview" href={demo.url} target="_blank" rel="noopener noreferrer" aria-label={`Play ${demo.embed.title} (loads YouTube)`} data-product-video-id={demo.embed.id} data-product-video-title={demo.embed.title}>
-          <img src={demo.embed.poster} width="1536" height="1024" loading="lazy" alt="ABYSS experimental cover with abstract PRO-53 controls" />
+          <img src={demo.embed.poster} width="1536" height="1024" loading="lazy" alt={demo.embed.posterAlt} />
           <span class="product-video-play"><span aria-hidden="true">▶</span> Play full demo</span>
         </a>
       </div>

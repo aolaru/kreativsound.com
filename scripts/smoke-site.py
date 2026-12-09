@@ -151,9 +151,9 @@ def main() -> int:
             "/sounds/neolith-softube-models-presets": ["Buy on Gumroad", "NEOLITH", "64 presets", "2.09 MB", "Product Specifications", "Requirements"],
             "/sounds/bioforms-synplant-2-presets": ["Buy on Gumroad", "BIOFORMS 2", "128", "93 cinematic", "22 FX", "29 MULTI", ".synplant", "Synplant 1", "minimum tested point version is not recorded", "Installation", "bioforms-2-cover.webp"],
             "/sounds/legacy-loops-collection": ["Legacy Loops Collection", "579 WAV files", "9 EUR", "Acid Legacy", "Circuit Legacy", "Pulse Legacy", "Rust Legacy", "Haze Legacy", "https://kreativ.gumroad.com/l/ooyvu"],
-            "/sounds/acid-legacy": ["Acid Legacy", "111 WAV files", "3 EUR", "/sounds/legacy-loops-collection"],
-            "/sounds/circuit-legacy": ["Circuit Legacy", "144 WAV files", "3 EUR", "/sounds/legacy-loops-collection"],
-            "/sounds/pulse-legacy": ["Pulse Legacy", "186 WAV files", "3 EUR", "/sounds/legacy-loops-collection"],
+            "/sounds/acid-legacy": ["Acid Legacy", "111 WAV files", "3 EUR", "/sounds/legacy-loops-collection", "data-product-video-id=\"L25-BWOUzDA\"", "nine selected loops", "YouTube loads only when you press play"],
+            "/sounds/circuit-legacy": ["Circuit Legacy", "144 WAV files", "3 EUR", "/sounds/legacy-loops-collection", "data-product-video-id=\"Nj7AHIQZ1nc\"", "nine selected loops", "YouTube loads only when you press play"],
+            "/sounds/pulse-legacy": ["Pulse Legacy", "186 WAV files", "3 EUR", "/sounds/legacy-loops-collection", "data-product-video-id=\"WKnyxX-8T1g\"", "nine selected loops", "YouTube loads only when you press play"],
             "/sounds/rust-legacy": ["Rust Legacy", "81 WAV files", "3 EUR", "/sounds/legacy-loops-collection"],
             "/sounds/haze-legacy": ["Haze Legacy", "57 WAV files", "3 EUR", "/sounds/legacy-loops-collection"],
             "/sounds/bioforms-lite-synplant-2-presets": ["Download Free", "BIOFORMS Lite", "16 presets", "Enter 0", "2 FX", "2 MULTI", ".synplant", "Get BIOFORMS 2 Full", "128 unique sounds, not 144", "Installation", "bioforms-lite-16-cover.webp"],
@@ -206,6 +206,9 @@ def main() -> int:
             forbid(dom, "BIOFORMS 2 Lite", route, errors)
             for needle in needles:
                 require(dom, needle, route, errors)
+
+            if route in ("/sounds/acid-legacy", "/sounds/circuit-legacy", "/sounds/pulse-legacy"):
+                forbid(dom, "<iframe", route + " must not load YouTube before interaction", errors)
 
             if route == "/plugins/burnshaper":
                 for text in ("Version 1.0.1", "100%, 125%, 150%, and 175%", "remembered independently of presets and projects", "does not change the sound, presets, or existing projects", "30-day full-refund guarantee."):
