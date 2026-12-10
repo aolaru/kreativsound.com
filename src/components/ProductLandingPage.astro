@@ -15,7 +15,7 @@ type PurchaseAction = {
 };
 
 const { product } = Astro.props as { product: ProductPage };
-const videoCover = ["acid-legacy", "circuit-legacy", "pulse-legacy"].includes(product.slug);
+const videoCover = ["acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"].includes(product.slug);
 const hasDemo = Boolean(product.demo?.src);
 const productName = product.headline;
 const purchaseTrackingEvent = product.status === "free" ? "generate_lead" : product.status === "archive" ? "select_content" : "begin_checkout";

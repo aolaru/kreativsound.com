@@ -154,8 +154,8 @@ def main() -> int:
             "/sounds/acid-legacy": ["Acid Legacy", "111 WAV files", "3 EUR", "/sounds/legacy-loops-collection", "https://www.youtube-nocookie.com/embed/L25-BWOUzDA", "nine selected loops"],
             "/sounds/circuit-legacy": ["Circuit Legacy", "144 WAV files", "3 EUR", "/sounds/legacy-loops-collection", "https://www.youtube-nocookie.com/embed/Nj7AHIQZ1nc", "nine selected loops"],
             "/sounds/pulse-legacy": ["Pulse Legacy", "186 WAV files", "3 EUR", "/sounds/legacy-loops-collection", "https://www.youtube-nocookie.com/embed/WKnyxX-8T1g", "nine selected loops"],
-            "/sounds/rust-legacy": ["Rust Legacy", "81 WAV files", "3 EUR", "/sounds/legacy-loops-collection"],
-            "/sounds/haze-legacy": ["Haze Legacy", "57 WAV files", "3 EUR", "/sounds/legacy-loops-collection"],
+            "/sounds/rust-legacy": ["Rust Legacy", "81 WAV files", "3 EUR", "/sounds/legacy-loops-collection", "https://www.youtube-nocookie.com/embed/9tAKv0_DNPk", "nine selected loops"],
+            "/sounds/haze-legacy": ["Haze Legacy", "57 WAV files", "3 EUR", "/sounds/legacy-loops-collection", "https://www.youtube-nocookie.com/embed/11RSB-G2Bpk", "nine selected loops"],
             "/sounds/bioforms-lite-synplant-2-presets": ["Download Free", "BIOFORMS Lite", "16 presets", "Enter 0", "2 FX", "2 MULTI", ".synplant", "Get BIOFORMS 2 Full", "128 unique sounds, not 144", "Installation", "bioforms-lite-16-cover.webp"],
             "/sounds/sfxs-2-sound-effects": ["SFXS 2", "Listen to demo", "34 original sound effects", "24-bit WAV", "116 MB", "/assets/audio/sfxs-2-demo-01.mp3"],
             "/sounds/noize-2-noise-textures": ["NOIZE 2", "32 sounds", "44.1 kHz", "Listen to demo", "/assets/audio/noize-2-demo-01.mp3"],
@@ -207,7 +207,7 @@ def main() -> int:
             for needle in needles:
                 require(dom, needle, route, errors)
 
-            if route in ("/sounds/acid-legacy", "/sounds/circuit-legacy", "/sounds/pulse-legacy"):
+            if route in ("/sounds/acid-legacy", "/sounds/circuit-legacy", "/sounds/pulse-legacy", "/sounds/rust-legacy", "/sounds/haze-legacy"):
                 forbid(dom, 'class="product-landing-image"', route + " must use the video as its cover", errors)
 
             if route == "/plugins/burnshaper":
