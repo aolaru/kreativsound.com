@@ -62,6 +62,7 @@ export type ProductPage = {
   ctaLine?: string;
   demoBlurb?: string;
   demo?: { label: string; src: string; type?: string };
+  soundCloudUrl?: string;
   specifications: Array<{ label: string; value: string }>;
   requirements: string[];
   installation?: ProductInstallation;
@@ -635,6 +636,7 @@ export const productPages: ProductPage[] = products
       ctaLine: copy?.ctaLine,
       demoBlurb: demoBlurb(product, name),
       demo: product.demo,
+      soundCloudUrl: product.soundCloudUrl,
       specifications: copy?.specifications || defaultSpecifications(product),
       requirements: copy?.requirements || defaultRequirements(product),
       installation: productInstallations[slug],

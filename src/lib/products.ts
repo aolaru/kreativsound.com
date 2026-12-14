@@ -36,6 +36,7 @@ export type Product = {
   priceCurrency?: string;
   priceValidUntil?: string;
   demo?: ProductDemo;
+  soundCloudUrl?: string;
 };
 
 const standardSoundPackPrice = {
@@ -528,6 +529,7 @@ export const products: Product[] = [
   },
   {
     title: "NOIZE 2 - Experimental Noise Textures and FX",
+    soundCloudUrl: "https://soundcloud.com/kreativsound/sets/noize-2-sound-demos",
     category: "Samples",
     status: "available",
     ...standardSoundPackPrice,
@@ -546,6 +548,7 @@ export const products: Product[] = [
   },
   {
     title: "ENIGMA 2 - Cinematic Mysterious Atmospheres",
+    soundCloudUrl: "https://soundcloud.com/kreativsound/sets/enigma-2-sound-demos",
     category: "Samples",
     status: "available",
     ...standardSoundPackPrice,
@@ -600,6 +603,7 @@ export const products: Product[] = [
   },
   {
     title: "TECTONIC 2 - Dark Subs and Underground Textures",
+    soundCloudUrl: "https://soundcloud.com/kreativsound/sets/tectonic-2-sound-demos",
     category: "Samples",
     status: "available",
     ...standardSoundPackPrice,

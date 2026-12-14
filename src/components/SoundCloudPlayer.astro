@@ -1,0 +1,60 @@
+---
+const { url, productName } = Astro.props as { url?: string; productName: string };
+
+function soundCloudUrl(value?: string): string | undefined {
+  if (!value) return undefined;
+  try {
+    const parsed = new URL(value);
+    const parts = parsed.pathname.split("/").filter(Boolean);
+    const validPath = (parts.length === 2 || (parts.length === 3 && parts[1] === "sets"))
+      && parts.every((part) => /^[a-zA-Z0-9_-]+$/.test(part))
+      && !["discover", "you", "search", "upload"].includes(parts[0].toLowerCase());
+    if (parsed.protocol !== "https:" || parsed.hostname !== "soundcloud.com" || parsed.port || parsed.username || parsed.password || parsed.search || parsed.hash || !validPath) return undefined;
+    return parsed.href;
+  } catch {
+    return undefined;
+  }
+}
+const validUrl = soundCloudUrl(url);
+---
+{validUrl && (
+  <section class="product-landing-demo soundcloud-demo" aria-label={`${productName} sound examples`}>
+    <h2>Hear individual sounds</h2>
+    <details class="soundcloud-player" data-soundcloud-url={validUrl} data-player-title={`${productName} SoundCloud player`}>
+      <summary>Listen to the sound examples</summary>
+      <p>Loading this player connects to SoundCloud, which may receive your IP address and browser information.</p>
+      <button type="button" class="button secondary" data-load-soundcloud>Load SoundCloud player</button>
+      <div class="soundcloud-frame"></div>
+    </details>
+    <p><a href={validUrl} target="_blank" rel="noopener noreferrer">Listen on SoundCloud</a></p>
+  </section>
+)}
+
+<script>
+  document.querySelectorAll<HTMLDetailsElement>(".soundcloud-player").forEach((details) => {
+    const button = details.querySelector<HTMLButtonElement>("[data-load-soundcloud]");
+    button?.addEventListener("click", () => {
+      const url = details.dataset.soundcloudUrl;
+      const container = details.querySelector(".soundcloud-frame");
+      if (!url || !container || container.querySelector("iframe")) return;
+      const params = new URLSearchParams({ url, auto_play: "false", show_comments: "false", show_user: "true", visual: "false" });
+      const player = document.createElement("iframe");
+      player.src = `https://w.soundcloud.com/player/?${params}`;
+      player.title = details.dataset.playerTitle || "SoundCloud audio player";
+      player.loading = "lazy";
+      player.referrerPolicy = "no-referrer";
+      player.width = "100%";
+      player.height = url.includes("/sets/") ? "300" : "166";
+      player.style.border = "0";
+      container.append(player);
+      button.hidden = true;
+    });
+  });
+</script>
+
+<style>
+  .soundcloud-player summary { cursor: pointer; }
+  .soundcloud-player summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+  .soundcloud-frame { max-width: 100%; margin-top: 1rem; }
+  .soundcloud-frame:empty { display: none; }
+</style>

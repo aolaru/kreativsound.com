@@ -3,6 +3,7 @@ import PresetMutatorDetails from "./PresetMutatorDetails.astro";
 import KollectionDetails from "./KollectionDetails.astro";
 import GhostformDemo from "./GhostformDemo.astro";
 import ProductDemoLink from "./ProductDemoLink.astro";
+import SoundCloudPlayer from "./SoundCloudPlayer.astro";
 import ObsidianReleaseNotes from "./ObsidianReleaseNotes.astro";
 import type { ProductPage } from "../lib/product-pages";
 import TimedOfferText from "./TimedOfferText.astro";
@@ -177,6 +178,7 @@ const breadcrumbSchema = {
       </section>
     ) : null}
 
+    <SoundCloudPlayer url={product.soundCloudUrl} productName={productName} />
     {!videoCover && <ProductDemoLink slug={product.slug} />}
 
   </header>

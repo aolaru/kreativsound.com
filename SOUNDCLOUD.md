@@ -1,0 +1,9 @@
+# SoundCloud product demos
+
+Product pages can offer an optional SoundCloud track or playlist alongside the existing audio demo. The initial trial covers NOIZE 2, ENIGMA 2 and TECTONIC 2.
+
+Set `soundCloudUrl` on an entry in `src/lib/products.ts` to its confirmed public canonical SoundCloud track or playlist URL (without query parameters). Remove the field to hide the player. The player validates the URL shape but cannot confirm the item is available or public.
+
+The player loads only after the visitor explicitly selects **Load SoundCloud player**. It does not autoplay, and a direct link remains available when JavaScript or the embed is unavailable. The privacy page describes the connection. Check the playlist, its tracks and their visibility in SoundCloud before adding a URL, and review the site build and pages before deployment.
+
+The earlier SoundCloud preparation worktree contains the catalogue inventory and upload workflow in `SOUNDCLOUD-CATALOGUE.md`, `SOUNDCLOUD-PLAYLISTS.md` and `SOUNDCLOUD.md`.
