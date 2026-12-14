@@ -511,6 +511,7 @@ export const products: Product[] = [
   },
   {
     title: "SFXS 2 - Creative Sound Effects Collection",
+    soundCloudUrl: "https://soundcloud.com/kreativsound/sets/sfxs-2-sound-demos",
     category: "Samples",
     status: "available",
     ...standardSoundPackPrice,
@@ -585,6 +586,7 @@ export const products: Product[] = [
   },
   {
     title: "SPACE 2 - Space Inspired Atmospheres and Textures",
+    soundCloudUrl: "https://soundcloud.com/kreativsound/sets/space-2-sound-demos",
     category: "Samples",
     status: "available",
     ...standardSoundPackPrice,

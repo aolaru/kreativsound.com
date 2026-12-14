@@ -1,6 +1,6 @@
 # SoundCloud product demos
 
-Product pages can offer an optional SoundCloud track or playlist alongside the existing audio demo. The initial trial covers NOIZE 2, ENIGMA 2 and TECTONIC 2.
+Product pages can offer an optional SoundCloud track or playlist alongside the existing audio demo. Playlists are configured for SFXS 2, NOIZE 2, ENIGMA 2, SPACE 2 and TECTONIC 2.
 
 Set `soundCloudUrl` on an entry in `src/lib/products.ts` to its confirmed public canonical SoundCloud track or playlist URL (without query parameters). Remove the field to hide the player. The player validates the URL shape but cannot confirm the item is available or public.
 

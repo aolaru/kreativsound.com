@@ -18,6 +18,8 @@ All notable changes to this website are documented in this file.
 
 ### Added
 
+- Added SoundCloud sound-example playlists to the SFXS 2 and SPACE 2 product pages.
+
 - Added optional SoundCloud sound-example playlists to the NOIZE 2, ENIGMA 2, and TECTONIC 2 product pages.
 
 - Song Mutator beta in Wave Mutator Free: transform a stereo WAV locally with four effect styles and compare or export the result.
