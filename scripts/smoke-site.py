@@ -210,6 +210,15 @@ def main() -> int:
             if route in ("/sounds/acid-legacy", "/sounds/circuit-legacy", "/sounds/pulse-legacy", "/sounds/rust-legacy", "/sounds/haze-legacy"):
                 forbid(dom, 'class="product-landing-image"', route + " must use the video as its cover", errors)
 
+            if route == "/sounds/legacy-loops-collection":
+                require(dom, 'Legacy Loops Collection by Kreativ Sound · 5 packs · 579 WAV files', route, errors)
+                require(dom, 'content="https://kreativsound.com/assets/thumbs/legacy-loops.webp"', route, errors)
+                schemas = [json.loads(value) for value in re.findall(r'<script[^>]+type="application/ld\+json"[^>]*>(.*?)</script>', dom)]
+                product_schema = next((schema for schema in schemas if schema.get("@type") == "Product"), {})
+                product_image = product_schema.get("image", {})
+                if not isinstance(product_image, dict) or product_image.get("url") != "https://kreativsound.com/assets/thumbs/legacy-loops.webp" or product_image.get("width") != 600 or product_image.get("height") != 600:
+                    errors.append(route + ": product schema must identify the correct collection artwork")
+
             if route == "/plugins/burnshaper":
                 for text in ("Version 1.0.1", "100%, 125%, 150%, and 175%", "remembered independently of presets and projects", "does not change the sound, presets, or existing projects", "30-day full-refund guarantee."):
                     require(dom, text, route, errors)

@@ -60,7 +60,15 @@ const productSchema = {
   "@type": "Product",
   name: productName,
   description: product.description,
-  image: product.ogImage,
+  image: product.slug === "legacy-loops-collection" ? {
+    "@type": "ImageObject",
+    url: product.ogImage,
+    contentUrl: product.ogImage,
+    name: "Kreativ Sound Legacy Loops Collection cover",
+    caption: "Kreativ Sound Legacy Loops Collection: five packs and 579 WAV files",
+    width: 600,
+    height: 600
+  } : product.ogImage,
   brand: {
     "@type": "Brand",
     name: "Kreativ Sound"
@@ -153,8 +161,9 @@ const breadcrumbSchema = {
     {product.shortMeta ? <p class="product-landing-meta">{product.shortMeta}</p> : null}
 
     {product.slug === "ghostform" ? <GhostformDemo /> : videoCover ? <ProductDemoLink slug={product.slug} cover /> : (
-      <figure class="product-landing-media">
-        <img class="product-landing-image" src={product.image} width="1040" height="585" alt={product.imageAlt} />
+      <figure class:list={["product-landing-media", { "collection-cover": product.slug === "legacy-loops-collection" }]}>
+        <img class="product-landing-image" src={product.image} width={product.slug === "legacy-loops-collection" ? 600 : 1040} height={product.slug === "legacy-loops-collection" ? 600 : 585} alt={product.imageAlt} />
+        {product.slug === "legacy-loops-collection" && <figcaption class="collection-cover-caption">Legacy Loops Collection by Kreativ Sound · 5 packs · 579 WAV files</figcaption>}
       </figure>
     )}
 
@@ -387,6 +396,8 @@ const breadcrumbSchema = {
 </article>
 
 <style>
+  .collection-cover .product-landing-image { aspect-ratio: 1 / 1; }
+  .collection-cover-caption { margin-top: .6rem; color: #e8e2e4; text-align: center; font-size: .88rem; line-height: 1.4; }
   .product-help-section {
     color: #513337;
     font-size: 1.02rem;
