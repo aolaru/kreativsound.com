@@ -568,6 +568,7 @@ export const products: Product[] = [
   },
   {
     title: "BLEEPS 2 - Experimental Percussion Sounds",
+    soundCloudUrl: "https://soundcloud.com/kreativsound/sets/bleeps-2-sound-demos",
     category: "Samples",
     status: "available",
     ...standardSoundPackPrice,

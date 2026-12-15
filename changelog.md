@@ -20,6 +20,8 @@ All notable changes to this website are documented in this file.
 
 ### Added
 
+- Added the BLEEPS 2 SoundCloud playlist to its product page.
+
 - Pattern Mutator can save and reopen editable variations with their notes, locks, and tempo.
 
 - Song Mutator can save variation settings and reopen them with the original WAV.
