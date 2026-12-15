@@ -219,6 +219,22 @@ def main() -> int:
                 if not re.search(rf'data-track="{event}"[^>]*data-track-placement="{placement}"', dom):
                     errors.append(f"{route}: {placement} must use {event}")
 
+        suite_paths = (
+            "/preset-mutator/",
+            "/tools/pattern-mutator/",
+            "/tools/wave-mutator/",
+            "/tools/wave-mutator/song-mutator/",
+        )
+        suite_home = fetch_html(base_url + "/tools/")
+        for route in suite_paths:
+            require(suite_home, f'href="{route}"', "Mutator Suite home", errors)
+            workspace = fetch_html(base_url + route)
+            require(workspace, 'aria-label="Mutator Suite"', route, errors)
+            require(workspace, "<summary>Switch tool</summary>", route, errors)
+        suite_script = fetch_html(base_url + "/mutator-suite.js?v=1")
+        for route in suite_paths:
+            require(suite_script, f'"{route}"', "Mutator Suite switcher", errors)
+
         for route, needles in pages.items():
             dom = fetch_html(base_url + route)
             forbid(dom, "BIOFORMS 2 Lite", route, errors)
