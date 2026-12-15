@@ -129,3 +129,46 @@
   min-block-size: 1.5em;
   line-height: 1.5;
 }
+
+.mutator-suite-handoff {
+  margin-block-start: 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+.mutator-suite-handoff h3 {
+  margin: 0 0 .35rem;
+  font-size: 1rem;
+}
+
+.mutator-suite-handoff p {
+  margin: 0;
+  color: var(--muted, currentColor);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+
+.mutator-suite-handoff a {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  min-height: 44px;
+  margin-block-start: .25rem;
+  color: inherit;
+  font-size: .875rem;
+  font-weight: 700;
+  text-underline-offset: .22em;
+}
+
+.mutator-suite-handoff a span {
+  font-size: .8rem;
+  font-weight: 400;
+}
+
+.mutator-suite-handoff a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

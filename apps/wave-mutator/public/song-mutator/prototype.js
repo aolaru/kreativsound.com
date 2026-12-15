@@ -1,7 +1,7 @@
 "use strict";
 
 // A local, deterministic effects prototype. No network requests or model inference.
-const ui = Object.fromEntries(["file", "source", "intensity", "intensity-value", "render", "cancel", "status", "original", "mutated", "play", "stop", "seek", "time", "export"].map(name => [name.replace(/-([a-z])/g, (_, c) => c.toUpperCase()), document.getElementById(`song-${name}`)]));
+const ui = Object.fromEntries(["file", "source", "intensity", "intensity-value", "render", "cancel", "status", "original", "mutated", "play", "stop", "seek", "time", "export", "handoff"].map(name => [name.replace(/-([a-z])/g, (_, c) => c.toUpperCase()), document.getElementById(`song-${name}`)]));
 const styleButtons = [...document.querySelectorAll("[data-style]")];
 const song = { source: null, fileName: "", result: null, style: "dreamlike", renderedStyle: "", renderedIntensity: 0, context: null, voices: [], playing: false, offset: 0, startedAt: 0, mode: "original", busy: false, cancelled: false, loadId: 0, frame: 0 };
 window.mutatorSuite?.confirmBeforeLeaving(() => (song.source || song.busy)
@@ -198,7 +198,17 @@ ui.stop.addEventListener("click", () => stop());
 ui.seek.addEventListener("input", () => { const wasPlaying = song.playing; if (wasPlaying) stop(false); song.offset = Number(ui.seek.value) / 1000 * song.source.duration; sync(); if (wasPlaying) play().catch(console.error); });
 ui.export.addEventListener("click", () => {
   if (!song.result) return;
-  try { const url = URL.createObjectURL(encodeSongWav(song.result)); const link = document.createElement("a"); link.href = url; link.download = `${song.fileName.replace(/\.wav$/i, "")}_${song.renderedStyle}_${song.renderedIntensity}.wav`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
-  catch (error) { console.error(error); status("WAV export failed. Try a shorter track.", "error"); }
+  try {
+    const url = URL.createObjectURL(encodeSongWav(song.result));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${song.fileName.replace(/\.wav$/i, "")}_${song.renderedStyle}_${song.renderedIntensity}.wav`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    ui.handoff.hidden = false;
+  } catch (error) {
+    console.error(error);
+    status("WAV export failed. Try a shorter track.", "error");
+  }
 });
 sync();

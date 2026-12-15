@@ -21,6 +21,7 @@ const elements = Object.fromEntries(Object.entries({
   complexity: "complexity", variation: "variation", tempo: "tempo",
   complexityValue: "complexity-value", variationValue: "variation-value", tempoValue: "tempo-value",
   generate: "generate", surprise: "surprise", mutate: "mutate", audition: "audition", stop: "stop", download: "download",
+  handoff: "preset-handoff",
   pianoRoll: "piano-roll", pitchLabels: "pitch-labels", ruler: "bar-ruler", title: "pattern-title", meta: "pattern-meta", status: "status",
   noteVelocity: "note-velocity", noteVelocityValue: "note-velocity-value", deleteNote: "delete-note",
   undo: "undo", redo: "redo", resetPattern: "reset-pattern", auditionSound: "audition-sound", loopAudition: "loop-audition",
@@ -319,6 +320,7 @@ function downloadMidi() {
   link.download = "pattern-mutator-" + s.role + "-" + ROOTS[s.root].toLowerCase().replace("#", "-sharp") + "-" + s.scale + "-" + s.bars + "bars.mid";
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  elements.handoff.hidden = false;
   setStatus("MIDI downloaded with " + s.tempo + " BPM, 4/4, and the full " + s.bars + "-bar length.", true);
 }
 

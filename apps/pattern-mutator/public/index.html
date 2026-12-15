@@ -10,9 +10,9 @@
     <link rel="canonical" href="https://kreativsound.com/tools/pattern-mutator/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="./styles.css?v=0.5.0" />
-    <link rel="stylesheet" href="/mutator-suite.css?v=1" />
+    <link rel="stylesheet" href="/mutator-suite.css?v=2" />
     <script defer src="/mutator-suite.js?v=1"></script>
-    <script type="module" src="./app.js?v=0.5.0&amp;suite=1"></script>
+    <script type="module" src="./app.js?v=0.5.0&amp;suite=2"></script>
   </head>
   <body>
     <main class="app-shell">
@@ -203,6 +203,11 @@
           <button id="download" class="export-button" type="button" disabled>Download MIDI <span>.mid</span></button>
         </div>
         <p id="status" class="mutator-suite-status status" role="status">Ready when you are.</p>
+        <aside id="preset-handoff" class="mutator-suite-handoff" aria-labelledby="preset-handoff-title" hidden>
+          <h3 id="preset-handoff-title">Continue with Preset Mutator</h3>
+          <p>Generate and download a preset for your synth. In your DAW, import the MIDI onto an instrument track, then load the preset in that track’s synth.</p>
+          <a href="/preset-mutator/" target="_blank" rel="noopener">Open Preset Mutator <span>(new tab)</span></a>
+        </aside>
       </section>
 
       <section class="draft-note">

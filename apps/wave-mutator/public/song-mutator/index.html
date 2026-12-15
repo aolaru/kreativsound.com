@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="./prototype.css">
   <script defer src="../audio-source.js?v=1"></script>
   <script defer src="/mutator-suite.js?v=1"></script>
-  <script defer src="./prototype.js?v=2"></script>
-  <link rel="stylesheet" href="/mutator-suite.css?v=1" />
+  <script defer src="./prototype.js?v=3"></script>
+  <link rel="stylesheet" href="/mutator-suite.css?v=2" />
 </head>
 <body>
 <main class="app-shell song-shell">
@@ -57,6 +57,11 @@
     <div class="song-transport"><button id="song-play" type="button" disabled>Play</button><button id="song-stop" type="button" disabled>Stop</button><label for="song-seek" class="sr-only">Playback position</label><input id="song-seek" type="range" min="0" max="1000" value="0" disabled><span id="song-time">0:00 / 0:00</span></div>
     <p class="section-note">Switch while playing to compare at the same position. The render keeps the original length; effect tails fade at the end. Peak protection may lower the output level, including at zero intensity.</p>
     <button id="song-export" class="primary-action" type="button" disabled>Download 24-bit WAV</button>
+    <aside id="song-handoff" class="mutator-suite-handoff" aria-labelledby="song-handoff-title" hidden>
+      <h3 id="song-handoff-title">Continue with Wave Mutator</h3>
+      <p>Choose your downloaded WAV in Wave Mutator to trim, fade, or check its levels before you export it again.</p>
+      <a href="/tools/wave-mutator/" target="_blank" rel="noopener">Open Wave Mutator <span>(new tab)</span></a>
+    </aside>
   </section>
 </main>
 </body>

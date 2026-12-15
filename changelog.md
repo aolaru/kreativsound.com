@@ -20,6 +20,8 @@ All notable changes to this website are documented in this file.
 
 ### Added
 
+- Added post-download handoffs from Song Mutator to Wave Mutator and from Pattern Mutator to Preset Mutator.
+
 - Added SoundCloud sound-example playlists to the SFXS 2 and SPACE 2 product pages.
 
 - Added optional SoundCloud sound-example playlists to the NOIZE 2, ENIGMA 2, and TECTONIC 2 product pages.
