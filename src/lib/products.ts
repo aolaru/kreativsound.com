@@ -89,7 +89,7 @@ export const products: Product[] = [
     detailsUrl: "/sounds/kreativ-kollection-v1",
     badge: "Flagship",
     thumbnail: "/assets/thumbs/kreativ-kollection-v2-holiday.webp",
-    coverImage: "/assets/thumbs/kreativ-kollection-v2-cover.webp",
+    coverImage: "/assets/thumbs/kreativ-kollection-v2-cover-greeting.webp",
     homeImage: "/assets/thumbs/kreativ-kollection-v2-holiday.webp",
     format: "Preset and sample bundle",
     count: "28 products",
