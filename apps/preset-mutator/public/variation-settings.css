@@ -1,0 +1,16 @@
+.preset-variation {
+  margin-top: 1rem;
+  padding-top: .9rem;
+  border-top: 1px solid var(--panel-border);
+}
+
+.preset-variation .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  margin: 0 0 .45rem;
+}
+
+.preset-variation [hidden] { display: none; }
+.preset-variation p { margin: .4rem 0 0; }
+.preset-variation [role="status"]:empty { display: none; }

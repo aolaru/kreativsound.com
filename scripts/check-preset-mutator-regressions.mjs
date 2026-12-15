@@ -39,6 +39,21 @@ export async function checkPresetRegressions(edition) {
     assert.equal(variant.changedParameters.length, 0, `${edition}: zero Pigments mutation must report no changes`);
     for (const key of pigmentsSource.summary.scalarKeys) assert.equal(pigments.readPigmentsParameter(variant.presetText, key), pigments.readPigmentsParameter(pigmentsText, key));
   }
+  if (edition === "preset-mutator") {
+    // A settings file identifies the source by content, so changing only the file name must not change its sound.
+    const strategy = mutate.buildPresetMutateStrategy({ amount: 65, tone: 34 });
+    for (const [source, buildVariants, parameters] of [
+      [sourcePreset, mutate.generatePresetVariants, variant => variant.data.settings],
+      [serumSource, serum.generateSerum2PresetVariants, variant => variant.data],
+      [pigmentsSource, pigments.generatePigmentsPresetVariants, variant => variant.presetText],
+    ]) {
+      const buildFrom = (fileName) => buildVariants({
+        sourcePreset: { ...source, fileName, variationSourceKey: "a".repeat(64) },
+        strategy, variationSeed: 3,
+      }).map(parameters);
+      assert.deepEqual(buildFrom(source.fileName), buildFrom("renamed-" + source.fileName));
+    }
+  }
   for (const family of ["pad", "pluck", "bass", "texture"]) {
     const low = build(scratch.buildScratchProfile({ family, register: "low" }), 42)[0];
     const high = build(scratch.buildScratchProfile({ family, register: "high" }), 42)[0];

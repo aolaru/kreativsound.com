@@ -1,5 +1,6 @@
 import { PresetMutatorKnob } from "../preset-mutator-knob.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
+import { bindPresetVariation, presetSourceIdentity } from "../variation-settings.js?v=1";
 import { applySynthTheme, synthTargetDetails, escapeHtml } from "../engine/common.js";
 import {
   buildPresetMutateStrategy,
@@ -24,6 +25,9 @@ const state = {
   sourcePreset: null,
   sourceFile: null,
   sourceFormat: null,
+  sourceIdentity: null,
+  loadingSource: false,
+  awaitingVariationSource: false,
   generatedVariants: [],
   resultSets: [],
   activeSetIndex: -1,
@@ -287,7 +291,7 @@ function updateSourceUi() {
   elements.presetFile.textContent = state.sourceFile.name;
   elements.presetSummary.hidden = false;
   elements.analysisShell.hidden = false;
-  elements.generateButton.disabled = state.isGenerating ? true : false;
+  elements.generateButton.disabled = state.isGenerating || state.loadingSource || state.awaitingVariationSource;
   renderSourceMetrics();
   renderStrategyMetrics();
 }
@@ -497,7 +501,7 @@ function clearResultSets() {
 }
 
 function storeResultSet(variants) {
-  state.resultSets.push({ seed: state.variationSeed, variants });
+  state.resultSets.push({ seed: state.variationSeed, variants, controls: variationSettings.readControls() });
   if (state.resultSets.length > 3) {
     state.resultSets.shift();
   }
@@ -537,39 +541,37 @@ function bestUseForVariant(variant) {
 }
 
 async function loadPreset(file) {
-  if (!file) {
+  if (!file || state.loadingSource || state.isGenerating || variationSettings.opening) {
     return;
   }
-  diagnostics.clear();
-
   const lowerName = file.name.toLowerCase();
   const isVital = lowerName.endsWith(".vital");
   const isSerum = lowerName.endsWith(".serumpreset");
   const isPigments = lowerName.endsWith(".pgtx");
   if (!isVital && !isSerum && !isPigments) {
-    state.sourcePreset = null;
-    state.sourceFile = null;
-    state.sourceFormat = null;
-    state.generatedVariants = [];
-    clearResultSets();
     setUploadMessage("Unsupported file type. Please use a valid .vital, .SerumPreset, or .pgtx file.");
-    updateSourceUi();
-    renderVariants();
     return;
   }
 
+  const format = isPigments ? "pigments" : isSerum ? "serum2" : "vital";
+  state.loadingSource = true;
+  variationSettings.sync();
+  elements.generateButton.disabled = true;
   try {
+    const bytes = await file.arrayBuffer();
+    const identity = await presetSourceIdentity(bytes, "preset");
+    if (!variationSettings.verifySource(identity, format)) return;
     let sourcePreset;
     let summary;
     if (isPigments) {
-      sourcePreset = await parsePigmentsBank(await file.arrayBuffer(), file.name);
+      sourcePreset = await parsePigmentsBank(bytes, file.name);
       summary = sourcePreset.summary;
     } else if (isSerum) {
-      const document = await parseSerum2Preset(await file.arrayBuffer());
+      const document = await parseSerum2Preset(bytes);
       summary = summarizeSerum2Preset(document);
       sourcePreset = { ...document, summary, fileName: file.name, format: "serum2" };
     } else {
-      const text = await file.text();
+      const text = new TextDecoder().decode(bytes);
       const data = JSON.parse(text);
       if (!data || typeof data !== "object" || typeof data.settings !== "object" || Array.isArray(data.settings)) {
         throw new Error("Vital preset is missing a valid settings object.");
@@ -581,9 +583,11 @@ async function loadPreset(file) {
       throw new Error("No safe mutation parameters were found in this preset.");
     }
 
-    state.sourcePreset = sourcePreset;
+    diagnostics.clear();
+    state.sourcePreset = { ...sourcePreset, variationSourceKey: identity?.sha256 };
     state.sourceFile = file;
-    state.sourceFormat = isPigments ? "pigments" : isSerum ? "serum2" : "vital";
+    state.sourceFormat = format;
+    state.sourceIdentity = identity;
     state.generatedVariants = [];
     clearResultSets();
     state.lastGenerationMode = "standard";
@@ -598,28 +602,38 @@ async function loadPreset(file) {
       macro_count: summary.macroCount,
     });
     elements.status.textContent = `Loaded ${summary.name}. Generate 3 variants when ready.`;
+    variationSettings.sourceLoaded();
   } catch (error) {
     diagnostics.recordError("source-import");
-    state.sourcePreset = null;
-    state.sourceFile = null;
-    state.sourceFormat = null;
-    state.generatedVariants = [];
-    clearResultSets();
     setUploadMessage(error.message || "Unsupported or unreadable preset file.");
+  } finally {
+    state.loadingSource = false;
     updateSourceUi();
-    renderVariants();
+    variationSettings.sync();
   }
 }
 
 function setGenerationLoadingState(isLoading) {
   state.isGenerating = isLoading;
-  elements.generateButton.disabled = isLoading || !state.sourcePreset;
+  elements.generateButton.disabled = isLoading || !state.sourcePreset || state.loadingSource || state.awaitingVariationSource;
   elements.generateButton.classList.toggle("is-loading", isLoading);
   elements.buttonLabel.textContent = isLoading ? "Generating..." : "Generate 3 Variants";
+  variationSettings.sync();
+}
+
+function buildResultSet(seed) {
+  state.variationSeed = seed;
+  const variants = generateVariants();
+  diagnostics.capture(variants, { synth: state.sourceFormat, seed, controls: buildStrategyWeights() }, { sourceFile: state.sourceFile, buildPreset: buildVariantBlob });
+  storeResultSet(variants);
+  state.lastGenerationMode = "standard";
+  renderVariants();
+  elements.status.textContent = "3 variants ready. Download the one that feels closest.";
+  return variants;
 }
 
 async function handleGenerate() {
-  if (!state.sourcePreset || state.isGenerating) {
+  if (!state.sourcePreset || state.isGenerating || state.loadingSource || variationSettings.opening || variationSettings.awaitingSource) {
     return;
   }
 
@@ -628,13 +642,7 @@ async function handleGenerate() {
 
   try {
     await new Promise((resolve) => window.setTimeout(resolve, 520));
-    state.variationSeed += 1;
-    const variants = generateVariants();
-    diagnostics.capture(variants, { synth: state.sourceFormat, seed: state.variationSeed, controls: buildStrategyWeights() }, { sourceFile: state.sourceFile, buildPreset: buildVariantBlob });
-    storeResultSet(variants);
-    state.lastGenerationMode = "standard";
-    renderVariants();
-    elements.status.textContent = "3 variants ready. Download the one that feels closest.";
+    const variants = buildResultSet(state.variationSeed + 1);
     analyticsEvent("generate", {
       preset_count: variants.length,
       variation_set: state.variationSeed,
@@ -701,6 +709,7 @@ function setAnalysisVisible(visible) {
 
 elements.fileInput.addEventListener("change", (event) => {
   const [file] = event.target.files || [];
+  event.target.value = "";
   if (file) {
     loadPreset(file);
   }
@@ -744,7 +753,7 @@ document.querySelectorAll("[data-pro-upsell]").forEach((link) => {
   });
 });
 
-new PresetMutatorKnob(elements.mutationKnob, {
+const mutationKnob = new PresetMutatorKnob(elements.mutationKnob, {
   value: Number(elements.amountRange.value),
   min: 0,
   max: 100,
@@ -752,6 +761,34 @@ new PresetMutatorKnob(elements.mutationKnob, {
     elements.amountRange.value = String(value);
     updateControlLabels();
     renderStrategyMetrics();
+  },
+});
+
+const variationSettings = bindPresetVariation({
+  mode: "mutate",
+  fields: {
+    amount: elements.amountRange, brightness: elements.brightnessRange, motion: elements.motionRange,
+    attack: elements.attackRange, width: elements.widthRange, dirt: elements.dirtRange,
+  },
+  getSynth: () => state.sourceFormat,
+  getSet: () => state.resultSets[state.activeSetIndex],
+  getSource: () => state.sourceIdentity,
+  isBusy: () => state.isGenerating || state.loadingSource,
+  onPendingChange(pending) {
+    state.awaitingVariationSource = pending;
+    updateSourceUi();
+  },
+  apply({ seed, controls }) {
+    variationSettings.setControls(controls);
+    mutationKnob.update(controls.amount, { immediate: true });
+    updateControlLabels();
+    renderStrategyMetrics();
+    state.generatedVariants = [];
+    clearResultSets();
+    diagnostics.clear();
+    renderVariants();
+    if (seed !== null) buildResultSet(seed);
+    else elements.status.textContent = "Settings opened. Generate 3 variants when ready.";
   },
 });
 

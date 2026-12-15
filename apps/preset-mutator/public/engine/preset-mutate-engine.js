@@ -264,7 +264,7 @@ export function generatePresetVariants({ sourcePreset, strategy, controls = {}, 
   const dirtValue = controlValue(controls, "dirt", strategy.dirt);
 
   return roles.map((role, index) => {
-    const rng = createRng(hashString(`standard:${source.fileName}:${role.key}:${amountValue}:${toneValue}:${motionValue}:${attackValue}:${spaceValue}:${dirtValue}:${variationSeed}`));
+    const rng = createRng(hashString(`standard:${source.variationSourceKey ?? source.fileName}:${role.key}:${amountValue}:${toneValue}:${motionValue}:${attackValue}:${spaceValue}:${dirtValue}:${variationSeed}`));
     const data = cloneJson(source.data);
     const settings = data.settings;
     const baseChanges = 8;

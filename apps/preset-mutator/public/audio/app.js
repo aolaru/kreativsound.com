@@ -1,5 +1,6 @@
 import { analyzeAudio, downmix } from "../engine/audio-analysis.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
+import { bindPresetVariation, presetSourceIdentity } from "../variation-settings.js?v=1";
 import { PresetMutatorKnob } from "../preset-mutator-knob.js";
 import { applySynthTheme, clamp, familyLabel, formatHz, synthTargetDetails, escapeHtml } from "../engine/common.js";
 import { buildAudioFreePack, buildAudioProfile as createAudioProfile } from "../engine/audio-engine.js";
@@ -11,6 +12,9 @@ const state = {
   audioContext: null,
   originalBuffer: null,
   diagnosticSourceFile: null,
+  sourceIdentity: null,
+  loadingSource: false,
+  awaitingVariationSource: false,
   currentSource: null,
   isPlaying: false,
   playbackStartedAt: 0,
@@ -201,35 +205,6 @@ function showUploadMessage(message) {
   elements.uploadMessage.hidden = !message;
 }
 
-function resetLoadedState() {
-  stopPlayback(true);
-  setReady(false);
-  state.originalBuffer = null;
-  state.diagnosticSourceFile = null;
-  diagnostics.clear();
-  state.analysis = null;
-  state.profile = null;
-  state.presets = [];
-  clearResultSets();
-  state.lastGenerationMode = "standard";
-  state.sourceName = "";
-  elements.fileName.textContent = "No file loaded";
-  elements.fileDuration.textContent = "0.0s";
-  elements.fileSampleRate.textContent = "-";
-  elements.fileChannels.textContent = "-";
-  renderMetricGrid(elements.analysisMetrics, []);
-  renderMetricGrid(elements.profileMetrics, []);
-  elements.analysisShell.hidden = true;
-  setAnalysisVisible(false);
-  renderPresets([]);
-  elements.waveform.getContext("2d").clearRect(0, 0, elements.waveform.width, elements.waveform.height);
-  elements.waveformPanel.classList.remove("has-waveform");
-  elements.waveformDropCta.hidden = false;
-  elements.waveformEmptyNote.hidden = false;
-  updatePlaybackUI();
-  showUploadMessage("");
-}
-
 function createSyntheticBuffer() {
   const context = createAudioContext();
   const sampleRate = 44100;
@@ -260,7 +235,7 @@ function updateControlLabels() {
 
 function setReady(enabled) {
   elements.playToggle.disabled = !enabled;
-  elements.analyzeGenerate.disabled = !enabled || state.isGenerating;
+  elements.analyzeGenerate.disabled = !enabled || state.isGenerating || state.loadingSource || state.awaitingVariationSource;
 }
 
 function setGenerateLoadingState(isLoading) {
@@ -268,6 +243,7 @@ function setGenerateLoadingState(isLoading) {
   elements.analyzeGenerate.classList.toggle("is-loading", isLoading);
   elements.analyzeGenerateLabel.textContent = isLoading ? "Analyzing audio..." : "Generate 3 Variants";
   setReady(Boolean(state.originalBuffer));
+  variationSettings.sync();
 }
 
 function updatePlaybackUI() {
@@ -297,7 +273,7 @@ function stopPlayback(resetToStart = false) {
   state.isPlaying = false;
   state.playbackOffset = resetToStart ? 0 : state.playbackOffset;
   if (state.originalBuffer) {
-    renderWaveform(state.originalBuffer, state.originalBuffer.duration ? state.playbackOffset / state.originalBuffer.duration : 0);
+    drawWaveform(state.originalBuffer, state.originalBuffer.duration ? state.playbackOffset / state.originalBuffer.duration : 0);
   }
   updatePlaybackUI();
 }
@@ -310,7 +286,7 @@ function tickPlayback() {
 
   const elapsed = Math.min(state.originalBuffer.duration, createAudioContext().currentTime - state.playbackStartedAt);
   const ratio = state.originalBuffer.duration > 0 ? elapsed / state.originalBuffer.duration : 0;
-  renderWaveform(state.originalBuffer, ratio);
+  drawWaveform(state.originalBuffer, ratio);
   updatePlaybackUI();
 
   if (elapsed >= state.originalBuffer.duration) {
@@ -338,7 +314,7 @@ async function playBuffer(buffer, offset = 0) {
       state.isPlaying = false;
       state.playbackOffset = 0;
       cancelPlaybackFrame();
-      renderWaveform(buffer, 0);
+      drawWaveform(buffer, 0);
       updatePlaybackUI();
     }
   };
@@ -705,7 +681,7 @@ function clearResultSets() {
 }
 
 function storeResultSet(presets) {
-  state.resultSets.push({ seed: state.variationSeed, presets });
+  state.resultSets.push({ seed: state.variationSeed, presets, controls: variationSettings.readControls() });
   if (state.resultSets.length > 3) {
     state.resultSets.shift();
   }
@@ -779,10 +755,13 @@ async function handleFileChange(event) {
 }
 
 async function loadAudioFile(file, resetInput = false) {
-  if (!file) {
+  if (!file || state.loadingSource || state.isGenerating || variationSettings.opening) {
     return;
   }
 
+  state.loadingSource = true;
+  variationSettings.sync();
+  elements.analyzeGenerate.disabled = true;
   try {
     const lowerName = file.name.toLowerCase();
     const isAudioFile =
@@ -792,7 +771,6 @@ async function loadAudioFile(file, resetInput = false) {
       if (resetInput) {
         elements.fileInput.value = "";
       }
-      resetLoadedState();
       const message = "Unsupported file type. Please use a supported audio file under 10 MB.";
       showUploadMessage(message);
       updateStatus(message);
@@ -803,7 +781,6 @@ async function loadAudioFile(file, resetInput = false) {
       if (resetInput) {
         elements.fileInput.value = "";
       }
-      resetLoadedState();
       const message = `File too large. Please use an audio file smaller than ${formatFileSize(MAX_UPLOAD_BYTES)}.`;
       showUploadMessage(message);
       updateStatus(message);
@@ -814,8 +791,13 @@ async function loadAudioFile(file, resetInput = false) {
     updateStatus("Decoding audio locally...");
     const context = createAudioContext();
     const arrayBuffer = await file.arrayBuffer();
-    state.originalBuffer = await context.decodeAudioData(arrayBuffer.slice(0));
+    const identity = await presetSourceIdentity(arrayBuffer, "audio");
+    if (!variationSettings.verifySource(identity)) return;
+    const decoded = await context.decodeAudioData(arrayBuffer);
+    stopPlayback(true);
+    state.originalBuffer = decoded;
     state.diagnosticSourceFile = file;
+    state.sourceIdentity = identity;
     diagnostics.clear();
     state.analysis = null;
     state.profile = null;
@@ -828,6 +810,7 @@ async function loadAudioFile(file, resetInput = false) {
     elements.fileDuration.textContent = `${state.originalBuffer.duration.toFixed(1)}s`;
     elements.fileSampleRate.textContent = `${state.originalBuffer.sampleRate} Hz`;
     elements.fileChannels.textContent = String(state.originalBuffer.numberOfChannels);
+    elements.selfTestNote.hidden = true;
 
     drawWaveform(state.originalBuffer);
     renderMetricGrid(elements.analysisMetrics, []);
@@ -845,12 +828,17 @@ async function loadAudioFile(file, resetInput = false) {
       channels: state.originalBuffer.numberOfChannels,
       sample_rate_bucket: state.originalBuffer.sampleRate >= 48000 ? "48k_or_higher" : "under_48k",
     });
+    variationSettings.sourceLoaded();
   } catch (error) {
-    resetLoadedState();
     diagnostics.recordError("source-import");
     const message = "Unsupported or unreadable audio file. Please use a supported audio file under 10 MB.";
     showUploadMessage(message);
     updateStatus(message);
+  } finally {
+    if (resetInput) elements.fileInput.value = "";
+    state.loadingSource = false;
+    setReady(Boolean(state.originalBuffer));
+    variationSettings.sync();
   }
 }
 
@@ -921,8 +909,16 @@ async function handleDropZoneDrop(event) {
 }
 
 function loadSyntheticSource() {
+  if (state.loadingSource || state.isGenerating || variationSettings.opening || variationSettings.awaitingSource) return;
+  setupSyntheticSource();
+  generatePresets();
+}
+
+function setupSyntheticSource() {
+  stopPlayback(true);
   state.originalBuffer = createSyntheticBuffer();
   state.diagnosticSourceFile = null;
+  state.sourceIdentity = null;
   diagnostics.clear();
   state.analysis = null;
   state.profile = null;
@@ -946,10 +942,10 @@ function loadSyntheticSource() {
   setReady(true);
   updateStatus("Example source ready. Generating presets...");
   analyticsEvent("example_loaded", { source_type: "synthetic_audio" });
-  generatePresets();
+  variationSettings.sync();
 }
 
-function generatePresets() {
+function generatePresets(seed = state.variationSeed + 1, track = true) {
   if (!state.originalBuffer) {
     return;
   }
@@ -959,7 +955,7 @@ function generatePresets() {
   state.analysis = analyzeAudio(state.originalBuffer);
   state.profile = buildProfile(state.analysis);
   state.lastGenerationMode = "standard";
-  state.variationSeed += 1;
+  state.variationSeed = seed;
   diagnostics.beginGeneration({ synth: elements.synthSelect.value, seed: state.variationSeed, profile: state.profile, analysis: state.analysis }, { sourceFile: state.diagnosticSourceFile });
   const presets = buildFreePack(state.profile, state.variationSeed);
   diagnostics.capture(presets, { synth: elements.synthSelect.value, seed: state.variationSeed, profile: state.profile, analysis: state.analysis }, { sourceFile: state.diagnosticSourceFile, buildPreset: buildPresetBlob });
@@ -990,7 +986,7 @@ function generatePresets() {
 
   renderPresets(presets);
   updateStatus("3 variants ready. Download the ones that feel closest to your track.");
-  analyticsEvent("generate", {
+  if (track) analyticsEvent("generate", {
     preset_count: presets.length,
     variation_set: state.variationSeed,
     detected_family: state.profile.family,
@@ -1001,7 +997,7 @@ function generatePresets() {
 }
 
 async function handleGeneratePresets() {
-  if (!state.originalBuffer || state.isGenerating) {
+  if (!state.originalBuffer || state.isGenerating || state.loadingSource || variationSettings.opening || variationSettings.awaitingSource) {
     return;
   }
 
@@ -1071,13 +1067,48 @@ document.querySelectorAll("[data-pro-upsell]").forEach((link) => {
   });
 });
 
-new PresetMutatorKnob(elements.mutationKnob, {
+const mutationKnob = new PresetMutatorKnob(elements.mutationKnob, {
   value: Number(elements.mutationAmount.value),
   min: 0,
   max: 100,
   onChange(value) {
     elements.mutationAmount.value = String(value);
     updateControlLabels();
+  },
+});
+
+const variationSettings = bindPresetVariation({
+  mode: "audio",
+  fields: {
+    inputMode: elements.inputMode, amount: elements.mutationAmount, brightness: elements.brightnessBias,
+    motion: elements.movementBias, attack: elements.attackBias, width: elements.widthBias, dirt: elements.dirtBias,
+  },
+  getSynth: () => elements.synthSelect.value,
+  getSet: () => state.resultSets[state.activeSetIndex],
+  getSource: () => state.sourceIdentity,
+  hasExample: () => Boolean(state.originalBuffer && !state.diagnosticSourceFile),
+  isBusy: () => state.isGenerating || state.loadingSource,
+  onPendingChange(pending) {
+    state.awaitingVariationSource = pending;
+    setReady(Boolean(state.originalBuffer));
+  },
+  apply({ synth, seed, controls, example }) {
+    if (example && (!state.originalBuffer || state.diagnosticSourceFile)) setupSyntheticSource();
+    stopPlayback(true);
+    variationSettings.setControls(controls);
+    mutationKnob.update(controls.amount, { immediate: true });
+    updateControlLabels();
+    elements.synthSelect.value = synth;
+    state.presets = [];
+    state.analysis = null;
+    state.profile = null;
+    clearResultSets();
+    diagnostics.clear();
+    renderMetricGrid(elements.analysisMetrics, []);
+    renderMetricGrid(elements.profileMetrics, []);
+    syncSynthTargetUi();
+    if (seed !== null) generatePresets(seed, false);
+    else updateStatus("Settings opened. Generate 3 variants when ready.");
   },
 });
 

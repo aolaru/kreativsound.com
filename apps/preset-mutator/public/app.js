@@ -9,6 +9,7 @@ import {
 import { createVitalPresetBlob, SEED_BY_FAMILY } from "./engine/vital-export.js";
 import { createSerum2PresetBlob } from "./engine/serum2-export.js";
 import { createPigmentsPresetBlob } from "./engine/pigments-export.js";
+import { bindPresetVariation } from "./variation-settings.js?v=1";
 
 const state = {
   presets: [],
@@ -244,8 +245,8 @@ function renderResultSetToolbar() {
   elements.latestSetButton.hidden = isLatest;
 }
 
-function storeResultSet(presets) {
-  state.resultSets.push({ seed: state.variationSeed, presets });
+function storeResultSet(presets, seed = state.variationSeed) {
+  state.resultSets.push({ seed, presets, controls: variationSettings.readControls() });
   if (state.resultSets.length > 3) {
     state.resultSets.shift();
   }
@@ -378,22 +379,30 @@ function setLoading(isLoading) {
   state.isGenerating = isLoading;
   elements.generateButton.disabled = isLoading;
   elements.generateButton.classList.toggle("is-loading", isLoading);
+  variationSettings.sync();
+}
+
+function buildResultSet(seed) {
+  const profile = currentProfile();
+  const context = { synth: elements.synthSelect.value, seed, profile };
+  diagnostics.beginGeneration(context);
+  const presets = buildScratchFreePack(profile, seed);
+  diagnostics.capture(presets, context, { buildPreset: buildPresetBlob });
+  storeResultSet(presets, seed);
+  renderPresets(presets);
+  updateStatus("3 variants ready.");
+  return presets;
 }
 
 function generate() {
+  if (state.isGenerating || variationSettings.opening) return;
   setLoading(true);
   state.lastGenerationMode = "standard";
   updateStatus("Building 3 variants...");
   window.setTimeout(() => {
     try {
-      const profile = currentProfile();
       state.variationSeed += 1;
-      diagnostics.beginGeneration({ synth: elements.synthSelect.value, seed: state.variationSeed, profile });
-      const presets = buildScratchFreePack(profile, state.variationSeed);
-      diagnostics.capture(presets, { synth: elements.synthSelect.value, seed: state.variationSeed, profile }, { buildPreset: buildPresetBlob });
-      storeResultSet(presets);
-      renderPresets(presets);
-      updateStatus("3 variants ready.");
+      const presets = buildResultSet(state.variationSeed);
       analyticsEvent("generate", {
         preset_count: presets.length,
         variation_set: state.variationSeed,
@@ -465,13 +474,42 @@ function toggleIntentKeyword(keyword) {
   refreshProfile();
 }
 
-new PresetMutatorKnob(elements.mutationKnob, {
+const mutationKnob = new PresetMutatorKnob(elements.mutationKnob, {
   value: Number(elements.mutationAmount.value),
   min: 0,
   max: 100,
   onChange(value) {
     elements.mutationAmount.value = String(value);
     refreshProfile();
+  },
+});
+
+const variationSettings = bindPresetVariation({
+  mode: "scratch",
+  fields: {
+    family: elements.familySelect, mood: elements.moodSelect, register: elements.registerSelect,
+    intent: elements.intentText, amount: elements.mutationAmount, brightness: elements.brightnessRange,
+    motion: elements.motionRange, attack: elements.attackRange, width: elements.widthRange, texture: elements.textureRange,
+  },
+  getSynth: () => elements.synthSelect.value,
+  getSet: () => state.resultSets[state.activeSetIndex],
+  getSource: () => null,
+  isBusy: () => state.isGenerating,
+  apply({ synth, seed, controls }) {
+    variationSettings.setControls(controls);
+    mutationKnob.update(controls.amount, { immediate: true });
+    elements.synthSelect.value = synth;
+    state.variationSeed = seed ?? 0;
+    state.presets = [];
+    state.resultSets = [];
+    state.activeSetIndex = -1;
+    diagnostics.clear();
+    settingsChanged = true;
+    refreshProfile();
+    syncSynthTargetUi();
+    renderResultSetToolbar();
+    if (seed !== null) buildResultSet(seed);
+    else updateStatus("Settings opened. Generate 3 variants when ready.");
   },
 });
 

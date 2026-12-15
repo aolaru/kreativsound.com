@@ -6,7 +6,7 @@ A settings file is UTF-8 JSON with the extension `.mutator.json`. It records the
 | --- | --- |
 | `format` | Always `kreativ-sound-mutator-settings`. |
 | `version` | Integer version of the shared file structure. The first version is `1`. |
-| `tool` | Stable tool identifier. Currently `song-mutator` or `pattern-mutator`. |
+| `tool` | Stable tool identifier. Currently `song-mutator`, `pattern-mutator`, or `preset-mutator`. |
 | `settingsVersion` | Integer version of the tool’s settings and their rendering behavior. |
 | `settings` | Settings defined by the indicated tool and settings version. |
 | `sources` | An array of external source references. An empty array is available for tools that need no source. Each reference has a tool-defined `role`, a positive byte count as `sizeBytes`, and the lowercase hexadecimal SHA-256 of the entire original file as `sha256`. |
@@ -30,3 +30,17 @@ Pattern Mutator settings version 1 uses an empty `sources` array because the fil
 | `view`, `audio` | Editor viewport preferences and audition sound and loop settings. |
 
 The file limit is 1 MiB and 4,096 editable notes. Opening a variation replaces the current pattern after confirmation when a draft exists. Undo and redo history stays in the browser draft and starts fresh for the reopened variation. A MIDI export remains available separately for use in a DAW.
+
+## Preset Mutator Free
+
+Preset Mutator settings version 1 records the displayed result set, including when you are viewing an earlier set. Before the first generation, it saves the current controls so you can generate later. Open the file in the corresponding Scratch, Preset, or Audio mode.
+
+| Key in `settings` | Contents |
+| --- | --- |
+| `mode` | `scratch`, `mutate` (Preset mode), or `audio`. |
+| `synth` | `vital`, `serum2`, or `pigments`. In Preset mode, this matches the source file format. |
+| `seed` | The displayed set’s generation number, or `null` for controls saved before generation. |
+| `controls` | `amount`, `brightness`, `motion`, `attack`, and `width` in all modes. Scratch adds `family`, `mood`, `register`, `intent`, and `texture`. Preset adds `dirt`. Audio adds `inputMode` and `dirt`. |
+| `example` | Whether Audio mode used its built-in example. |
+
+Scratch and the built-in Audio example use an empty `sources` array. The other workflows have one reference with role `preset` or `audio`. Opening checks the original file’s contents, and an identical copy can have a different filename with the same extension. The file limit is 64 KiB. Files store controls, including any Scratch intent text you entered, and omit native presets and audio. Keep native exports alongside the settings for use in your synth. Audio analysis can vary with browser and device sample rates.

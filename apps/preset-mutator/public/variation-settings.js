@@ -1,0 +1,198 @@
+const FORMAT = "kreativ-sound-mutator-settings";
+const MAX_BYTES = 64 * 1024;
+const SYNTHS = ["vital", "serum2", "pigments"];
+const MODE_LABELS = { scratch: "Scratch", mutate: "Preset", audio: "Audio" };
+
+export async function presetSourceIdentity(bytes, role) {
+  try {
+    const digest = new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", bytes));
+    const sha256 = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+    return { role, sizeBytes: bytes.byteLength, sha256 };
+  } catch {
+    return null;
+  }
+}
+
+function sameSource(actual, expected) {
+  return actual?.role === expected.role && actual.sizeBytes === expected.sizeBytes && actual.sha256 === expected.sha256;
+}
+
+function readVariation(text, mode, fields) {
+  let file;
+  try {
+    file = JSON.parse(text);
+  } catch {
+    throw new Error("This file is not valid JSON.");
+  }
+  if (file?.format !== FORMAT) throw new Error("Choose a Mutator Suite settings file.");
+  if (file.version !== 1) throw new Error("This version of the Mutator Suite settings format is unsupported.");
+  if (file.tool !== "preset-mutator") throw new Error("This settings file is for a different Mutator tool.");
+  if (file.settingsVersion !== 1) throw new Error("This version of Preset Mutator settings is unsupported.");
+  const { settings, sources } = file;
+  if (typeof settings?.mode !== "string" || !Object.hasOwn(MODE_LABELS, settings.mode)) {
+    throw new Error("The file is missing a valid Preset Mutator mode.");
+  }
+  if (settings.mode !== mode) throw new Error(`Open this file in Preset Mutator’s ${MODE_LABELS[settings.mode]} mode.`);
+  const { synth, seed, controls, example } = settings;
+  if (!SYNTHS.includes(synth) || !(seed === null || (Number.isSafeInteger(seed) && seed >= 1 && seed <= 2 ** 32)) ||
+      typeof example !== "boolean" || (example && mode !== "audio") || !controls || typeof controls !== "object") {
+    throw new Error("This file contains invalid variation settings.");
+  }
+  const verified = {};
+  for (const [key, element] of Object.entries(fields)) {
+    const value = controls[key];
+    let valid;
+    if (element instanceof HTMLSelectElement) {
+      valid = typeof value === "string" && Array.from(element.options).some(option => option.value === value);
+    } else if (element.type === "text") {
+      valid = typeof value === "string" && value.length <= element.maxLength;
+    } else {
+      const min = element.type === "hidden" ? 0 : Number(element.min);
+      const max = element.type === "hidden" ? 100 : Number(element.max);
+      valid = Number.isInteger(value) && value >= min && value <= max;
+    }
+    if (!valid) throw new Error("This file contains invalid variation controls.");
+    verified[key] = value;
+  }
+
+  const needsSource = mode !== "scratch" && !example;
+  if (!Array.isArray(sources) || sources.length !== (needsSource ? 1 : 0)) {
+    throw new Error("This file contains an invalid source reference.");
+  }
+  const source = sources[0];
+  const expectedRole = mode === "mutate" ? "preset" : "audio";
+  if (needsSource && (source?.role !== expectedRole || !Number.isSafeInteger(source.sizeBytes) || source.sizeBytes <= 0 ||
+      typeof source.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(source.sha256))) {
+    throw new Error("This file contains an invalid source reference.");
+  }
+  return { synth, seed, controls: verified, example, source };
+}
+
+export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource, hasExample, isBusy, apply, onPendingChange }) {
+  const panel = document.querySelector("[data-preset-variation]");
+  const save = panel.querySelector("[data-save-variation]");
+  const open = panel.querySelector("[data-open-variation]");
+  const input = panel.querySelector("[data-variation-file]");
+  const cancel = panel.querySelector("[data-cancel-variation]");
+  const status = panel.querySelector("[role=status]");
+  const sourceInput = document.querySelector("#file-input");
+  let pending = null;
+  let opening = false;
+  const sourceLabel = mode === "mutate" ? "preset" : "audio file";
+
+  function readControls() {
+    return Object.fromEntries(Object.entries(fields).map(([key, element]) =>
+      [key, ["text", "select-one"].includes(element.type) ? element.value : Number(element.value)]));
+  }
+
+  function sync() {
+    open.disabled = opening || isBusy();
+    save.disabled = open.disabled || !!pending || !(mode === "scratch" || getSource() || hasExample?.());
+    cancel.hidden = !pending;
+    cancel.disabled = open.disabled;
+  }
+
+  function saveVariation() {
+    if (save.disabled) return;
+    const set = getSet();
+    const source = getSource();
+    const file = {
+      format: FORMAT, version: 1, tool: "preset-mutator", settingsVersion: 1,
+      settings: {
+        mode, synth: getSynth(), seed: set?.seed ?? null, controls: set?.controls ?? readControls(),
+        example: Boolean(hasExample?.()),
+      },
+      sources: source ? [source] : [],
+    };
+    const blob = new Blob([JSON.stringify(file, null, 2) + "\n"], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `preset-mutator-${mode}-${file.settings.synth}${set ? `-set-${set.seed}` : ""}.mutator.json`;
+    try {
+      link.click();
+      status.textContent = "Variation settings download started.";
+    } catch {
+      status.textContent = "Could not download the variation settings.";
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  }
+
+  function restore(variation) {
+    pending = null;
+    onPendingChange?.(false);
+    apply(variation);
+    status.textContent = variation.seed === null ? "Variation settings opened. Generate when ready." : "Saved variation reopened.";
+  }
+
+  async function openVariation(file) {
+    if (!file || open.disabled) return;
+    opening = true;
+    sync();
+    try {
+      if (file.size > MAX_BYTES) throw new Error("Choose a settings file no larger than 64 KiB.");
+      const variation = readVariation(await file.text(), mode, fields);
+      if (isBusy()) throw new Error("Wait for the current operation to finish, then open the settings again.");
+      if (variation.source && !globalThis.crypto?.subtle) {
+        throw new Error("Source verification is unavailable here. Open Preset Mutator over HTTPS or localhost.");
+      }
+      if (getSet() && !window.confirm("Open this variation and replace the current result sets?")) {
+        status.textContent = "Opening cancelled.";
+        return;
+      }
+      if (variation.source && (!sameSource(getSource(), variation.source) ||
+          (mode === "mutate" && getSynth() !== variation.synth))) {
+        pending = variation;
+        onPendingChange?.(true);
+        status.textContent = `Choose the original ${sourceLabel} in this mode to reopen the variation.`;
+        sourceInput?.focus();
+      } else {
+        restore(variation);
+      }
+    } catch (error) {
+      status.textContent = error.message || "Could not open the variation.";
+    } finally {
+      opening = false;
+      sync();
+    }
+  }
+
+  save.addEventListener("click", saveVariation);
+  open.addEventListener("click", () => input.click());
+  input.addEventListener("change", () => {
+    const file = input.files[0];
+    input.value = "";
+    openVariation(file);
+  });
+  cancel.addEventListener("click", () => {
+    pending = null;
+    onPendingChange?.(false);
+    status.textContent = "Opening cancelled.";
+    sync();
+    open.focus();
+  });
+  sync();
+  return {
+    readControls, sync,
+    setControls(controls) {
+      Object.entries(controls).forEach(([key, value]) => { fields[key].value = String(value); });
+    },
+    verifySource(source, synth) {
+      if (!pending) return true;
+      if (sameSource(source, pending.source) && (mode !== "mutate" || synth === pending.synth)) return true;
+      status.textContent = `This ${sourceLabel} does not match the saved variation. Choose the original source or cancel opening.`;
+      return false;
+    },
+    sourceLoaded() {
+    if (!pending) return;
+      try {
+        restore(pending);
+      } catch (error) {
+        status.textContent = error.message || "Could not regenerate the saved variation.";
+      }
+    },
+    get awaitingSource() { return !!pending; },
+    get opening() { return opening; },
+  };
+}

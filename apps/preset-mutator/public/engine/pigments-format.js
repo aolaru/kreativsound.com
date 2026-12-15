@@ -369,7 +369,7 @@ function strategyValue(strategy, zone) {
 export function generatePigmentsPresetVariants({ sourcePreset, strategy, variationSeed = 0 }) {
   const sourceName = sourcePreset.summary?.name || "Pigments Preset";
   return MUTATION_ROLES.map((role, index) => {
-    const rng = createRng(hashString(`pigments:${sourcePreset.fileName}:${role.key}:${JSON.stringify(strategy)}:${variationSeed}`));
+    const rng = createRng(hashString(`pigments:${sourcePreset.variationSourceKey ?? sourcePreset.fileName}:${role.key}:${JSON.stringify(strategy)}:${variationSeed}`));
     const amount = clamp(strategy.amount ?? 0.45) * role.multiplier;
     let presetText = sourcePreset.presetText;
     const changedParameters = [];
