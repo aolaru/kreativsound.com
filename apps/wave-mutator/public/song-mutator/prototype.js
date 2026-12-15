@@ -1,26 +1,39 @@
 "use strict";
 
 // A local, deterministic effects prototype. No network requests or model inference.
-const ui = Object.fromEntries(["file", "source", "intensity", "intensity-value", "render", "cancel", "status", "original", "mutated", "play", "stop", "seek", "time", "export", "handoff"].map(name => [name.replace(/-([a-z])/g, (_, c) => c.toUpperCase()), document.getElementById(`song-${name}`)]));
+const ui = Object.fromEntries([
+  "file", "source", "intensity", "intensity-value", "render", "cancel", "status", "original", "mutated",
+  "play", "stop", "seek", "time", "export", "handoff", "save-variation", "open-variation", "variation-file",
+  "relink", "discard-open",
+].map(name => [name.replace(/-([a-z])/g, (_, c) => c.toUpperCase()), document.getElementById(`song-${name}`)]));
 const styleButtons = [...document.querySelectorAll("[data-style]")];
-const song = { source: null, fileName: "", result: null, style: "dreamlike", renderedStyle: "", renderedIntensity: 0, context: null, voices: [], playing: false, offset: 0, startedAt: 0, mode: "original", busy: false, cancelled: false, loadId: 0, frame: 0 };
-window.mutatorSuite?.confirmBeforeLeaving(() => (song.source || song.busy)
-  ? "Leaving clears the loaded WAV and its variation. Download the WAV you want to keep before switching tools."
+const song = {
+  source: null, sourceIdentity: null, pendingVariation: null, loading: false, fileName: "", result: null,
+  style: "dreamlike", renderedStyle: "", renderedIntensity: 0, context: null, voices: [], playing: false,
+  offset: 0, startedAt: 0, mode: "original", busy: false, cancelled: false, frame: 0,
+};
+window.mutatorSuite?.confirmBeforeLeaving(() => (song.source || song.busy || song.loading || song.pendingVariation)
+  ? "Leaving clears the loaded WAV and closes this session. Save your variation settings or download the rendered WAV before switching tools."
   : "");
 
 const MAX_DURATION = 600;
-const MAX_FILE_BYTES = 250 * 1024 * 1024;
 
 function status(message, kind = "neutral") { ui.status.textContent = message; ui.status.dataset.type = kind; }
 function duration(value) { const s = Math.floor(Math.max(0, value)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
 function position() { return song.playing ? Math.min(song.source.duration, song.offset + song.context.currentTime - song.startedAt) : song.offset; }
 function sync() {
   const loaded = !!song.source;
-  ui.file.disabled = song.busy;
-  ui.render.disabled = !loaded || song.busy;
+  const working = song.busy || song.loading;
+  const awaitingSource = !!song.pendingVariation;
+  ui.file.disabled = working;
+  ui.render.disabled = !loaded || working || awaitingSource;
+  ui.saveVariation.disabled = !song.sourceIdentity || working || awaitingSource;
+  ui.openVariation.disabled = working;
+  ui.relink.hidden = !awaitingSource;
+  ui.discardOpen.disabled = working;
   ui.cancel.hidden = !song.busy;
-  styleButtons.forEach(button => { button.disabled = song.busy; button.setAttribute("aria-pressed", String(button.dataset.style === song.style)); });
-  ui.intensity.disabled = song.busy;
+  styleButtons.forEach(button => { button.disabled = working || awaitingSource; button.setAttribute("aria-pressed", String(button.dataset.style === song.style)); });
+  ui.intensity.disabled = working || awaitingSource;
   ui.intensityValue.textContent = `${ui.intensity.value}%`;
   ui.original.disabled = !loaded || song.busy;
   ui.mutated.disabled = !song.result || song.busy;
@@ -30,7 +43,7 @@ function sync() {
   ui.play.textContent = song.playing ? "Pause" : "Play";
   ui.stop.disabled = !loaded || song.busy;
   ui.seek.disabled = !loaded || song.busy;
-  ui.export.disabled = !song.result || song.busy;
+  ui.export.disabled = !song.result || working || awaitingSource;
   const at = loaded ? position() : 0;
   ui.seek.value = loaded ? Math.round(at / song.source.duration * 1000) : 0;
   ui.time.textContent = `${duration(at)} / ${duration(loaded ? song.source.duration : 0)}`;
@@ -71,30 +84,131 @@ function compare(mode) {
   }
   sync();
 }
-function invalidate() { if (!song.result) return; stop(false); song.result = null; song.mode = "original"; status("Settings changed. Render again to hear and export the new variation."); sync(); }
+function invalidate() {
+  if (!song.result) return;
+  stop(false);
+  song.result = null;
+  song.mode = "original";
+  ui.handoff.hidden = true;
+  status("Settings changed. Render again to hear and export the new variation.");
+  sync();
+}
 
 async function loadFile(file) {
-  const id = ++song.loadId;
-  stop(); song.source = null; song.result = null; song.mode = "original"; sync();
-  if (!file) return;
-  if (!/\.wav$/i.test(file.name) || file.size > MAX_FILE_BYTES) { status("Choose a WAV file smaller than 250 MiB.", "error"); return; }
+  if (!file || song.loading || song.busy) return;
+  if (!/\.wav$/i.test(file.name) || file.size > MAX_SONG_WAV_BYTES) { status("Choose a WAV file up to 250 MiB.", "error"); return; }
+  song.loading = true;
+  sync();
   status("Reading and decoding WAV locally…");
   try {
+    const variation = song.pendingVariation;
+    if (variation && file.size !== variation.sources[0].sizeBytes) {
+      throw new Error("This WAV does not match the saved variation. Choose the original source or cancel opening.");
+    }
     const data = await file.arrayBuffer();
+    const header = new DataView(data);
+    if (data.byteLength < 12 || ![0x52494646, 0x52494658].includes(header.getUint32(0)) ||
+        header.getUint32(8) !== 0x57415645) {
+      throw new Error("Choose a valid stereo WAV.");
+    }
     const meta = readSourceAudioMetadata(data);
     if (meta.channels !== 2 || !meta.sampleRate) throw new Error("Choose a valid stereo WAV.");
     // Container size provides a conservative early bound before decoding uncompressed PCM.
     if (meta.bitDepth && file.size / (meta.sampleRate * meta.channels * meta.bitDepth / 8) > MAX_DURATION + 2) throw new Error("This prototype supports tracks up to 10 minutes.");
+    const identity = await identifySongSource(data);
+    if (variation && !matchesSongSource(identity, variation.sources[0])) {
+      throw new Error(identity
+        ? "This WAV does not match the saved variation. Choose the original source or cancel opening."
+        : "Could not verify this source WAV. Try opening the variation again.");
+    }
     const decoder = new OfflineAudioContext(1, 1, meta.sampleRate);
     const decoded = await decoder.decodeAudioData(data);
-    if (id !== song.loadId) return;
     if (decoded.numberOfChannels !== 2 || decoded.sampleRate !== meta.sampleRate) throw new Error("Could not decode this WAV as stereo at its original sample rate.");
     if (decoded.duration > MAX_DURATION) throw new Error("This prototype supports tracks up to 10 minutes.");
-    song.source = decoded; song.fileName = file.name; song.offset = 0;
+    stop();
+    song.source = decoded;
+    song.sourceIdentity = identity;
+    song.fileName = file.name;
+    song.result = null;
+    song.mode = "original";
+    ui.handoff.hidden = true;
     ui.source.textContent = `${file.name} · ${duration(decoded.duration)} · stereo · ${decoded.sampleRate.toLocaleString()} Hz`;
-    status("Ready. Choose a style and render a variation.", "success");
-  } catch (error) { if (id === song.loadId) { ui.source.textContent = "No WAV loaded."; status(error.message || "Could not decode this WAV.", "error"); } }
+    if (variation) {
+      applySongVariation(variation);
+    } else {
+      status(identity
+        ? "Ready. Choose a style and render a variation."
+        : "Audio ready. This browser could not verify the source for saving variation settings.", "success");
+    }
+  } catch (error) {
+    status(error.message || "Could not decode this WAV.", "error");
+  } finally {
+    song.loading = false;
+    sync();
+  }
+}
+
+function applySongVariation(variation) {
+  stop();
+  song.pendingVariation = null;
+  song.style = variation.settings.style;
+  ui.intensity.value = variation.settings.intensity;
+  song.result = null;
+  song.mode = "original";
+  ui.handoff.hidden = true;
+  status("Variation settings opened. Render to hear the result.", "success");
+}
+
+async function openSongVariation(file) {
+  if (!file || song.loading || song.busy) return;
+  song.loading = true;
+  let needsSource = false;
   sync();
+  try {
+    if (file.size > MAX_VARIATION_BYTES) throw new Error("Choose a settings file no larger than 64 KiB.");
+    const variation = parseSongVariation(await file.text());
+    if (!globalThis.crypto?.subtle) {
+      throw new Error("Source verification is unavailable here. Open Song Mutator over HTTPS or localhost.");
+    }
+    if (matchesSongSource(song.sourceIdentity, variation.sources[0])) {
+      applySongVariation(variation);
+    } else {
+      song.pendingVariation = variation;
+      needsSource = true;
+      status("Settings read. Choose the original WAV above to reopen the variation.");
+    }
+  } catch (error) {
+    status(error.message || "Could not open the variation settings.", "error");
+  } finally {
+    song.loading = false;
+    sync();
+    if (needsSource) ui.file.focus();
+  }
+}
+
+function downloadSongFile(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  try {
+    link.click();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+}
+
+function saveSongVariation() {
+  if (ui.saveVariation.disabled) return;
+  const intensity = Number(ui.intensity.value);
+  const settings = createSongVariation(song.style, intensity, song.sourceIdentity);
+  const name = `${song.fileName.replace(/\.wav$/i, "")}_${song.style}_${intensity}.mutator.json`;
+  try {
+    downloadSongFile(new Blob([JSON.stringify(settings, null, 2) + "\n"], { type: "application/json" }), name);
+    status("Variation settings download started. Keep your original WAV to reopen them.", "success");
+  } catch {
+    status("Could not download the variation settings.", "error");
+  }
 }
 
 function impulse(ctx, seconds, decay, seed) {
@@ -174,7 +288,7 @@ function encodeSongWav(buffer) {
   return new Blob([data], { type: "audio/wav" });
 }
 async function render() {
-  if (!song.source || song.busy) return;
+  if (!song.source || song.busy || song.loading || song.pendingVariation) return;
   stop(false); song.busy = true; song.cancelled = false; ui.cancel.disabled = false; const source = song.source, style = song.style, intensity = Number(ui.intensity.value); sync();
   status("Rendering the full song locally. This can take a moment…");
   await new Promise(resolve => setTimeout(resolve, 30));
@@ -188,6 +302,19 @@ async function render() {
   finally { if (song.cancelled) status("Render cancelled. Any previous variation is still available."); song.busy = false; sync(); }
 }
 ui.file.addEventListener("change", () => { const file = ui.file.files[0]; ui.file.value = ""; loadFile(file); });
+ui.saveVariation.addEventListener("click", saveSongVariation);
+ui.openVariation.addEventListener("click", () => ui.variationFile.click());
+ui.variationFile.addEventListener("change", () => {
+  const file = ui.variationFile.files[0];
+  ui.variationFile.value = "";
+  openSongVariation(file);
+});
+ui.discardOpen.addEventListener("click", () => {
+  song.pendingVariation = null;
+  status(song.source ? "Opening cancelled. Your current song is still loaded." : "Choose a stereo WAV to begin.");
+  sync();
+  ui.openVariation.focus();
+});
 styleButtons.forEach(button => button.addEventListener("click", () => { song.style = button.dataset.style; invalidate(); sync(); }));
 ui.intensity.addEventListener("input", () => { invalidate(); sync(); });
 ui.render.addEventListener("click", render);
@@ -197,14 +324,10 @@ ui.play.addEventListener("click", () => play().catch(error => { console.error(er
 ui.stop.addEventListener("click", () => stop());
 ui.seek.addEventListener("input", () => { const wasPlaying = song.playing; if (wasPlaying) stop(false); song.offset = Number(ui.seek.value) / 1000 * song.source.duration; sync(); if (wasPlaying) play().catch(console.error); });
 ui.export.addEventListener("click", () => {
-  if (!song.result) return;
+  if (ui.export.disabled) return;
   try {
-    const url = URL.createObjectURL(encodeSongWav(song.result));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${song.fileName.replace(/\.wav$/i, "")}_${song.renderedStyle}_${song.renderedIntensity}.wav`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    const name = `${song.fileName.replace(/\.wav$/i, "")}_${song.renderedStyle}_${song.renderedIntensity}.wav`;
+    downloadSongFile(encodeSongWav(song.result), name);
     ui.handoff.hidden = false;
   } catch (error) {
     console.error(error);

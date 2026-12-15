@@ -20,6 +20,8 @@ All notable changes to this website are documented in this file.
 
 ### Added
 
+- Song Mutator can save variation settings and reopen them with the original WAV.
+
 - Added post-download handoffs from Song Mutator to Wave Mutator and from Pattern Mutator to Preset Mutator.
 
 - Added SoundCloud sound-example playlists to the SFXS 2 and SPACE 2 product pages.

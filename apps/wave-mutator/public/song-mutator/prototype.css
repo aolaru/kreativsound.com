@@ -1,6 +1,6 @@
 .song-shell { max-width: 1000px; padding-bottom: 4rem; }
 .song-panel { margin-top: 1rem; }
-.song-panel input[type="file"] { display: block; margin: 1rem 0; max-width: 100%; }
+.song-panel input[type="file"]:not([hidden]) { display: block; margin: 1rem 0; max-width: 100%; }
 .song-styles { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7rem; }
 .song-styles button { text-align: left; padding: 1rem; min-height: 95px; }
 .song-styles button strong, .song-styles button span { display: block; }
@@ -12,4 +12,8 @@
 .song-transport { display: flex; align-items: center; gap: .7rem; margin: 1.25rem 0; }
 .song-transport input { flex: 1; min-width: 3rem; }
 #song-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.song-variation-settings { border-top: 1px solid var(--line); margin-top: 1.15rem; }
+.song-variation-settings .song-actions { margin-bottom: .45rem; }
+.song-relink { margin: .65rem 0; }
+.song-relink button { margin: .35rem 0; }
 @media (max-width: 650px) { .song-styles { grid-template-columns: repeat(2, 1fr); } .song-transport { flex-wrap: wrap; } }

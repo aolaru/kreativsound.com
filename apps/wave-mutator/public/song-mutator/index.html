@@ -6,10 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Song Mutator Beta | Wave Mutator Free</title>
   <link rel="stylesheet" href="../styles.css?v=20">
-  <link rel="stylesheet" href="./prototype.css">
+  <link rel="stylesheet" href="./prototype.css?v=2">
   <script defer src="../audio-source.js?v=1"></script>
   <script defer src="/mutator-suite.js?v=1"></script>
-  <script defer src="./prototype.js?v=3"></script>
+  <script defer src="./variation-settings.js?v=1"></script>
+  <script defer src="./prototype.js?v=4"></script>
   <link rel="stylesheet" href="/mutator-suite.css?v=2" />
 </head>
 <body>
@@ -37,6 +38,10 @@
     <div class="section-head"><div><p class="section-kicker">1 · Source</p><h2 id="song-title">Choose a stereo WAV</h2></div></div>
     <label class="file-button" for="song-file">Choose WAV</label><input id="song-file" type="file" accept=".wav,audio/wav,audio/wave,audio/x-wav">
     <p id="song-source" class="section-note">One stereo WAV, up to 10 minutes. The source file is never changed.</p>
+    <div id="song-relink" class="song-relink" hidden>
+      <p class="section-note">Choose the original WAV for the opened variation. A renamed copy of the same file also works.</p>
+      <button id="song-discard-open" type="button">Cancel opening</button>
+    </div>
     <p class="section-note">Use audio you own or have permission to transform. Closing the page discards your unsaved render.</p>
   </section>
   <section class="panel song-panel" aria-labelledby="style-title">
@@ -49,6 +54,14 @@
     </div>
     <label class="song-intensity" for="song-intensity"><span>Intensity <strong id="song-intensity-value">65%</strong></span><input id="song-intensity" type="range" min="0" max="100" value="65"></label>
     <div class="song-actions"><button id="song-render" class="mutator-suite-action primary-action" type="button" disabled>Render variation</button><button id="song-cancel" type="button" hidden>Cancel render</button></div>
+    <div class="song-variation-settings">
+      <div class="song-actions">
+        <button id="song-save-variation" type="button" disabled>Save variation settings</button>
+        <button id="song-open-variation" type="button">Open variation settings</button>
+        <input id="song-variation-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p class="section-note">Settings files contain the style, intensity, and a fingerprint of your source. Keep the original WAV to reopen a variation. Download the rendered WAV separately to keep the audio.</p>
+    </div>
     <p id="song-status" class="mutator-suite-status status-message" role="status" aria-live="polite">Choose a stereo WAV to begin.</p>
   </section>
   <section class="panel song-panel" aria-labelledby="listen-title">
