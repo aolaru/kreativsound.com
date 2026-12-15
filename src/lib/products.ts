@@ -625,6 +625,7 @@ export const products: Product[] = [
   },
   {
     title: "HORROR 2 - Cinematic Scary Texture",
+    soundCloudUrl: "https://soundcloud.com/kreativsound/sets/horror-2-sound-demos",
     category: "Samples",
     status: "available",
     ...standardSoundPackPrice,
