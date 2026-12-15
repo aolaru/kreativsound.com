@@ -12,6 +12,7 @@ export type SiteUpdate = {
 };
 
 export const siteUpdates: SiteUpdate[] = [
+  { date: "2026-12-15", kind: "update", title: "Pattern Mutator Free v0.6.0", description: "Save and reopen edited patterns with their notes, locks, tempo, and harmony.", href: "/tools/pattern-mutator/changelog/" },
   { date: "2026-12-15", kind: "update", title: "Mutator Suite now has one home", description: "Find Preset, Pattern, Wave, and Song Mutator on the Tools page and move between them with the shared switcher.", href: "/tools/" },
   { date: "2026-12-15", kind: "update", title: "Preset Mutator Free v0.6.2", description: "Added the Mutator Suite switcher and a prompt before leaving work in the tab.", href: "/preset-mutator/changelog/" },
   { date: "2026-12-15", kind: "update", title: "Preset Mutator Pro v0.6.2", description: "Added the Mutator Suite switcher and a prompt before leaving work in the tab.", href: "/preset-mutator-pro/changelog/" },

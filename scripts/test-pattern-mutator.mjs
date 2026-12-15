@@ -175,6 +175,80 @@ try {
   assert((await draft(page)).current.pattern.some((note) => note.velocity === 77));
   console.log("PASS Reload restores notes, harmony, undo/redo history, locks, sound, and editor settings");
 
+  await range(page, "tempo", 137);
+  const savedSession = await draft(page);
+  const [settingsFile] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Save variation settings" }).click(),
+  ]);
+  assert.match(settingsFile.suggestedFilename(), /\.mutator\.json$/);
+  const settingsBytes = await readFile(await settingsFile.path());
+  const variation = JSON.parse(settingsBytes.toString("utf8"));
+  assert.equal(variation.tool, "pattern-mutator");
+  assert.deepEqual(variation.sources, []);
+  assert.equal(variation.settings.current.settings.tempo, 137);
+  assert.deepEqual(variation.settings.current.pattern, savedSession.current.pattern);
+
+  const downloadMidiBytes = async (target) => {
+    const [download] = await Promise.all([
+      target.waitForEvent("download"), target.locator("#download").click(),
+    ]);
+    return readFile(await download.path());
+  };
+  const savedMidi = await downloadMidiBytes(page);
+  const freshContext = await browser.newContext({ viewport: { width: 360, height: 800 } });
+  const fresh = await freshContext.newPage();
+  fresh.on("pageerror", (error) => errors.push(error.message));
+  await fresh.goto(origin + "/tools/pattern-mutator/");
+  assert.equal(await fresh.getByRole("button", { name: "Save variation settings" }).isEnabled(), false);
+  const [picker] = await Promise.all([
+    fresh.waitForEvent("filechooser"),
+    fresh.getByRole("button", { name: "Open variation settings" }).click(),
+  ]);
+  const settingsInput = { name: settingsFile.suggestedFilename(), mimeType: "application/json", buffer: settingsBytes };
+  await picker.setFiles(settingsInput);
+  await fresh.getByText(/^Variation opened\./).waitFor();
+  const restoredSession = await draft(fresh);
+  const musicalNotes = ({ current }) => current.pattern.map(({ id, ...note }) => note);
+  assert.deepEqual(musicalNotes(restoredSession), musicalNotes(savedSession));
+  assert.deepEqual(restoredSession.current.harmony, savedSession.current.harmony);
+  assert.deepEqual(restoredSession.locks, savedSession.locks);
+  for (const key of ["controls", "view", "audio", "mutationAmount"]) {
+    assert.deepEqual(restoredSession[key], savedSession[key], "Variation lost " + key);
+  }
+  assert.equal(await fresh.locator("#undo").isEnabled(), false);
+  assert.equal(await fresh.locator("#tempo").inputValue(), "137");
+  assert.equal(await fresh.locator('[data-lock="rhythm"]').getAttribute("aria-pressed"), "true");
+  assert.deepEqual(await downloadMidiBytes(fresh), savedMidi);
+
+  const settingsField = fresh.locator("#variation-file");
+  for (const [invalid, message] of [
+    [Buffer.from("{"), "This file is not valid JSON."],
+    [Buffer.from(JSON.stringify({ ...variation, tool: "song-mutator" })), "This settings file is for a different Mutator tool."],
+    [Buffer.from(JSON.stringify({ ...variation, settingsVersion: 2 })), "This version of Pattern Mutator settings is unsupported."],
+    [Buffer.from(JSON.stringify({ ...variation, settings: {
+      ...variation.settings,
+      current: { ...variation.settings.current, pattern: [null] },
+    } })), "This file contains invalid pattern settings or notes."],
+  ]) {
+    await settingsField.setInputFiles({ ...settingsInput, buffer: invalid });
+    await fresh.getByText(message, { exact: true }).waitFor();
+  }
+  assert.deepEqual(await downloadMidiBytes(fresh), savedMidi);
+  await range(fresh, "tempo", 100);
+  fresh.once("dialog", dialog => dialog.dismiss());
+  await settingsField.setInputFiles(settingsInput);
+  await fresh.getByText(/^Opening cancelled\./).waitFor();
+  assert.equal(await fresh.locator("#tempo").inputValue(), "100");
+  fresh.once("dialog", dialog => dialog.accept());
+  await settingsField.setInputFiles(settingsInput);
+  await fresh.getByText(/^Variation opened\./).waitFor();
+  assert.equal(await fresh.locator("#tempo").inputValue(), "137");
+  await fresh.reload();
+  assert.deepEqual(await downloadMidiBytes(fresh), savedMidi);
+  await freshContext.close();
+  console.log("PASS Variation files restore edited notes, harmony, locks, tempo, and byte-identical MIDI in a fresh session");
+
   await page.locator("#register").selectOption("high");
   await page.locator("#role").selectOption("bass");
   await page.locator("#bars").selectOption("1");

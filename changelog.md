@@ -20,6 +20,8 @@ All notable changes to this website are documented in this file.
 
 ### Added
 
+- Pattern Mutator can save and reopen editable variations with their notes, locks, and tempo.
+
 - Song Mutator can save variation settings and reopen them with the original WAV.
 
 - Added post-download handoffs from Song Mutator to Wave Mutator and from Pattern Mutator to Preset Mutator.

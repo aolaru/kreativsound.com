@@ -2,8 +2,9 @@ import {
   PPQ, BAR_TICKS, SNAP_TICKS, ROOTS,
   clamp, randomInt, pitchLabel, nearestScalePitch, createHarmony, createPattern, mutatePattern,
   regeneratePatternBar, performanceNotes, pitchViewport, buildMidi,
-} from "./engine.js?v=0.5.0";
-import { DRAFT_KEY, parseDraft } from "./draft.js?v=0.5.0";
+} from "./engine.js?v=0.6.0";
+import { DRAFT_KEY, parseDraft, MAX_PATTERN_NOTES } from "./draft.js?v=0.6.0";
+import { createPatternVariation, parsePatternVariation, MAX_VARIATION_BYTES } from "./variation-settings.js?v=1";
 
 const ROLE_LABELS = { melody: "Melody", bass: "Bassline", chords: "Chords", arp: "Arpeggio" };
 const GROOVE_LABELS = { straight: "Straight", syncopated: "Syncopated", "half-time": "Half-time", driving: "Driving", sparse: "Sparse" };
@@ -22,6 +23,7 @@ const elements = Object.fromEntries(Object.entries({
   complexityValue: "complexity-value", variationValue: "variation-value", tempoValue: "tempo-value",
   generate: "generate", surprise: "surprise", mutate: "mutate", audition: "audition", stop: "stop", download: "download",
   handoff: "preset-handoff",
+  saveVariation: "save-variation", openVariation: "open-variation", variationFile: "variation-file", variationStatus: "variation-status",
   pianoRoll: "piano-roll", pitchLabels: "pitch-labels", ruler: "bar-ruler", title: "pattern-title", meta: "pattern-meta", status: "status",
   noteVelocity: "note-velocity", noteVelocityValue: "note-velocity-value", deleteNote: "delete-note",
   undo: "undo", redo: "redo", resetPattern: "reset-pattern", auditionSound: "audition-sound", loopAudition: "loop-audition",
@@ -39,7 +41,7 @@ const state = {
   velocityHistoryPushed: false, viewPage: 0,
   view: { minPitch: 48, pitchSpan: 12, start: 0, visibleTicks: BAR_TICKS * 4 },
   locks: { rhythm: false, notes: false, expression: false },
-  draftTimer: null, draftUnavailable: false,
+  draftTimer: null, draftUnavailable: false, openingVariation: false,
 };
 
 ROOTS.forEach((root, index) => {
@@ -114,6 +116,8 @@ function updatePatternControls() {
   const hasPattern = state.pattern.length > 0;
   const allLocked = Object.values(state.locks).every(Boolean);
   [elements.audition, elements.download, elements.followPlayback].forEach((control) => { control.disabled = !hasPattern; });
+  elements.saveVariation.disabled = !state.settings || state.openingVariation;
+  elements.openVariation.disabled = state.openingVariation;
   elements.regenerateBar.disabled = !state.settings;
   elements.resetPattern.disabled = !state.settings;
   elements.mutate.disabled = !hasPattern || allLocked;
@@ -312,14 +316,24 @@ function regenerateBar() {
   state.viewPage = Math.floor(bar / pageBars);
   refreshAfterEdit("Refreshed bar " + (bar + 1) + " within its original harmony; every other bar is unchanged.");
 }
-function downloadMidi() {
-  const s = patternSettings();
-  const url = URL.createObjectURL(new Blob([buildMidi(state.pattern, s)], { type: "audio/midi" }));
+function patternFileName(s) {
+  const root = ROOTS[s.root].toLowerCase().replace("#", "-sharp");
+  return `pattern-mutator-${s.role}-${root}-${s.scale}-${s.bars}bars`;
+}
+function downloadPatternFile(blob, name) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "pattern-mutator-" + s.role + "-" + ROOTS[s.root].toLowerCase().replace("#", "-sharp") + "-" + s.scale + "-" + s.bars + "bars.mid";
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  link.download = name;
+  try {
+    link.click();
+  } finally {
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
+function downloadMidi() {
+  const s = patternSettings();
+  downloadPatternFile(new Blob([buildMidi(state.pattern, s)], { type: "audio/midi" }), patternFileName(s) + ".mid");
   elements.handoff.hidden = false;
   setStatus("MIDI downloaded with " + s.tempo + " BPM, 4/4, and the full " + s.bars + "-bar length.", true);
 }
@@ -546,6 +560,13 @@ elements.surprise.addEventListener("click", surprise);
 elements.mutate.addEventListener("click", mutate);
 elements.regenerateBarButton.addEventListener("click", regenerateBar);
 elements.download.addEventListener("click", downloadMidi);
+elements.saveVariation.addEventListener("click", saveVariation);
+elements.openVariation.addEventListener("click", () => elements.variationFile.click());
+elements.variationFile.addEventListener("change", () => {
+  const file = elements.variationFile.files[0];
+  elements.variationFile.value = "";
+  openVariation(file);
+});
 elements.audition.addEventListener("click", audition);
 elements.stop.addEventListener("click", () => { stopAudition(); setStatus("Playback stopped."); });
 elements.undo.addEventListener("click", undo); elements.redo.addEventListener("click", redo);
@@ -598,27 +619,103 @@ function scheduleDraft() {
   window.clearTimeout(state.draftTimer);
   state.draftTimer = window.setTimeout(saveDraft, 150);
 }
+function snapshotSessionSettings() {
+  return {
+    current: snapshotPattern(),
+    controls: currentSettings(),
+    locks: { ...state.locks },
+    mutationAmount: Number(elements.mutationAmount.value),
+    view: {
+      visibleBars: Number(elements.visibleBars.value), follow: elements.followPlayback.checked,
+      minPitch: state.view.minPitch, pitchSpan: state.view.pitchSpan,
+    },
+    audio: { sound: elements.auditionSound.value, loop: elements.loopAudition.checked },
+  };
+}
+function applySessionSettings(session) {
+  restoreSnapshot(session.current);
+  state.locks = session.locks;
+  Object.entries(session.controls).forEach(([name, value]) => { elements[name].value = String(value); });
+  elements.mutationAmount.value = String(session.mutationAmount);
+  elements.visibleBars.value = String(session.view.visibleBars);
+  elements.followPlayback.checked = session.view.follow;
+  Object.assign(state.view, { minPitch: session.view.minPitch, pitchSpan: session.view.pitchSpan });
+  elements.auditionSound.value = session.audio.sound;
+  elements.loopAudition.checked = session.audio.loop;
+  elements.lockButtons.forEach((button) => button.setAttribute("aria-pressed", String(state.locks[button.dataset.lock])));
+}
+
+function saveVariation() {
+  if (!state.settings || state.openingVariation) return;
+  if (state.edit) {
+    elements.variationStatus.textContent = "Finish editing the note before saving.";
+    return;
+  }
+  try {
+    if (state.pattern.length > MAX_PATTERN_NOTES) throw new Error("This pattern exceeds the 4,096-note settings file limit.");
+    const file = createPatternVariation(snapshotSessionSettings());
+    const blob = new Blob([JSON.stringify(file) + "\n"], { type: "application/json" });
+    if (blob.size > MAX_VARIATION_BYTES) throw new Error("This pattern is too large to save as a settings file.");
+    downloadPatternFile(blob, patternFileName(state.settings) + ".mutator.json");
+    elements.variationStatus.textContent = "Variation settings download started.";
+  } catch (error) {
+    elements.variationStatus.textContent = error.message || "Could not save variation settings.";
+  }
+}
+
+async function openVariation(file) {
+  if (!file || state.openingVariation) return;
+  state.openingVariation = true;
+  updatePatternControls();
+  try {
+    if (file.size > MAX_VARIATION_BYTES) throw new Error("Choose a settings file no larger than 1 MiB.");
+    const session = parsePatternVariation(await file.text());
+    if ((state.settings || state.history.length || state.future.length) &&
+        !window.confirm("Replace your current pattern and undo history with this saved variation?")) {
+      elements.variationStatus.textContent = "Opening cancelled. Your current pattern is still available.";
+      return;
+    }
+
+    stopAudition();
+    if (state.edit) cancelEdit();
+    state.history = [];
+    state.future = [];
+    state.velocityHistoryPushed = false;
+    applySessionSettings(session);
+    elements.handoff.hidden = true;
+    elements.status.textContent = "Edit, audition, or export the reopened pattern.";
+    elements.status.classList.remove("success");
+    updateRangeLabels();
+    renderPattern();
+    describePattern("Opened variation");
+    saveDraft();
+    elements.variationStatus.textContent = "Variation opened. Your notes, locks, and tempo are restored.";
+  } catch (error) {
+    elements.variationStatus.textContent = error.message || "Could not open variation settings.";
+  } finally {
+    state.openingVariation = false;
+    updatePatternControls();
+  }
+}
+
 function saveDraft() {
   window.clearTimeout(state.draftTimer);
   if (state.draftUnavailable || state.edit) return;
   if (!state.settings && !state.history.length && !state.future.length) return;
   try {
     localStorage.setItem(DRAFT_KEY, JSON.stringify({
-      version: 1, current: snapshotPattern(), history: state.history, future: state.future,
-      controls: currentSettings(), locks: state.locks, mutationAmount: Number(elements.mutationAmount.value),
-      view: { visibleBars: Number(elements.visibleBars.value), follow: elements.followPlayback.checked, minPitch: state.view.minPitch, pitchSpan: state.view.pitchSpan },
-      audio: { sound: elements.auditionSound.value, loop: elements.loopAudition.checked },
+      version: 1, ...snapshotSessionSettings(), history: state.history, future: state.future,
     }));
     elements.draftStatus.textContent = "Current draft saved in this browser.";
   } catch {
     state.draftUnavailable = true;
-    elements.draftStatus.textContent = "Draft recovery is unavailable here. Download MIDI to keep your work.";
+    elements.draftStatus.textContent = "Draft recovery is unavailable here. Save variation settings to keep your work.";
   }
 }
 window.mutatorSuite?.confirmBeforeLeaving(() => {
   saveDraft();
   if (state.edit || (state.draftUnavailable && (state.settings || state.history.length || state.future.length))) {
-    return "This pattern has work that is not saved in this browser. Download MIDI before leaving.";
+    return "This pattern has work that is not saved in this browser. Save variation settings before leaving.";
   }
   return "";
 });
@@ -632,23 +729,14 @@ function restoreDraft() {
       elements.draftStatus.textContent = "The saved draft could not be restored. Generate a new pattern to start again.";
       return;
     }
-    restoreSnapshot(draft.current);
+    applySessionSettings(draft);
     state.history = draft.history;
     state.future = draft.future;
-    state.locks = draft.locks;
-    Object.entries(draft.controls).forEach(([name, value]) => { elements[name].value = String(value); });
-    elements.mutationAmount.value = String(draft.mutationAmount);
-    elements.visibleBars.value = String(draft.view.visibleBars);
-    elements.followPlayback.checked = draft.view.follow;
-    Object.assign(state.view, { minPitch: draft.view.minPitch, pitchSpan: draft.view.pitchSpan });
-    elements.auditionSound.value = draft.audio.sound;
-    elements.loopAudition.checked = draft.audio.loop;
-    elements.lockButtons.forEach((button) => button.setAttribute("aria-pressed", String(state.locks[button.dataset.lock])));
     elements.draftStatus.textContent = "Recovered your last draft and undo history.";
     describePattern("Recovered draft");
   } catch {
     state.draftUnavailable = true;
-    elements.draftStatus.textContent = "Draft recovery is unavailable here. Download MIDI to keep your work.";
+    elements.draftStatus.textContent = "Draft recovery is unavailable here. Save variation settings to keep your work.";
   }
 }
 window.addEventListener("pagehide", () => {

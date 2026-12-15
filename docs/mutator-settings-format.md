@@ -6,7 +6,7 @@ A settings file is UTF-8 JSON with the extension `.mutator.json`. It records the
 | --- | --- |
 | `format` | Always `kreativ-sound-mutator-settings`. |
 | `version` | Integer version of the shared file structure. The first version is `1`. |
-| `tool` | Stable tool identifier. The first supported tool is `song-mutator`. |
+| `tool` | Stable tool identifier. Currently `song-mutator` or `pattern-mutator`. |
 | `settingsVersion` | Integer version of the tool’s settings and their rendering behavior. |
 | `settings` | Settings defined by the indicated tool and settings version. |
 | `sources` | An array of external source references. An empty array is available for tools that need no source. Each reference has a tool-defined `role`, a positive byte count as `sizeBytes`, and the lowercase hexadecimal SHA-256 of the entire original file as `sha256`. |
@@ -16,3 +16,17 @@ Use the shared version for changes to the common structure. Use the tool setting
 Song Mutator settings version 1 has one source with role `mix`. Its settings are `style` (`dreamlike`, `ambient`, `ghostly`, or `trashed`) and `intensity` (an integer from 0 to 100). It saves the current controls even before rendering. Opening a file applies the settings once the original WAV is available and verified. A byte-for-byte copy can have a different filename. Re-encoding a WAV or changing its metadata changes its fingerprint.
 
 The reopened variation uses the same effects and 24-bit export settings. Browser audio engines can produce small differences, so keep the exported WAV if you need the exact original render. Source verification runs locally and uses Web Crypto, available on the live HTTPS site and on localhost.
+
+## Pattern Mutator
+
+Pattern Mutator settings version 1 uses an empty `sources` array because the file contains the editable note data. It requires no separate MIDI file. Its `settings` object contains:
+
+| Key | Contents |
+| --- | --- |
+| `current` | The current clip (`pattern`, musical `settings`, `harmony`, `selectedId`, `viewPage`, and `nextNoteId`). Each note carries an editor `id`, MIDI `pitch` and `velocity`, `start` and `duration` in ticks, and a `chord` flag. One quarter note is 480 ticks. The clip settings include tempo in BPM, and the harmony stores a root and voicing for each bar. Editor IDs can be reassigned on open. |
+| `controls` | The current generation controls, which can differ from the clip’s musical settings. |
+| `locks` | Boolean values for `rhythm`, `notes`, and `expression`. |
+| `mutationAmount` | Integer mutation intensity from 0 to 100. |
+| `view`, `audio` | Editor viewport preferences and audition sound and loop settings. |
+
+The file limit is 1 MiB and 4,096 editable notes. Opening a variation replaces the current pattern after confirmation when a draft exists. Undo and redo history stays in the browser draft and starts fresh for the reopened variation. A MIDI export remains available separately for use in a DAW.
