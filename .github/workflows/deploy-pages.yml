@@ -22,11 +22,9 @@ on:
         type: boolean
         required: false
         default: false
-  # Static prices need a fresh deployment after each advertised offer expires.
-  # Only two expiry-date builds per year, rather than a daily rebuild.
+  # Refresh static pricing after the BurnShaper offer expires.
   schedule:
     - cron: '5 0 16 11 *' # BurnShaper: November 16, after midnight GMT/UTC
-    - cron: '5 0 20 2 *' # Kollection: February 20, after midnight UTC
 
 permissions:
   contents: read
