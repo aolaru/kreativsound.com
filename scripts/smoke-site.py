@@ -75,6 +75,24 @@ def main() -> int:
     try:
         errors: list[str] = []
 
+        catalog = json.loads(fetch_html(base_url + "/product-catalog.json"))
+        catalog_products = {product["id"]: product for product in catalog["products"]}
+        expected_pilot = {"ghostform", "burnshaper", "preset-mutator", "preset-mutator-pro", "legacy-loops-collection", "acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"}
+        if set(catalog_products) != expected_pilot:
+            errors.append("product catalog: unexpected or missing pilot products")
+        for slug, amount in {"ghostform": 0, "burnshaper": 19, "preset-mutator": 0, "preset-mutator-pro": 19, "legacy-loops-collection": 9, "acid-legacy": 3, "circuit-legacy": 3, "pulse-legacy": 3, "rust-legacy": 3, "haze-legacy": 3}.items():
+            item = catalog_products.get(slug, {})
+            if item.get("price", {}).get("amount") != amount:
+                errors.append(f"product catalog: {slug} has an unexpected price")
+            if not item.get("requirements") or not item.get("url"):
+                errors.append(f"product catalog: {slug} is missing requirements or a product URL")
+        for slug in ("ghostform", "burnshaper", "preset-mutator", "legacy-loops-collection", "acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"):
+            item = catalog_products.get(slug)
+            if item:
+                page = fetch_html(base_url + urlparse(item["url"]).path)
+                require(page, "At a glance", slug, errors)
+        require(fetch_html(base_url + "/tools/preset-mutator/"), "At a glance", "Preset Mutator product page", errors)
+
         # Test directory-style product URLs against the deployed artifact, not
         # Astro's more permissive dev routing. This catches missing index files
         # that cause GitHub Pages to return 404 for a trailing slash.

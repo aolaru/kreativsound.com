@@ -4,6 +4,8 @@ import KollectionDetails from "./KollectionDetails.astro";
 import GhostformDemo from "./GhostformDemo.astro";
 import ProductDemoLink from "./ProductDemoLink.astro";
 import SoundCloudPlayer from "./SoundCloudPlayer.astro";
+import ProductAtAGlance from "./ProductAtAGlance.astro";
+import { pilotFacts } from "../lib/product-facts";
 import ObsidianReleaseNotes from "./ObsidianReleaseNotes.astro";
 import type { ProductPage } from "../lib/product-pages";
 import TimedOfferText from "./TimedOfferText.astro";
@@ -19,6 +21,7 @@ const { product } = Astro.props as { product: ProductPage };
 const videoCover = ["acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"].includes(product.slug);
 const hasDemo = Boolean(product.demo?.src);
 const productName = product.headline;
+const schemaPrice = product.priceAmount ?? (product.slug === "ghostform" ? pilotFacts(product)?.priceAmount : undefined);
 const purchaseTrackingEvent = product.status === "free" ? "generate_lead" : product.status === "archive" ? "select_content" : "begin_checkout";
 const displaySpecifications = product.price
   ? [
@@ -60,6 +63,7 @@ const productSchema = {
   "@context": "https://schema.org",
   "@type": "Product",
   name: productName,
+  url: product.canonical,
   description: product.description,
   image: product.slug === "legacy-loops-collection" ? {
     "@type": "ImageObject",
@@ -81,9 +85,9 @@ const productSchema = {
           url,
           availability: "https://schema.org/InStock",
           ...(product.priceValidUntil ? { priceValidUntil: product.priceValidUntil } : {}),
-          ...(product.priceAmount
+          ...(schemaPrice != null
             ? {
-                price: String(product.priceAmount),
+                price: String(schemaPrice),
                 priceCurrency: product.priceCurrency || "EUR"
               }
             : {})
@@ -182,6 +186,8 @@ const breadcrumbSchema = {
     {!videoCover && <ProductDemoLink slug={product.slug} />}
 
   </header>
+
+  <ProductAtAGlance product={product} />
 
   {product.longDescription.length ? (
     <section class="product-landing-section product-description-section" aria-labelledby="product-description-title">

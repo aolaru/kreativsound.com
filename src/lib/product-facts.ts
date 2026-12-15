@@ -1,0 +1,45 @@
+import { productPages, type ProductPage } from "./product-pages";
+
+// The pilot catalog is derived from the same product records used by the pages.
+export const pilotProductSlugs = [
+  "ghostform", "burnshaper", "preset-mutator", "legacy-loops-collection",
+  "acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"
+];
+
+export function pilotFacts(product: ProductPage) {
+  if (!pilotProductSlugs.includes(product.slug)) return null;
+  const isLoop = product.slug === "legacy-loops-collection" || product.slug.endsWith("-legacy");
+  const labels = isLoop ? ["Included", "Format", "Licence"]
+    : product.slug === "preset-mutator" ? ["Formats", "Output", "Processing"]
+    : ["Version", "Formats", "Preset count", "Activation"];
+  const facts = labels.flatMap((label) => {
+    const specification = product.specifications.find((item) => item.label === label);
+    return specification ? [specification] : [];
+  });
+  return {
+    facts,
+    requirements: product.requirements,
+    price: product.price || (product.status === "free" ? "Free" : null),
+    priceAmount: product.priceAmount ?? (product.status === "free" ? 0 : null),
+    priceCurrency: product.priceCurrency || (product.status === "free" ? "EUR" : null)
+  };
+}
+
+export const pilotProducts = productPages.filter((product) => pilotProductSlugs.includes(product.slug));
+
+export const presetMutatorPro = {
+  id: "preset-mutator-pro",
+  name: "Preset Mutator Pro",
+  description: "Local-first browser tool for creating 32-variant preset ZIP packs for Vital, Serum 2 beta, and Arturia Pigments beta.",
+  url: "https://kreativsound.com/tools/preset-mutator/",
+  type: "Browser sound-design tool",
+  price: { display: "19 EUR", amount: 19, currency: "EUR", validUntil: null },
+  specifications: { Formats: "Vital (.vital), Serum 2 beta (.SerumPreset), Arturia Pigments beta (.pgtx)", Output: "32-variant ZIP packs", Processing: "Local browser processing", Activation: "Gumroad license key verified online" },
+  requirements: ["A modern web browser and the matching instrument are required.", "A purchased Gumroad license key is verified online."],
+  checkoutUrl: "https://kreativ.gumroad.com/l/preset-mutator",
+  toolUrl: "https://kreativsound.com/preset-mutator-pro/",
+  licenseUrl: "https://kreativsound.com/license/",
+  supportUrl: "https://kreativsound.com/contact/",
+  demoUrl: null,
+  notes: ["Serum 2 and Pigments export are beta."]
+};

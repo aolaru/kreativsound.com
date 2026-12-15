@@ -1,0 +1,28 @@
+---
+import { pilotFacts } from "../lib/product-facts";
+import type { ProductPage } from "../lib/product-pages";
+import TimedOfferText from "./TimedOfferText.astro";
+
+const { product } = Astro.props as { product: ProductPage };
+const summary = pilotFacts(product);
+---
+{summary && <section class="product-at-a-glance" aria-labelledby="at-a-glance-title">
+  <h2 id="at-a-glance-title">At a glance</h2>
+  <dl>
+    {summary.facts.map((fact) => <div><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+    {summary.price && <div><dt>Price</dt><dd><TimedOfferText productUrl={product.route} value={summary.price} /></dd></div>}
+  </dl>
+  {summary.requirements.slice(0, product.hubLabel === "Plugins" ? 2 : 1).map((requirement) => <p>{requirement}</p>)}
+  {product.slug.endsWith("-legacy") || product.slug === "legacy-loops-collection" ? <p>BPM and key have not been comprehensively verified.</p> : null}
+  <p><a href="/license/">Product license</a> · {product.status !== "free" && <><a href="/refunds/">Refunds</a> · </>}<a href="/contact/">Support</a></p>
+</section>}
+
+<style>
+  .product-at-a-glance { width: min(100%, 720px); margin: clamp(2rem, 5vw, 3.5rem) auto 0; padding: clamp(1.2rem, 3vw, 2rem); border: 1px solid #e6d9d9; border-radius: 16px; background: #fffafa; color: #38282a; }
+  .product-at-a-glance h2 { margin: 0 0 1rem; color: #281315; font-size: 1.5rem; }
+  dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 1rem; }
+  dt { color: #6a4144; font-size: .85rem; font-weight: 700; }
+  dd { margin: .2rem 0 0; line-height: 1.5; }
+  p { margin: 1rem 0 0; line-height: 1.6; }
+  a { color: #8a0000; }
+</style>

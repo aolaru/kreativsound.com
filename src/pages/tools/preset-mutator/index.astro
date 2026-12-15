@@ -1,8 +1,12 @@
 ---
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import PresetMutatorDetails from "../../../components/PresetMutatorDetails.astro";
+import ProductAtAGlance from "../../../components/ProductAtAGlance.astro";
+import { productPages } from "../../../lib/product-pages";
+import { presetMutatorPro } from "../../../lib/product-facts";
 
 const appUrl = "/preset-mutator/";
+const product = productPages.find((item) => item.slug === "preset-mutator")!;
 const softwareSchema = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
@@ -13,11 +17,9 @@ const softwareSchema = {
   url: "https://kreativsound.com/tools/preset-mutator/",
   image: "https://kreativsound.com/preset-mutator/preset-mutator-mark.svg",
   offers: {
-    "@type": "AggregateOffer",
-    lowPrice: "0",
-    highPrice: "19",
+    "@type": "Offer",
+    price: "0",
     priceCurrency: "EUR",
-    offerCount: 2,
     availability: "https://schema.org/InStock"
   },
   creator: {
@@ -73,12 +75,14 @@ const softwareSchema = {
           </a>
           <a class="button secondary" href="https://kreativ.gumroad.com/l/preset-mutator" target="_blank" rel="noopener noreferrer">
             <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
-            Get Pro for €19
+            Get Pro for €{presetMutatorPro.price.amount}
           </a>
         </div>
         <p class="product-value-line">Free creates 3 individual presets. Pro creates 32-variant ZIP packs for Vital, Serum 2 beta, and Pigments beta.</p>
       </div>
     </section>
+
+    <ProductAtAGlance product={product} />
 
     <section class="product-proof-strip preset-mutator-proof" aria-label="Preset Mutator Free trust points">
       <article>
