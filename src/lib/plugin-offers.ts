@@ -7,15 +7,6 @@ export const timedOffers = {
     introductoryPrice: "9 EUR introductory",
     introductoryNote: "€9 introductory price through November 15, 2026; €19 from November 16 at 00:00 GMT. The discount is applied automatically on Gumroad.",
     regularNote: "€19 on Gumroad. The introductory offer has ended."
-  },
-  "kreativ-kollection-v1": {
-    expiresAt: "2027-02-20T00:00:00Z",
-    priceValidUntil: "2027-02-19",
-    introductoryAmount: 49,
-    regularAmount: 69,
-    introductoryPrice: "49 EUR",
-    introductoryNote: "€49 introductory price through February 19, 2027; €69 afterward.",
-    regularNote: "€69 on Gumroad. The introductory offer has ended."
   }
 };
 
@@ -39,9 +30,9 @@ export function getBurnshaperOffer(now = new Date()) {
 }
 export const burnshaperOffer = getBurnshaperOffer();
 
-// The bundle introduction runs through February 19, 2027 (UTC).
-export function getKollectionOffer(now = new Date()) {
-  return getTimedOffer("kreativ-kollection-v1", now);
+// The Kollection has a fixed price rather than a timed offer.
+export function getKollectionOffer(_now = new Date()) {
+  return { price: "59 EUR", priceAmount: 59, priceCurrency: "EUR", priceValidUntil: undefined, note: "€59 on Gumroad." };
 }
 
 export const kollectionOffer = getKollectionOffer();

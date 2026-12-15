@@ -81,29 +81,23 @@ export const products: Product[] = [
     useCase: "Evolving drones, strings, slow harmonic motion, cinematic beds, and textured ambient sound design"
   },
   {
-    title: "Kreativ Kollection V1",
+    title: "Kreativ Kollection V2",
     category: "Bundle",
     status: "available",
     featuredRank: 2,
-    url: "https://kreativ.gumroad.com/l/kreativ-kollection-v1",
+    url: "https://kreativ.gumroad.com/l/kreativ-kollection",
     detailsUrl: "/sounds/kreativ-kollection-v1",
     badge: "Flagship",
-    thumbnail: "/assets/thumbs/kreativ-kollection-v1-thumbnail-v2.webp",
-    coverImage: "/assets/thumbs/kreativ-kollection-v1.webp",
-    homeImage: "/assets/home/kreativ-kollection-v1-720.webp",
-    homeImageSrcSet: "/assets/home/kreativ-kollection-v1-480.webp 480w, /assets/home/kreativ-kollection-v1-720.webp 720w",
+    thumbnail: "/assets/thumbs/kreativ-kollection-v2-holiday.webp",
+    coverImage: "/assets/thumbs/kreativ-kollection-v2-cover.webp",
+    homeImage: "/assets/thumbs/kreativ-kollection-v2-holiday.webp",
     format: "Preset and sample bundle",
-    count: "16 products",
-    useCase: "9 preset banks and 7 WAV sound packs for ambient, cinematic, industrial, and experimental production",
+    count: "28 products",
+    useCase: "14 preset banks, 12 WAV libraries and two creative tools for atmospheric and experimental production",
     price: kollectionOffer.price,
     priceAmount: kollectionOffer.priceAmount,
     priceCurrency: kollectionOffer.priceCurrency,
-    priceValidUntil: kollectionOffer.priceValidUntil,
-    demo: {
-      label: "Kreativ Kollection V1 Demo Reel",
-      src: "/assets/audio/kreativ-kollection-v1-demo-reel.mp3",
-      type: "audio/mpeg"
-    }
+    priceValidUntil: kollectionOffer.priceValidUntil
   },
   {
     title: "Legacy Loops Collection - Five WAV Packs",

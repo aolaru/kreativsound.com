@@ -16,7 +16,7 @@ const latestProduct = homepageProducts[0];
 const compactFeatureProducts = homepageProducts.slice(1);
 const compactDescriptions: Record<string, string> = {
   "/plugins/ghostform": "Evolving drones and strings for cinematic and ambient music.",
-  "/sounds/kreativ-kollection-v1": "Nine preset banks and seven WAV packs in one collection.",
+  "/sounds/kreativ-kollection-v1": "Fourteen preset banks, twelve WAV libraries and two tools in one collection.",
   "/sounds/preset-mutator": "Generate synth preset variations locally in your browser.",
   "/sounds/velvet-ruins-vital-presets": "Dark cinematic and experimental presets for Vital.",
 };
@@ -57,7 +57,7 @@ function primaryTrackingEvent(product: Product) {
 
 function cardTitle(product: Product) {
   if (product.title.startsWith("Preset Mutator")) return "Preset Mutator Free";
-  if (product.category === "Bundle") return "Kreativ Kollection V1";
+  if (product.category === "Bundle") return "Kreativ Kollection V2";
   return shortTitle(product);
 }
 

@@ -119,7 +119,7 @@ def main() -> int:
                 errors.append(f"{route}: product URL variant failed: {error}")
 
         pages = {
-            "/": ["Sounds", "Updates", "About", "Support", "Featured release", "KS BurnShaper", "KS Ghostform", "VELVET RUINS 2", "Preset Mutator Free", "Kreativ Kollection V1", "Optional analytics"],
+            "/": ["Sounds", "Updates", "About", "Support", "Featured release", "KS BurnShaper", "KS Ghostform", "VELVET RUINS 2", "Preset Mutator Free", "Kreativ Kollection V2", "Optional analytics"],
             "/news/": ["News moved to Updates", "Kreativ Sound Updates"],
             "/updates/": ["Kreativ Sound Updates and Changelog", "New releases, updates, and practical guides.", "Monthly product updates", "September 2026", "August 2026", f"{preset_mutator_pro['name']} v{preset_mutator_pro['version']}", f"{preset_mutator_free['name']} v{preset_mutator_free['version']}", f"{wave_mutator['name']} {wave_mutator['releaseLabel']} v{wave_mutator['version']}", "Website maintenance", "Read release notes", "Practical sound-design guides", "Earlier launches", "More guides", "Browse Tools", "Browse Plugins", "KS Ghostform", "144 factory presets"],
             "/posts/ghostform-release-2026-10-07.html": ["144 factory presets", "macOS 11", "64-bit VST3", "Ghostform User Manual v1.0", "September 25, 2026", "Published October 7, 2026", "https://kreativ.gumroad.com/l/ks-ghostform"],
@@ -156,7 +156,7 @@ def main() -> int:
             "/sounds/obsidian-lite-serum-2-presets": ["OBSIDIAN Lite", "32 presets", "128 unique sounds, not 160", "Enter 0", "Serum 2.1.5", "Installation", "Get OBSIDIAN Full"],
             "/sounds/analog-drift-mini-v-presets": ["ANALOG DRIFT", "256 presets per edition", ".minibank", ".minix", ".min4x", "licensed V2 installation remains unverified", "Native menu import", "Installation"],
             "/sounds/analog-drift-lite-mini-v-presets": ["ANALOG DRIFT Lite", "32 presets per edition", "8 basses, 8 sequences, 8 pads, and 8 effects", "Free", "Get ANALOG DRIFT Full", "Installation"],
-            "/sounds/kreativ-kollection-v1": ["Get the bundle on Gumroad", offers["kollection"], "16 products", "Kreativ Kollection V1", "JUNO NOCTURNES", "1,028", "147 WAV samples", "applicable taxes, calculated at checkout", "Synth instruments are not included", "Vital or Vital Free", "Model 72 (20)", "Model 80 (24)", "Model 84 (20)", "V1 Contents and Updates", "It is not part of the current download", "new standalone products are not automatically included", "Refunds and Support", "terms displayed at checkout", "Description", "What's Included", "Product Specifications", "Requirements"],
+            "/sounds/kreativ-kollection-v1": ["Get the bundle on Gumroad", offers["kollection"], "28 products", "Kreativ Kollection V2", "JUNO NOCTURNES", "147 WAV samples", "579 WAV files", "applicable taxes, calculated at checkout", "Synth instruments are not included", "Vital or Vital Free", "Model 72 (20)", "Model 80 (24)", "Model 84 (20)", "Contents and Updates", "It is not part of the current download", "new standalone products are not automatically included", "Refunds and Support", "terms displayed at checkout", "Description", "What's Included", "Product Specifications", "Requirements"],
             "/sounds/juno-nocturnes-jun-6-v-presets": ["Buy on Gumroad", "Try Lite free", "JUNO NOCTURNES", "96 presets", "Arturia JUN-6 V", "Product Specifications", "Requirements", "Related sounds", "View full catalog"],
             "/sounds/callisto-drift-jup-8-v4-presets": ["Buy on Gumroad", "Try Lite free", "128 presets", "9 EUR", ".jup4x", "4.6.4.6366", "PDF preset catalogue", "https://kreativ.gumroad.com/l/callisto-drift-jup-8-v4-presets"],
             "/sounds/callisto-drift-lite-jup-8-v4-presets": ["Download Free", "32 presets", "Lite vs Full", "Get full Callisto Drift", ".jup4x", "4.6.4.6366", "https://kreativ.gumroad.com/l/callisto-drift-lite-jup-8-v4-presets"],
@@ -302,8 +302,8 @@ def main() -> int:
                 require(dom, "30-day money-back guarantee", route, errors)
                 forbid(dom, "932+", route, errors)
                 counts = re.findall(r'<th\b[^>]*scope="row"[^>]*>[^<]+</th>\s*<td\b[^>]*>(\d+)</td>', dom)
-                if len(counts) != 9 or sum(map(int, counts)) != 1028:
-                    errors.append(f"{route}: nine compatibility rows must total 1,028 presets")
+                if len(counts) != 14 or sum(map(int, counts)) != 1796:
+                    errors.append(f"{route}: fourteen compatibility rows must total 1,796 entries, counting related editions once")
                 if not re.search(r'<th\b[^>]*scope="row"[^>]*>BIOFORMS 2</th>\s*<td\b[^>]*>128</td>', dom):
                     errors.append(f"{route}: BIOFORMS 2 must list 128 presets")
             if route == "/refunds/":
@@ -359,7 +359,7 @@ def main() -> int:
                 forbid(dom, 'href="/sounds/operators-fm8-presets"', route, errors)
                 require(dom, 'href="/sounds/velvet-ruins-vital-presets"', route, errors)
                 homepage_titles = re.findall(r'<h2\b[^>]*id="(?:latest-title|home-feature-title-\d+)"[^>]*>(.*?)</h2>', dom)
-                if homepage_titles != ["KS BurnShaper", "KS Ghostform", "Kreativ Kollection V1", "Preset Mutator Free", "VELVET RUINS 2"]:
+                if homepage_titles != ["KS BurnShaper", "KS Ghostform", "Kreativ Kollection V2", "Preset Mutator Free", "VELVET RUINS 2"]:
                     errors.append(f"{route}: homepage must show only the five selected cards in order, got {homepage_titles!r}.")
                 require(dom, 'href="/sounds/kreativ-kollection-v1"', route, errors)
                 require(dom, 'href="/sounds/preset-mutator"', route, errors)
@@ -381,7 +381,7 @@ def main() -> int:
                 require(dom, 'href="#catalog-presets"', route, errors)
                 require(dom, 'href="#catalog-samples"', route, errors)
                 require(dom, 'href="#catalog-loops"', route, errors)
-                for section_id, expected, forbidden in (("catalog-bundle", ["Kreativ Kollection V1"], ["Legacy Loops Collection"]), ("catalog-samples", ["SFXS 2"], ["Legacy Loops Collection", "Acid Legacy"]), ("catalog-loops", ["Legacy Loops Collection", "Acid Legacy", "Circuit Legacy", "Pulse Legacy", "Rust Legacy", "Haze Legacy"], [])):
+                for section_id, expected, forbidden in (("catalog-bundle", ["Kreativ Kollection V2"], ["Legacy Loops Collection"]), ("catalog-samples", ["SFXS 2"], ["Legacy Loops Collection", "Acid Legacy"]), ("catalog-loops", ["Legacy Loops Collection", "Acid Legacy", "Circuit Legacy", "Pulse Legacy", "Rust Legacy", "Haze Legacy"], [])):
                     section = re.search(rf'<section\b[^>]*id="{section_id}"[^>]*>(.*?)</section>', dom, re.S)
                     if not section:
                         errors.append(f"{route}: missing {section_id} section")

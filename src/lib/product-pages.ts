@@ -145,11 +145,11 @@ const productPageOverrides: Record<string, ProductPageOverride> = {
     primaryLabel: "Download Free"
   },
   "kreativ-kollection-v1": {
-    title: "Kreativ Kollection V1 | Preset & Sample Bundle",
-    headline: "Kreativ Kollection V1",
-    description: "Kreativ Kollection V1: 1,028 presets across 9 synth banks and 147 WAV samples in 7 packs for ambient, cinematic, industrial, and experimental production.",
-    kicker: "16-product flagship bundle",
-    primaryUrl: "https://kreativ.gumroad.com/l/kreativ-kollection-v1",
+    title: "Kreativ Kollection V2 | Preset, Sample & Tool Bundle",
+    headline: "Kreativ Kollection V2",
+    description: "Kreativ Kollection V2 includes 14 synth preset banks, 12 WAV libraries and two creative tools for atmospheric and experimental production.",
+    kicker: "28-product flagship bundle",
+    primaryUrl: "https://kreativ.gumroad.com/l/kreativ-kollection",
     primaryLabel: "Get the bundle on Gumroad",
     variant: "bundle"
   },

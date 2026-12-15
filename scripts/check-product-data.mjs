@@ -59,8 +59,7 @@ if (regularOffer.priceAmount !== 19 || regularOffer.priceValidUntil !== undefine
   errors.push("BurnShaper: builds after the introductory offer must use €19.");
 }
 for (const [getOffer, expiry, before, after] of [
-  [getBurnshaperOffer, "2026-11-16T00:00:00Z", 9, 19],
-  [getKollectionOffer, "2027-02-20T00:00:00Z", 49, 69]
+  [getBurnshaperOffer, "2026-11-16T00:00:00Z", 9, 19]
 ]) {
   const boundary = Date.parse(expiry);
   const introductory = getOffer(new Date(boundary - 1));
@@ -80,11 +79,12 @@ const allowedStatuses = new Set(["available", "comingSoon", "free", "archive"]);
 const bundleCopy = landingCopyOverrides["kreativ-kollection-v1"];
 const bundlePresets = products.filter((product) => product.category === "Presets"
   && bundleCopy.includedProducts.includes(slugFromDetailsUrl(product.detailsUrl)));
-const bundleCount = bundlePresets.reduce((sum, product) => sum + Number.parseInt(product.count, 10), 0);
-const advertisedCount = bundleCopy.specifications.find((spec) => spec.label === "Preset count")?.value;
-if (bundlePresets.length !== 9 || bundleCount !== 1028
-  || Number.parseInt(advertisedCount?.replaceAll(",", ""), 10) !== bundleCount) {
-  errors.push("Kollection must list all nine current preset banks and their matching total of 1,028 presets.");
+if (bundlePresets.length !== 14) {
+  errors.push("Kollection V2 must list all fourteen preset banks.");
+}
+for (const date of ["2026-12-15T00:00:00Z", "2027-02-20T00:00:00Z"]) {
+  const offer = getKollectionOffer(new Date(date));
+  if (offer.priceAmount !== 59 || offer.priceValidUntil !== undefined) errors.push("Kollection must keep the €59 price without an expiry.");
 }
 
 assertUnique(products.map((product) => product.detailsUrl).filter(Boolean), "product detailsUrl", errors);

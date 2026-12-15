@@ -9,7 +9,7 @@ import { pilotFacts } from "../lib/product-facts";
 import ObsidianReleaseNotes from "./ObsidianReleaseNotes.astro";
 import type { ProductPage } from "../lib/product-pages";
 import TimedOfferText from "./TimedOfferText.astro";
-import { timedOffers } from "../lib/plugin-offers.ts";
+import { timedOffers, kollectionOffer } from "../lib/plugin-offers.ts";
 
 type PurchaseAction = {
   url: string;
@@ -375,7 +375,7 @@ const breadcrumbSchema = {
       <p>{product.slug === "burnshaper" ? (
         <TimedOfferText productUrl={product.route} kind="note" suffix=" 30-day full-refund guarantee." />
       ) : product.slug === "kreativ-kollection-v1" ? (
-        <TimedOfferText productUrl={product.route} kind="note" prefix="Get the €144 collection. " suffix=" Applicable taxes are added and calculated at checkout." />
+        <TimedOfferText productUrl={product.route} value={kollectionOffer.note} kind="note" prefix="Get Kreativ Kollection V2. " suffix=" Applicable taxes are added and calculated at checkout." />
       ) : (product.finalCtaText || product.ctaLine || product.description)}</p>
       {purchaseActions.length || previewAction || toolActions.length ? (
         <div class="product-landing-actions">
