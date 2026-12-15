@@ -41,6 +41,10 @@ const state = {
   queueDragId: null,
 };
 
+window.mutatorSuite?.confirmBeforeLeaving(() => (state.files.length || state.importRun)
+  ? "Leaving clears the audio queue and its edits. Download your audio and any cleanup settings you want to keep."
+  : "");
+
 const elements = {
   fileInput: document.querySelector("#file-input"),
   workflowTabs: document.querySelectorAll(".workflow-tab"),
@@ -3926,7 +3930,8 @@ function handleKeyboardShortcut(event) {
   const isFormControl = target instanceof HTMLInputElement
     || target instanceof HTMLSelectElement
     || target instanceof HTMLTextAreaElement
-    || target?.isContentEditable;
+    || target?.isContentEditable
+    || target?.closest?.(".mutator-suite-nav");
   if (isFormControl || isExportBusy()) {
     return;
   }

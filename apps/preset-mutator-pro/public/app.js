@@ -30,6 +30,15 @@ const state = {
   lastGenerationMode: "pro",
 };
 
+let settingsChanged = false;
+document.querySelector("main").addEventListener("input", (event) => {
+  if (event.target.matches("input:not([type=password]), select, textarea")
+      && !event.target.closest("[data-mutator-tool], [data-analytics-settings]")) settingsChanged = true;
+});
+window.mutatorSuite?.confirmBeforeLeaving(() => (state.presets.length || state.isGenerating || settingsChanged)
+  ? "Leaving clears this session’s settings and results. Download any presets you want to keep."
+  : "");
+
 const elements = {
   synthSelect: document.querySelector("#synth-select"),
   heroTitle: document.querySelector("#hero-title"),

@@ -10,15 +10,28 @@
     <link rel="canonical" href="https://kreativsound.com/tools/pattern-mutator/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="./styles.css?v=0.5.0" />
-    <script type="module" src="./app.js?v=0.5.0"></script>
+    <link rel="stylesheet" href="/mutator-suite.css?v=1" />
+    <script defer src="/mutator-suite.js?v=1"></script>
+    <script type="module" src="./app.js?v=0.5.0&amp;suite=1"></script>
   </head>
   <body>
     <main class="app-shell">
       <header class="hero">
-        <nav class="app-nav" aria-label="Pattern Mutator Free navigation">
-          <a class="back-link" href="/tools/">All tools</a>
-          <div class="brand"><span aria-hidden="true">PM</span><strong>Pattern Mutator Free</strong></div>
-          <span class="draft-pill"><a href="/tools/pattern-mutator/changelog/">Changelog · v0.5.0</a></span>
+        <nav class="mutator-suite-nav" data-mutator-tool="pattern" aria-label="Mutator Suite">
+          <a class="mutator-suite-home" href="/tools/">
+            <img src="/kreativ-sound-logo-128.svg" width="24" height="24" alt="" />
+            Mutator Suite
+          </a>
+          <div class="mutator-suite-current">
+            <strong>Pattern Mutator</strong>
+            <span class="mutator-suite-badge">Free</span>
+          </div>
+          <div class="mutator-suite-utilities">
+            <details class="mutator-suite-switcher" hidden>
+              <summary>Switch tool</summary>
+            </details>
+            <a href="./changelog/">Changelog</a>
+          </div>
         </nav>
         <div class="hero-copy">
           <p class="kicker">Free local MIDI idea generator</p>
@@ -104,7 +117,7 @@
           <label class="range-control" for="tempo"><span>Tempo</span><output id="tempo-value">122 BPM</output><input id="tempo" type="range" min="70" max="160" value="122" /></label>
         </div>
         <div class="main-actions">
-          <button id="generate" class="primary-button" type="button">Generate Pattern <span aria-hidden="true">↗</span></button>
+          <button id="generate" class="mutator-suite-action primary-button" type="button">Generate Pattern <span aria-hidden="true">↗</span></button>
           <button id="surprise" class="quiet-button" type="button">Surprise me</button>
         </div>
       </section>
@@ -178,18 +191,18 @@
           <button class="lock-button" type="button" data-lock="expression" aria-pressed="false"><span class="lock-icon" aria-hidden="true">⌁</span><b>Expression</b><small>Velocity &amp; length</small></button>
         </div>
         <div class="mutation-strength">
-          <label class="range-control" for="mutation-amount"><span>Mutation amount</span><output id="mutation-value">38%</output><input id="mutation-amount" type="range" min="0" max="100" value="38" /></label>
+          <label class="range-control" for="mutation-amount"><span>Mutation intensity</span><output id="mutation-value">38%</output><input id="mutation-amount" type="range" min="0" max="100" value="38" /></label>
           <p>0% keeps the current idea. Higher amounts change more of its unlocked notes.</p>
         </div>
         <div class="mutation-actions">
-          <button id="mutate" class="primary-button" type="button" disabled>Mutate Unlocked Parts <span aria-hidden="true">⟲</span></button>
+          <button id="mutate" class="mutator-suite-action primary-button" type="button" disabled>Mutate Unlocked Parts <span aria-hidden="true">⟲</span></button>
           <label class="bar-refresh" for="regenerate-bar">Refresh bar
             <select id="regenerate-bar" disabled></select>
           </label>
           <button id="regenerate-bar-button" class="quiet-button" type="button" disabled>Regenerate bar</button>
           <button id="download" class="export-button" type="button" disabled>Download MIDI <span>.mid</span></button>
         </div>
-        <p id="status" class="status" role="status">Ready when you are.</p>
+        <p id="status" class="mutator-suite-status status" role="status">Ready when you are.</p>
       </section>
 
       <section class="draft-note">
@@ -198,7 +211,7 @@
 
       <footer class="app-footer">
         <p>Kreativ Sound browser tool for controlled MIDI pattern generation.</p>
-        <p class="app-version">Pattern Mutator Free v0.5.0 <span aria-hidden="true">·</span> <a href="/tools/pattern-mutator/changelog/">Changelog</a> <span aria-hidden="true">·</span> <a href="/tools/">All tools</a></p>
+        <p class="app-version">Pattern Mutator Free v0.5.0 <span aria-hidden="true">·</span> <a href="/tools/pattern-mutator/changelog/">Changelog</a> <span aria-hidden="true">·</span> <a href="/tools/" data-suite-navigation>Mutator Suite</a></p>
       </footer>
     </main>
   </body>

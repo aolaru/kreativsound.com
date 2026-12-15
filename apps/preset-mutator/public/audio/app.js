@@ -76,6 +76,10 @@ const elements = {
   resultsFormatNote: document.querySelector("#results-format-note"),
 };
 
+window.mutatorSuite?.confirmBeforeLeaving(() => (state.originalBuffer || state.isGenerating)
+  ? "Leaving clears the loaded source and any results. Download any presets you want to keep."
+  : "");
+
 const FREE_VARIANT_LIMIT = 3;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const SELF_TEST_ENABLED = new URLSearchParams(window.location.search).get("self_test") === "1";

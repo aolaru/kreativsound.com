@@ -4,6 +4,10 @@
 const ui = Object.fromEntries(["file", "source", "intensity", "intensity-value", "render", "cancel", "status", "original", "mutated", "play", "stop", "seek", "time", "export"].map(name => [name.replace(/-([a-z])/g, (_, c) => c.toUpperCase()), document.getElementById(`song-${name}`)]));
 const styleButtons = [...document.querySelectorAll("[data-style]")];
 const song = { source: null, fileName: "", result: null, style: "dreamlike", renderedStyle: "", renderedIntensity: 0, context: null, voices: [], playing: false, offset: 0, startedAt: 0, mode: "original", busy: false, cancelled: false, loadId: 0, frame: 0 };
+window.mutatorSuite?.confirmBeforeLeaving(() => (song.source || song.busy)
+  ? "Leaving clears the loaded WAV and its variation. Download the WAV you want to keep before switching tools."
+  : "");
+
 const MAX_DURATION = 600;
 const MAX_FILE_BYTES = 250 * 1024 * 1024;
 

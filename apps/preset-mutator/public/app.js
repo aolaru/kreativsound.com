@@ -54,6 +54,15 @@ const elements = {
   resultsFormatNote: document.querySelector("#results-format-note"),
 };
 
+let settingsChanged = false;
+document.querySelector("main").addEventListener("input", (event) => {
+  if (event.target.matches("input:not([type=password]), select, textarea")
+      && !event.target.closest("[data-mutator-tool], [data-analytics-settings]")) settingsChanged = true;
+});
+window.mutatorSuite?.confirmBeforeLeaving(() => (state.presets.length || state.isGenerating || settingsChanged)
+  ? "Leaving clears this session’s settings and results. Download any presets you want to keep."
+  : "");
+
 const FREE_VARIANT_LIMIT = SCRATCH_FREE_VARIANT_LIMIT;
 const ANALYTICS_MODE = "scratch";
 const diagnostics = createPresetDiagnostics({ edition: "lite", mode: "scratch", getContext: () => ({ synth: elements.synthSelect.value }) });

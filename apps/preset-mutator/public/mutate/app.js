@@ -32,6 +32,10 @@ const state = {
   lastGenerationMode: "standard",
 };
 
+window.mutatorSuite?.confirmBeforeLeaving(() => (state.sourcePreset || state.isGenerating)
+  ? "Leaving clears the loaded source and any results. Download any presets you want to keep."
+  : "");
+
 const elements = {
   fileInput: document.querySelector("#file-input"),
   uploadMessage: document.querySelector("#upload-message"),

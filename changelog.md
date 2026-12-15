@@ -6,6 +6,8 @@ All notable changes to this website are documented in this file.
 
 ### Changed
 
+- Made Tools the Mutator Suite home and added shared navigation across Preset, Pattern, Wave, and Song Mutator.
+
 - Show SoundCloud players directly on product pages without starting playback.
 
 - Added the full ABYSS YouTube demo with a click-to-play video player alongside the original audio demo.

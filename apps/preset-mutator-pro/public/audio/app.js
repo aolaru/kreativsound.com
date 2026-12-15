@@ -40,6 +40,10 @@ const state = {
   lastGenerationMode: "pro",
 };
 
+window.mutatorSuite?.confirmBeforeLeaving(() => (state.originalBuffer || state.isGenerating)
+  ? "Leaving clears the loaded source and any results. Download any presets you want to keep."
+  : "");
+
 const elements = {
   synthSelect: document.querySelector("#synth-select"),
   heroTitle: document.querySelector("#hero-title"),

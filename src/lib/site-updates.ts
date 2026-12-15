@@ -12,6 +12,9 @@ export type SiteUpdate = {
 };
 
 export const siteUpdates: SiteUpdate[] = [
+  { date: "2026-12-15", kind: "update", title: "Mutator Suite now has one home", description: "Find Preset, Pattern, Wave, and Song Mutator on the Tools page and move between them with the shared switcher.", href: "/tools/" },
+  { date: "2026-12-15", kind: "update", title: "Preset Mutator Free v0.6.2", description: "Added the Mutator Suite switcher and a prompt before leaving work in the tab.", href: "/preset-mutator/changelog/" },
+  { date: "2026-12-15", kind: "update", title: "Preset Mutator Pro v0.6.2", description: "Added the Mutator Suite switcher and a prompt before leaving work in the tab.", href: "/preset-mutator-pro/changelog/" },
   { date: "2026-12-09", kind: "new", title: "Legacy Loops Collection added to the catalog", description: "Explore five loop packs with 579 WAV files, available individually or together as a collection.", href: "/sounds/legacy-loops-collection" },
   { date: "2026-12-09", kind: "update", title: "Loop packs now have their own section", description: "Find the Legacy collection and its five individual packs together under Loops Packs on the Sounds page.", href: "/sounds/#catalog-loops" },
   { date: "2026-12-09", kind: "update", title: "BIOFORMS Lite details updated", description: "The free Synplant 2 edition now lists 16 presets, with updated artwork and Full-versus-Lite details.", href: "/sounds/bioforms-lite-synplant-2-presets" },

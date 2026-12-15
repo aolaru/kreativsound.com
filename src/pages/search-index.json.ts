@@ -66,11 +66,11 @@ const staticEntries: SearchEntry[] = [
     description: "Preset packs, sample packs, free Lite banks, and legacy archive releases from Kreativ Sound."
   },
   {
-    title: "Tools",
+    title: "Mutator Suite",
     url: "/tools/",
     type: "Page",
     thumbnail: "/preset-mutator/preset-mutator-mark.svg",
-    description: "Browser tools for local-first preset generation and audio wave preparation."
+    description: "Local browser tools for synth presets, MIDI patterns, sample cleanup, and stereo song variations."
   },
   {
     title: "Plugins",

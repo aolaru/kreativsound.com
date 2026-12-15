@@ -1,6 +1,9 @@
-const CACHE_NAME = "preset-mutator-shell-v21";
+const CACHE_NAME = "preset-mutator-shell-v22";
 const CACHE_PREFIX = "preset-mutator-shell-";
 const SHELL_ASSETS = [
+  "/mutator-suite.css?v=1",
+  "/mutator-suite.js?v=1",
+  "/kreativ-sound-logo-128.svg",
   "/preset-mutator-diagnostics.js",
   "/preset-mutator-diagnostic-core.js",
   "/preset-mutator-diagnostics.css",

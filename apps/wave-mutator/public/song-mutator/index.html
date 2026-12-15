@@ -8,12 +8,29 @@
   <link rel="stylesheet" href="../styles.css?v=20">
   <link rel="stylesheet" href="./prototype.css">
   <script defer src="../audio-source.js?v=1"></script>
-  <script defer src="./prototype.js"></script>
+  <script defer src="/mutator-suite.js?v=1"></script>
+  <script defer src="./prototype.js?v=2"></script>
+  <link rel="stylesheet" href="/mutator-suite.css?v=1" />
 </head>
 <body>
 <main class="app-shell song-shell">
   <header class="hero">
-    <div class="app-nav"><a class="brand-link" href="../">Wave Mutator</a><div class="app-brand"><span class="app-brand-mark" aria-hidden="true">WM</span><strong>Wave Mutator Free</strong></div><span class="version-pill">BETA</span></div>
+    <nav class="mutator-suite-nav" data-mutator-tool="song" aria-label="Mutator Suite">
+      <a class="mutator-suite-home" href="/tools/">
+        <img src="/kreativ-sound-logo-128.svg" width="24" height="24" alt="" />
+        Mutator Suite
+      </a>
+      <div class="mutator-suite-current">
+        <strong>Song Mutator</strong>
+        <span class="mutator-suite-badge">Free Beta</span>
+      </div>
+      <div class="mutator-suite-utilities">
+        <details class="mutator-suite-switcher" hidden>
+          <summary>Switch tool</summary>
+        </details>
+        <a href="../">Wave Mutator</a>
+      </div>
+    </nav>
     <div class="hero-copy"><p class="kicker">Song Mutator</p><h1>Reimagine your song</h1><p class="subtitle">Transform a stereo mix with conventional effects. Your audio stays in this browser; no generative AI or uploads.</p></div>
   </header>
   <section class="panel song-panel" aria-labelledby="song-title">
@@ -31,8 +48,8 @@
       <button type="button" data-style="trashed" aria-pressed="false"><strong>Trashed</strong><span>Distorted, degraded and abrasive</span></button>
     </div>
     <label class="song-intensity" for="song-intensity"><span>Intensity <strong id="song-intensity-value">65%</strong></span><input id="song-intensity" type="range" min="0" max="100" value="65"></label>
-    <div class="song-actions"><button id="song-render" class="primary-action" type="button" disabled>Render variation</button><button id="song-cancel" type="button" hidden>Cancel render</button></div>
-    <p id="song-status" class="status-message" role="status" aria-live="polite">Choose a stereo WAV to begin.</p>
+    <div class="song-actions"><button id="song-render" class="mutator-suite-action primary-action" type="button" disabled>Render variation</button><button id="song-cancel" type="button" hidden>Cancel render</button></div>
+    <p id="song-status" class="mutator-suite-status status-message" role="status" aria-live="polite">Choose a stereo WAV to begin.</p>
   </section>
   <section class="panel song-panel" aria-labelledby="listen-title">
     <div class="section-head"><div><p class="section-kicker">3 · Listen and export</p><h2 id="listen-title">Compare your variation</h2></div></div>

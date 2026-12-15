@@ -26,7 +26,8 @@
     <link rel="stylesheet" href="./styles.css?v=20" />
     <script src="./vendor/lame.min.js" defer></script>
     <script src="./audio-source.js?v=1" defer></script>
-    <script src="./app.js?v=22" defer></script>
+    <script defer src="/mutator-suite.js?v=1"></script>
+    <script src="./app.js?v=23" defer></script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -50,22 +51,27 @@
       }
     </script>
     <script defer src="/kreativ-analytics.js?v=20260819"></script>
+    <link rel="stylesheet" href="/mutator-suite.css?v=1" />
   </head>
   <body>
     <main class="app-shell">
       <header class="hero">
-        <div class="app-nav" aria-label="Wave Mutator Free navigation">
-          <a class="brand-link" href="/tools/">All tools</a>
-          <div class="app-brand">
-            <span class="app-brand-mark" aria-hidden="true">WM</span>
-            <strong>Wave Mutator Free</strong>
+        <nav class="mutator-suite-nav" data-mutator-tool="wave" aria-label="Mutator Suite">
+          <a class="mutator-suite-home" href="/tools/">
+            <img src="/kreativ-sound-logo-128.svg" width="24" height="24" alt="" />
+            Mutator Suite
+          </a>
+          <div class="mutator-suite-current">
+            <strong>Wave Mutator</strong>
+            <span class="mutator-suite-badge">Free Beta</span>
           </div>
-          <div class="app-version-group" aria-label="Wave Mutator Free beta version 0.2.5">
-            <a class="app-nav-link" href="./changelog/">Changelog</a>
-            <span class="version-pill beta-sticker">FREE BETA</span>
-            <span class="version-build">v0.2.5</span>
+          <div class="mutator-suite-utilities">
+            <details class="mutator-suite-switcher" hidden>
+              <summary>Switch tool</summary>
+            </details>
+            <a href="./changelog/">Changelog</a>
           </div>
-        </div>
+        </nav>
         <div class="hero-copy">
           <p class="kicker">Local sample cleanup</p>
           <h1>Wave Mutator Free</h1>
@@ -135,7 +141,7 @@
             </div>
           </section>
 
-          <p id="status-message" class="status-message" role="status">Load one or more audio files to begin.</p>
+          <p id="status-message" class="mutator-suite-status status-message" role="status">Load one or more audio files to begin.</p>
 
           <div class="file-list-block">
             <div class="mini-head">
@@ -207,7 +213,7 @@
               <span>Manual edits are included in cleanup.</span>
             </div>
             <div class="quick-clean-actions">
-              <button id="apply-button" class="primary-action" type="button" disabled>
+              <button id="apply-button" class="mutator-suite-action primary-action" type="button" disabled>
                 <span class="button-spinner" aria-hidden="true"></span>
                 <span class="button-label">Preview clean result</span>
               </button>

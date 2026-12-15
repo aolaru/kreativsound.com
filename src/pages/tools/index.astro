@@ -1,200 +1,148 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const tools = [
+  {
+    name: "Preset Mutator Free",
+    task: "Design a synth sound",
+    href: "/preset-mutator/",
+    access: "Free + Pro",
+    input: "A sound direction, an existing preset, or a short audio file",
+    output: "Native presets for Vital, Serum 2 (Beta), or Pigments (Beta)",
+    description: "Explore 3 free variants or export a 32-variant ZIP with Pro.",
+  },
+  {
+    name: "Pattern Mutator Free",
+    task: "Write a MIDI pattern",
+    href: "/tools/pattern-mutator/",
+    access: "Free",
+    input: "A key, scale, and musical role",
+    output: "An editable Standard MIDI file, 1–32 bars",
+    description: "Generate a phrase, edit it in the piano roll, and lock the rhythm, notes, or expression before mutating.",
+  },
+  {
+    name: "Wave Mutator Free",
+    task: "Clean and prepare audio",
+    href: "/tools/wave-mutator/",
+    access: "Free Beta",
+    input: "WAV, AIFF, FLAC, or MP3, depending on browser support",
+    output: "Clean WAVs, sample-pack ZIPs, or MP3 previews",
+    description: "Trim silence, edit a waveform, check levels, and prepare audio for delivery.",
+  },
+  {
+    name: "Song Mutator",
+    task: "Reimagine a stereo mix",
+    href: "/tools/wave-mutator/song-mutator/",
+    access: "Free Beta",
+    input: "One stereo WAV",
+    output: "A processed 24-bit stereo WAV",
+    description: "A mode of Wave Mutator. Apply Dreamlike, Ambient, Ghostly, or Trashed effects and compare with the original.",
+  },
+];
 ---
 <BaseLayout
-  title="Tools | Kreativ Sound"
-  description="Kreativ Sound browser tools for local-first preset generation and audio wave preparation."
+  title="Mutator Suite | Kreativ Sound"
+  description="Explore the Kreativ Sound Mutator Suite. Design synth presets, write MIDI patterns, prepare samples, and reimagine stereo songs locally in your browser."
   canonical="https://kreativsound.com/tools/"
   activeNav="tools"
 >
-  <section class="card page-main product-page tools-page">
-    <header class="tools-page-intro" aria-labelledby="tools-title">
+  <Fragment slot="head">
+    <link rel="stylesheet" href="/mutator-suite.css?v=1" />
+  </Fragment>
+  <section class="card page-main product-page tools-page" aria-labelledby="tools-title">
+    <header class="tools-page-intro">
       <div>
         <p class="eyebrow">Kreativ Sound tools</p>
-        <h1 id="tools-title" class="page-title">Local-first tools for presets, audio, and MIDI.</h1>
-        <p class="page-lead">Create synth starting points, prepare audio, and generate editable MIDI patterns without uploading your files.</p>
+        <h1 id="tools-title" class="page-title">Mutator Suite</h1>
+        <p class="page-lead">Create and reshape synth sounds, MIDI patterns, samples, and songs.</p>
       </div>
-      <ul class="tools-page-trust" aria-label="Tool privacy promises">
-        <li><i class="fa-solid fa-laptop" aria-hidden="true"></i><span>Runs in your browser</span></li>
-        <li><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>No file uploads</span></li>
-        <li><i class="fa-solid fa-user-slash" aria-hidden="true"></i><span>No account required</span></li>
+      <ul class="tools-page-trust" aria-label="How the tools work">
+        <li><span>Runs in your browser</span></li>
+        <li><span>Audio stays on your device</span></li>
+        <li><span>Free tools need no account</span></li>
       </ul>
     </header>
 
-    <div class="stack">
-      <section class="tools-feature-card" aria-labelledby="companion-title">
-        <div class="tools-feature-copy">
-          <p class="product-kicker">Free Chrome extension</p>
-          <h2 id="companion-title" class="page-title">Kreativ Sound Companion</h2>
-          <p class="page-lead">Delay times, creative prompts, and your tools in one place.</p>
-          <p class="product-summary">Calculate tempo-synced delay times, find a sound-design or songwriting prompt, and open Kreativ Sound tools from your browser.</p>
-          <dl class="tools-feature-meta" aria-label="Kreativ Sound Companion facts">
-            <div><dt>Format</dt><dd>Chrome extension</dd></div>
-            <div><dt>Calculator</dt><dd>BPM to delay</dd></div>
-            <div><dt>Privacy</dt><dd>Local calculations</dd></div>
-            <div><dt>Access</dt><dd>Free</dd></div>
-          </dl>
-          <div class="product-actions tools-feature-actions">
-            <a class="button primary" href="https://chromewebstore.google.com/detail/kreativ-sound-companion/dcabeihmbopmmbpkjmpdecbojmdelhkk">Get it on the Chrome Web Store</a>
-            <a class="button secondary" href="/tools/kreativ-sound-companion/">Product details</a>
+    <div class="suite-tools">
+      {tools.map((tool) => (
+        <article class="suite-tool">
+          <div class="suite-tool-header">
+            <p class="suite-tool-name">{tool.name}</p>
+            <span class="mutator-suite-badge">{tool.access}</span>
           </div>
-        </div>
-        <a class="tools-feature-media companion-tool-preview" href="/tools/kreativ-sound-companion/" aria-label="View Kreativ Sound Companion details">
-          <img src="/kreativ-sound-logo-128.svg" width="128" height="128" alt="" loading="lazy" />
-          <span>Kreativ Sound<br /><strong>Companion</strong></span>
-        </a>
-      </section>
+          <h2>{tool.task}</h2>
+          <p>{tool.description}</p>
+          <dl>
+            <div><dt>Start with</dt><dd>{tool.input}</dd></div>
+            <div><dt>Take away</dt><dd>{tool.output}</dd></div>
+          </dl>
+          <div class="suite-tool-actions">
+            <a class="button primary" href={tool.href}>Open {tool.name}</a>
+            {tool.href === "/preset-mutator/" && <a class="button secondary" href="/tools/preset-mutator/">Product details</a>}
+          </div>
+        </article>
+      ))}
+    </div>
 
-      <section class="tools-feature-card" aria-labelledby="preset-mutator-title">
-        <div class="tools-feature-copy">
-          <p class="product-kicker">Current tool</p>
-          <h2 id="preset-mutator-title" class="page-title">Preset Mutator Free</h2>
-          <p class="page-lead">Create preset starts from scratch ideas, existing presets, or one short audio source.</p>
-          <p class="product-summary">Free exports three variants for Vital, Serum 2 beta, or Pigments beta. Pro exports 32-variant ZIP packs for all three synths.</p>
-          <dl class="tools-feature-meta" aria-label="Preset Mutator Free facts">
-            <div>
-              <dt>Format</dt>
-              <dd>Browser tool</dd>
-            </div>
-            <div>
-              <dt>Synths</dt>
-              <dd>Vital · Serum 2 beta · Pigments beta</dd>
-            </div>
-            <div>
-              <dt>Output</dt>
-              <dd>3 free / 32 Pro</dd>
-            </div>
-            <div>
-              <dt>Access</dt>
-              <dd>Free + Pro</dd>
-            </div>
-          </dl>
-          <div class="product-actions tools-feature-actions">
-            <a class="button primary" href="/preset-mutator/">
-              <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-              Open Preset Mutator Free
-            </a>
-            <a class="button secondary" href="/preset-mutator-pro/">
-              <i class="fa-solid fa-unlock-keyhole" aria-hidden="true"></i>
-              Open Preset Mutator Pro
-            </a>
-            <a class="button secondary" href="/tools/preset-mutator/">
-              <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-              Product Details
-            </a>
-            <a class="button secondary" href="https://kreativ.gumroad.com/l/preset-mutator" target="_blank" rel="noopener noreferrer">
-              <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
-              Get Pro for €19
-            </a>
-          </div>
+    <div class="suite-related">
+      <section aria-labelledby="suite-pro-title">
+        <h2 id="suite-pro-title">Preset Mutator Pro</h2>
+        <p>Generate and download 32-variant preset packs for all three synths.</p>
+        <div class="suite-tool-actions">
+          <a class="button secondary" href="/preset-mutator-pro/">Open Preset Mutator Pro</a>
+          <a class="button secondary" href="https://kreativ.gumroad.com/l/preset-mutator" target="_blank" rel="noopener noreferrer">Get Pro for €19</a>
         </div>
-        <a class="tools-feature-media" href="/preset-mutator/" aria-label="Open Preset Mutator Free">
-          <img src="/assets/thumbs/preset-mutator.webp" width="720" height="405" alt="Preset Mutator Free cover artwork" loading="eager" decoding="async" />
-        </a>
       </section>
-
-      <section class="tools-feature-card" aria-labelledby="wave-mutator-title">
-        <div class="tools-feature-copy">
-          <p class="product-kicker tools-kicker-row">
-            <span>Free browser tool</span>
-            <span class="tools-beta-sticker">FREE BETA</span>
-          </p>
-          <h2 id="wave-mutator-title" class="page-title">Wave Mutator Free</h2>
-          <p class="page-lead">Local audio cleanup for sound designers and sample-pack makers.</p>
-          <p class="product-summary">Drop in messy WAV files, trim silence, fade, normalize, inspect warnings, export clean single files or ZIP packs, and create preview montages without uploading audio.</p>
-          <dl class="tools-feature-meta" aria-label="Wave Mutator Free facts">
-            <div>
-              <dt>Format</dt>
-              <dd>Browser tool</dd>
-            </div>
-            <div>
-              <dt>Input</dt>
-              <dd>WAV files</dd>
-            </div>
-            <div>
-              <dt>Export</dt>
-              <dd>WAV + ZIP</dd>
-            </div>
-            <div>
-              <dt>Privacy</dt>
-              <dd>Local only</dd>
-            </div>
-          </dl>
-          <div class="product-actions tools-feature-actions">
-            <a class="button primary" href="/tools/wave-mutator/">
-              <i class="fa-solid fa-wave-square" aria-hidden="true"></i>
-              Open Wave Mutator Free
-            </a>
-          </div>
+      <section aria-labelledby="suite-companion-title">
+        <h2 id="suite-companion-title">Kreativ Sound Companion</h2>
+        <p>A free Chrome extension for tempo-synced delay times, creative prompts, and shortcuts to the tools.</p>
+        <div class="suite-tool-actions">
+          <a class="button secondary" href="/tools/kreativ-sound-companion/">Product details</a>
+          <a class="button secondary" href="https://chromewebstore.google.com/detail/kreativ-sound-companion/dcabeihmbopmmbpkjmpdecbojmdelhkk">Get it on the Chrome Web Store</a>
         </div>
-        <a class="tools-feature-media" href="/tools/wave-mutator/" aria-label="Open Wave Mutator Free">
-          <img src="/assets/thumbs/wave-mutator-interface.webp" width="1440" height="810" alt="Wave Mutator Free interface showing local sample cleanup, pack export, and preview montage controls" loading="lazy" decoding="async" />
-        </a>
-      </section>
-
-      <section class="tools-feature-card pattern-mutator-tool-card" aria-labelledby="pattern-mutator-title">
-        <div class="tools-feature-copy">
-          <p class="product-kicker tools-kicker-row">
-            <span>Free browser tool</span>
-            <span class="tools-beta-sticker">FREE</span>
-          </p>
-          <h2 id="pattern-mutator-title" class="page-title">Pattern Mutator Free</h2>
-          <p class="page-lead">Generate a MIDI pattern, lock the parts you like, and mutate the rest.</p>
-          <p class="product-summary">Generate scale-aware melodies, basslines, chords, and arpeggios for free. Set an exact 1–32 bar length, audition locally, and export a Standard MIDI file for your DAW.</p>
-          <dl class="tools-feature-meta" aria-label="Pattern Mutator Free facts">
-            <div>
-              <dt>Format</dt>
-              <dd>Browser tool</dd>
-            </div>
-            <div>
-              <dt>Output</dt>
-              <dd>Editable MIDI</dd>
-            </div>
-            <div>
-              <dt>Length</dt>
-              <dd>1–32 bars</dd>
-            </div>
-            <div>
-              <dt>Privacy</dt>
-              <dd>Local only</dd>
-            </div>
-          </dl>
-          <div class="product-actions tools-feature-actions">
-            <a class="button primary" href="/tools/pattern-mutator/">
-              <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-              Open Pattern Mutator Free
-            </a>
-          </div>
-        </div>
-        <a class="tools-feature-media pattern-mutator-tool-preview" href="/tools/pattern-mutator/" aria-label="Open Pattern Mutator Free">
-          <span class="pattern-preview-name">PM</span>
-          <span class="pattern-preview-grid" aria-hidden="true">
-            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-          </span>
-          <span class="pattern-preview-caption">GENERATE · LOCK · MUTATE</span>
-        </a>
       </section>
     </div>
   </section>
   <style>
-    .companion-tool-preview { min-height: 310px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1.25rem; padding: 2rem; text-decoration: none; text-align: center; color: var(--text); background: radial-gradient(circle at 75% 20%, #99000055, transparent 48%), var(--ink-panel); }
-    .companion-tool-preview img { width: 96px; height: 96px; border-radius: 20px; }
-    .companion-tool-preview span { font-size: 1.25rem; line-height: 1.3; }
-    .companion-tool-preview strong { color: var(--accent-strong); font-size: 1.8rem; }
-    .pattern-mutator-tool-preview {
-      position: relative;
+    .suite-tools, .suite-related {
       display: grid;
-      place-items: center;
-      min-height: 310px;
-      overflow: hidden;
-      color: #fff4eb;
-      background: radial-gradient(circle at 76% 24%, rgba(213, 92, 219, .65), transparent 24%), radial-gradient(circle at 18% 86%, rgba(239, 107, 69, .72), transparent 31%), #201d27;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(.85rem, 2vw, 1.4rem);
     }
-    .pattern-preview-name { position: relative; z-index: 1; font-size: clamp(4rem, 10vw, 7.5rem); font-weight: 900; letter-spacing: -.1em; }
-    .pattern-preview-grid { position: absolute; inset: 20% 13%; display: grid; grid-template-columns: repeat(8, 1fr); align-items: end; gap: 4%; opacity: .86; }
-    .pattern-preview-grid::before { content: ""; position: absolute; inset: 0; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; background: repeating-linear-gradient(to bottom, transparent 0, transparent 12%, rgba(255,255,255,.1) 12.5%); }
-    .pattern-preview-grid i { position: relative; z-index: 1; display: block; border-radius: 4px 4px 2px 2px; background: linear-gradient(#ffb27a, #ed6a46); box-shadow: 0 5px 13px rgba(0,0,0,.18); }
-    .pattern-preview-grid i:nth-child(1) { height: 29%; }.pattern-preview-grid i:nth-child(2) { height: 51%; }.pattern-preview-grid i:nth-child(3) { height: 38%; }.pattern-preview-grid i:nth-child(4) { height: 69%; }.pattern-preview-grid i:nth-child(5) { height: 42%; }.pattern-preview-grid i:nth-child(6) { height: 78%; }.pattern-preview-grid i:nth-child(7) { height: 59%; }.pattern-preview-grid i:nth-child(8) { height: 33%; }
-    .pattern-preview-caption { position: absolute; right: 1.2rem; bottom: 1rem; font-size: .62rem; font-weight: 800; letter-spacing: .13em; }
+    .suite-tool {
+      display: flex;
+      flex-direction: column;
+      gap: .85rem;
+      padding: clamp(1.1rem, 3vw, 1.8rem);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      background: var(--card);
+    }
+    .suite-tool-header, .suite-tool-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .55rem;
+    }
+    .suite-tool-header { justify-content: space-between; }
+    .suite-tool h2, .suite-related h2 { margin: 0; font-size: clamp(1.25rem, 2.4vw, 1.75rem); line-height: 1.2; }
+    .suite-tool p, .suite-related p { margin: 0; color: var(--soft); }
+    .suite-tool .suite-tool-name { font-weight: 700; }
+    .suite-tool dl { display: grid; gap: .65rem; margin: auto 0 0; padding-top: .7rem; }
+    .suite-tool dl div {
+      display: grid;
+      grid-template-columns: 6rem minmax(0, 1fr);
+      gap: .5rem;
+      padding-top: .65rem;
+      border-top: 1px solid var(--card-border);
+      font-size: .9rem;
+    }
+    .suite-tool dt { font-weight: 700; }
+    .suite-tool dd { margin: 0; color: var(--soft); }
+    .suite-related { padding-top: 1rem; border-top: 1px solid var(--card-border); }
+    .suite-related section { display: grid; align-content: start; gap: .6rem; }
+    @media (max-width: 700px) {
+      .suite-tools, .suite-related { grid-template-columns: 1fr; }
+    }
   </style>
 </BaseLayout>

@@ -613,6 +613,14 @@ function saveDraft() {
     elements.draftStatus.textContent = "Draft recovery is unavailable here. Download MIDI to keep your work.";
   }
 }
+window.mutatorSuite?.confirmBeforeLeaving(() => {
+  saveDraft();
+  if (state.edit || (state.draftUnavailable && (state.settings || state.history.length || state.future.length))) {
+    return "This pattern has work that is not saved in this browser. Download MIDI before leaving.";
+  }
+  return "";
+});
+
 function restoreDraft() {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
