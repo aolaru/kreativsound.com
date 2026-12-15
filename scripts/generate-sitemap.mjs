@@ -63,7 +63,7 @@ function routeFromFile(filePath) {
     if (route === "/preset-mutator/scratch/" || route === "/tools/wave-mutator/song-mutator/") {
       return null;
     }
-    if (route === "/tools/kreativ-sample-prep/") {
+    if (route === "/tools/kreativ-sample-prep/" || route === "/kollection/") {
       return null;
     }
     if (route === "/sound/" || route === "/news/" || route.startsWith("/products/")) {
