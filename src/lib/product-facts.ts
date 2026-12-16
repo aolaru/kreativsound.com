@@ -2,14 +2,15 @@ import { productPages, type ProductPage } from "./product-pages";
 
 // The pilot catalog is derived from the same product records used by the pages.
 export const pilotProductSlugs = [
-  "ghostform", "burnshaper", "preset-mutator", "legacy-loops-collection",
+  "ghostform", "burnshaper", "preset-mutator", "kreativ-kollection-v2", "legacy-loops-collection",
   "acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"
 ];
 
 export function pilotFacts(product: ProductPage) {
   if (!pilotProductSlugs.includes(product.slug)) return null;
   const isLoop = product.slug === "legacy-loops-collection" || product.slug.endsWith("-legacy");
-  const labels = isLoop ? ["Included", "Format", "Licence"]
+  const labels = product.slug === "kreativ-kollection-v2" ? ["Included", "WAV files", "Tools"]
+    : isLoop ? ["Included", "Format", "Licence"]
     : product.slug === "preset-mutator" ? ["Formats", "Output", "Processing"]
     : ["Version", "Formats", "Preset count", "Activation"];
   const facts = labels.flatMap((label) => {

@@ -9,7 +9,7 @@ import { pilotFacts } from "../lib/product-facts";
 import ObsidianReleaseNotes from "./ObsidianReleaseNotes.astro";
 import type { ProductPage } from "../lib/product-pages";
 import TimedOfferText from "./TimedOfferText.astro";
-import { timedOffers, kollectionOffer } from "../lib/plugin-offers.ts";
+import { timedOffers } from "../lib/plugin-offers.ts";
 
 type PurchaseAction = {
   url: string;
@@ -160,7 +160,7 @@ const breadcrumbSchema = {
 
     {product.price ? (
       <p class="product-price-line">
-        <strong><TimedOfferText productUrl={product.route} value={product.price} /></strong>{product.slug === "kreativ-kollection-v1" ? " + applicable taxes, calculated at checkout" : ""} - Instant download{product.slug === "kreativ-kollection-v1" ? " • Commercial-use license included" : ""}
+        <strong><TimedOfferText productUrl={product.route} value={product.price} /></strong>{product.slug === "kreativ-kollection-v2" ? " + applicable taxes, calculated at checkout" : ""} - Instant download{product.slug === "kreativ-kollection-v2" ? " • Commercial-use license included" : ""}
       </p>
     ) : null}
     {product.shortMeta ? <p class="product-landing-meta">{product.shortMeta}</p> : null}
@@ -256,7 +256,6 @@ const breadcrumbSchema = {
   {["acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"].includes(product.slug) && <section class="product-landing-section"><h2>Explore the complete collection</h2><p>Get all five Legacy packs with 579 WAV files for €9, or choose this individual pack for €3.</p><p><a href="/sounds/legacy-loops-collection">View the Legacy Loops Collection</a></p></section>}
 
   {product.slug === "preset-mutator" ? <PresetMutatorDetails /> : null}
-  {product.slug === "kreativ-kollection-v1" ? <KollectionDetails /> : null}
 
   {product.includedGroups.length ? (
     <section class="product-landing-section product-included-section" aria-labelledby="product-included-title">
@@ -275,6 +274,15 @@ const breadcrumbSchema = {
             </ul>
           </section>
         ))}
+        {product.slug === "kreativ-kollection-v2" && (
+          <section class="product-included-group" aria-label="Creative Tools">
+            <h3>Creative Tools</h3>
+            <ul>
+              <li><a href="/plugins/burnshaper">KS BurnShaper</a><span>Multiband distortion effect for macOS and Windows</span></li>
+              <li><a href="/tools/preset-mutator/">Preset Mutator Pro</a><span>Browser-based preset generator for Vital, Serum 2 and Pigments</span></li>
+            </ul>
+          </section>
+        )}
       </div>
     </section>
   ) : null}
@@ -301,6 +309,8 @@ const breadcrumbSchema = {
       </div>
     </section>
   ) : null}
+
+  {product.slug === "kreativ-kollection-v2" ? <KollectionDetails /> : null}
 
   {product.installation ? (
     <section class="product-landing-section product-help-section" aria-labelledby="product-installation-title">
@@ -374,8 +384,7 @@ const breadcrumbSchema = {
       <h2 id="product-final-cta-title">{product.finalCtaTitle || `Ready to download ${productName}?`}</h2>
       <p>{product.slug === "burnshaper" ? (
         <TimedOfferText productUrl={product.route} kind="note" suffix=" 30-day full-refund guarantee." />
-      ) : product.slug === "kreativ-kollection-v1" ? (
-        <TimedOfferText productUrl={product.route} value={kollectionOffer.note} kind="note" prefix="Get Kreativ Kollection V2. " suffix=" Applicable taxes are added and calculated at checkout." />
+
       ) : (product.finalCtaText || product.ctaLine || product.description)}</p>
       {purchaseActions.length || previewAction || toolActions.length ? (
         <div class="product-landing-actions">

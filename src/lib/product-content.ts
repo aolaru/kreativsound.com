@@ -1,4 +1,4 @@
-import { burnshaperOffer, kollectionOffer } from "./plugin-offers.ts";
+import { burnshaperOffer } from "./plugin-offers.ts";
 import { newPresetCopy } from "./new-preset-content.ts";
 import { recentPresetCopy } from "./recent-preset-content.ts";
 
@@ -276,45 +276,60 @@ export const landingCopyOverrides = {
       "After installation, restart or rescan plug-ins in your DAW."
     ]
   },
-  "kreativ-kollection-v1": {
-    subtitle: "Preset banks, WAV libraries and creative tools for atmospheric and experimental production.",
-    shortMeta: "28 products • 14 preset banks • 12 WAV libraries • 2 creative tools",
-    ctaLine: kollectionOffer.note,
-    finalCtaTitle: "Explore a broader sound palette.",
-    finalCtaText: `Kreativ Kollection V2. ${kollectionOffer.note}`,
+  "kreativ-kollection-v2": {
+    subtitle: "28 products for atmospheric, cinematic and experimental music production.",
+    shortMeta: "14 preset banks • 12 WAV libraries • 2 creative tools • €59",
+    ctaLine: "€59. Applicable taxes are added and calculated at checkout.",
+    finalCtaTitle: "Explore Kreativ Kollection V2.",
+    finalCtaText: "Get 28 products for €59. Applicable taxes are calculated at checkout.",
     includedProducts: [
-      "juno-nocturnes-jun-6-v-presets", "bioforms-synplant-2-presets", "velvet-ruins-vital-presets",
-      "black-arcology-pigments-presets", "neolith-softube-models-presets", "dirty-model-moog-model-d-presets",
-      "zephyr-animoog-z-presets", "monolush-fabfilter-one-presets", "operators-fm8-presets",
-      "callisto-drift-jup-8-v4-presets", "obsidian-serum-2-presets", "analog-drift-mini-v-presets",
-      "strange-signals-sylenth1-presets", "brutus-imposcar-presets",
-      "horror-2-cinematic-textures", "bleeps-2-percussion-sounds", "sfxs-2-sound-effects",
-      "noize-2-noise-textures", "enigma-2-cinematic-atmospheres", "space-2-atmospheres-textures",
-      "tectonic-2-dark-subs-textures", "acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy",
-      "burnshaper"
+      "juno-nocturnes-jun-6-v-presets",
+      "operators-fm8-presets",
+      "black-arcology-pigments-presets",
+      "velvet-ruins-vital-presets",
+      "neolith-softube-models-presets",
+      "bioforms-synplant-2-presets",
+      "monolush-fabfilter-one-presets",
+      "dirty-model-moog-model-d-presets",
+      "zephyr-animoog-z-presets",
+      "callisto-drift-jup-8-v4-presets",
+      "obsidian-serum-2-presets",
+      "analog-drift-mini-v-presets",
+      "strange-signals-sylenth1-presets",
+      "brutus-imposcar-presets",
+      "sfxs-2-sound-effects",
+      "noize-2-noise-textures",
+      "enigma-2-cinematic-atmospheres",
+      "bleeps-2-percussion-sounds",
+      "space-2-atmospheres-textures",
+      "tectonic-2-dark-subs-textures",
+      "horror-2-cinematic-textures",
+      "acid-legacy",
+      "circuit-legacy",
+      "pulse-legacy",
+      "rust-legacy",
+      "haze-legacy"
     ],
     longDescription: [
-      "Kreativ Kollection V2 brings together 28 products: 14 preset banks, 12 WAV libraries and two creative tools for atmospheric, cinematic and experimental production.",
-      "Explore the original V1 banks and sound libraries alongside Callisto Drift, OBSIDIAN, ANALOG DRIFT, STRANGE SIGNALS, BRUTUS and five Legacy loop packs. The collection includes KS BurnShaper and Preset Mutator Pro.",
-      "The matching instruments for preset banks are not included. Individual product requirements and tool activation details vary. Dark Drones 2 remains a free future update for V1 owners when released; no date is promised."
+      "Kreativ Kollection V2 brings together 14 preset banks, 12 WAV sound libraries and two creative tools for atmospheric, cinematic and experimental music production.",
+      "The seven WAV sound packs contain 147 stereo WAV files; the five Legacy loop packs add 579 WAV files. Formats vary between libraries. BPM and key information for the Legacy loops has not been comprehensively verified.",
+      "Already own Kreativ Kollection V1? Your V2 update is free. We are preparing the update and will share access details once delivery has been verified."
     ],
     specifications: [
-      { label: "Product type", value: "Preset, WAV and creative tool bundle" },
-      { label: "Includes", value: "28 products: 14 preset banks, 12 WAV libraries and 2 tools" },
-      { label: "Loop packs", value: "Five Legacy loop packs with 579 WAV files" },
-      { label: "Best for", value: "Ambient, cinematic, electronic and experimental production" },
-      { label: "Price", value: kollectionOffer.note },
-      { label: "Taxes", value: "Applicable taxes are added and calculated at checkout." },
-      { label: "Delivery", value: "Included products through Gumroad" },
-      { label: "License", value: "Personal and commercial production use; individual tool terms apply" },
-      { label: "Updates", value: "Dark Drones 2 remains a free future update for V1 owners" },
-      { label: "Checkout", value: "Gumroad" }
+      { label: "Product type", value: "Preset banks, WAV libraries and creative tools" },
+      { label: "Included", value: "28 products: 14 preset banks, 12 WAV libraries and 2 creative tools" },
+      { label: "WAV files", value: "147 stereo WAV files across seven libraries, plus 579 WAV files across five Legacy loop packs" },
+      { label: "Tools", value: "KS BurnShaper and Preset Mutator Pro" },
+      { label: "Price", value: "€59; applicable taxes are added and calculated at checkout" },
+      { label: "Delivery", value: "Access the individual products through your Gumroad purchase" },
+      { label: "License", value: "Personal and commercial production use; individual tools have their own license terms" },
+      { label: "Refunds", value: "30-day money-back guarantee under the bundle checkout terms" }
     ],
     requirements: [
-      "Synth instruments are not included. Each preset bank requires its matching instrument, listed in the compatibility table above.",
-      "Velvet Ruins 2 works with Vital Free. NEOLITH needs Softube Model 72, Model 80 and Model 84 to use all 64 presets.",
-      "The WAV libraries need audio software that supports their file formats. Check the individual products for installation and version requirements.",
-      "BurnShaper and Preset Mutator Pro have their own system and activation requirements. Serum 2 and Pigments exports from Preset Mutator Pro are beta."
+      "Synth instruments are not included. Each bank requires its matching instrument; you only need the instruments for the banks you use.",
+      "Velvet Ruins works with Vital Free. NEOLITH needs Softube Model 72, Model 80 and Model 84 to use the complete bank.",
+      "WAV libraries require compatible audio software. KS BurnShaper and Preset Mutator Pro have their own system and activation requirements.",
+      "Serum 2 and Pigments exports in Preset Mutator Pro are beta. BRUTUS impOSCar 2 compatibility and Windows installation require further review."
     ]
   },
   "preset-mutator": {

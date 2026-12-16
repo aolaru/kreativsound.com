@@ -1,7 +1,5 @@
 ---
 import ProductCatalog from "./ProductCatalog.astro";
-import { kollectionOffer } from "../lib/plugin-offers.ts";
-import TimedOfferText from "./TimedOfferText.astro";
 
 const {
   titleId = "catalog-title",
@@ -27,7 +25,7 @@ const catalogCategories = visibleCategories || (isCurated ? ["Bundle", "Tools", 
   </div>
   {showHeroActions ? (
     <div class="hero-actions">
-      <a class="button primary" data-track="hero_explore_click" href="/sounds/kreativ-kollection-v1">
+      <a class="button primary" data-track="hero_explore_click" href="/sounds/kreativ-kollection-v2">
         <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
         Get Kreativ Kollection V2
       </a>
@@ -56,16 +54,16 @@ const catalogCategories = visibleCategories || (isCurated ? ["Bundle", "Tools", 
       <div class="featured-content">
         <p class="featured-label">Featured</p>
         <h2>Kreativ Kollection V2</h2>
-        <p>A collection of Kreativ Sound presets, WAV libraries and creative tools.</p>
-        <p class="featured-supporting">28 products: 14 preset banks, 12 WAV libraries and 2 creative tools. <TimedOfferText productUrl="/sounds/kreativ-kollection-v1" value={kollectionOffer.note} kind="note" /></p>
-        <p class="featured-supporting">Instant Gumroad delivery, commercial-use license, and Dark Drones 2 free for V1 owners when released.</p>
+        <p>Presets, WAV libraries and creative tools for atmospheric and experimental production.</p>
+        <p class="featured-supporting">28 products: 14 preset banks, 12 WAV libraries and two creative tools. €59 plus applicable taxes.</p>
+        <p class="featured-supporting">Gumroad delivery and commercial-use license. V1 owners receive V2 free; access details are being prepared.</p>
       </div>
       <div class="featured-actions">
-        <a class="button secondary" href="/sounds/kreativ-kollection-v1">
+        <a class="button secondary" href="/sounds/kreativ-kollection-v2">
           <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
           Details
         </a>
-        <a class="button primary featured-cta" data-track="begin_checkout" data-track-product="kreativ-kollection-v1" data-track-placement="sounds_featured" href="https://kreativ.gumroad.com/l/kreativ-kollection" target="_blank" rel="noopener noreferrer">
+        <a class="button primary featured-cta" data-track="begin_checkout" data-track-product="kreativ-kollection-v2" data-track-placement="sounds_featured" href="https://kreativ.gumroad.com/l/kreativ-kollection" target="_blank" rel="noopener noreferrer">
           <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
           Buy on Gumroad
         </a>

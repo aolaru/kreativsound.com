@@ -2,7 +2,7 @@
 
 ## Scope and evidence
 
-The pilot covers Ghostform, BurnShaper, Preset Mutator Free and Pro, the Legacy Loops Collection, and its five individual packs. Product pages and `/product-catalog.json` derive their shared product facts from the existing product records. Preset Mutator Pro has a separate record in `src/lib/product-facts.ts` because it does not yet have its own product page.
+The pilot covers Ghostform, BurnShaper, Preset Mutator Free and Pro, Kreativ Kollection V2, the Legacy Loops Collection, and its five individual packs. Product pages and `/product-catalog.json` derive their shared product facts from the existing product records. Preset Mutator Pro has a separate record in `src/lib/product-facts.ts` because it does not yet have its own product page.
 
 On 2026-12-15, the public Gumroad listings were rechecked and showed these EUR prices: Ghostform 0, BurnShaper 19, Preset Mutator Pro 19, Legacy Loops Collection 9, and the five individual loop packs 3 each. Preset Mutator Free is the free browser edition. These are a snapshot, not a guarantee of checkout price, currency conversion, taxes, or future availability. Contents, requirements, license terms, and versions remain based on the existing product records; the price check alone is not a full download or license audit.
 

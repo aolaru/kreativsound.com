@@ -1,4 +1,4 @@
-import { burnshaperOffer, kollectionOffer } from "./plugin-offers.ts";
+import { burnshaperOffer } from "./plugin-offers.ts";
 
 export type ProductCategory = "Bundle" | "Tools" | "Presets" | "Samples" | "Loops" | "Free" | "Legacy";
 export type ProductStatus = "available" | "comingSoon" | "free" | "archive";
@@ -86,18 +86,17 @@ export const products: Product[] = [
     status: "available",
     featuredRank: 2,
     url: "https://kreativ.gumroad.com/l/kreativ-kollection",
-    detailsUrl: "/sounds/kreativ-kollection-v1",
+    detailsUrl: "/sounds/kreativ-kollection-v2",
     badge: "Flagship",
     thumbnail: "/assets/thumbs/kreativ-kollection-v2-holiday.webp",
     coverImage: "/assets/thumbs/kreativ-kollection-v2-cover-greeting.webp",
-    homeImage: "/assets/thumbs/kreativ-kollection-v2-holiday.webp",
-    format: "Preset and sample bundle",
+    homeImage: "/assets/thumbs/kreativ-kollection-v2-cover-greeting.webp",
+    format: "Preset banks, WAV libraries and creative tools",
     count: "28 products",
     useCase: "14 preset banks, 12 WAV libraries and two creative tools for atmospheric and experimental production",
-    price: kollectionOffer.price,
-    priceAmount: kollectionOffer.priceAmount,
-    priceCurrency: kollectionOffer.priceCurrency,
-    priceValidUntil: kollectionOffer.priceValidUntil
+    price: "59 EUR",
+    priceAmount: 59,
+    priceCurrency: "EUR"
   },
   {
     title: "Legacy Loops Collection - Five WAV Packs",

@@ -67,7 +67,7 @@ for (const requiredRoute of [
   "/sounds/analog-drift-mini-v-presets",
   "/sounds/analog-drift-lite-mini-v-presets",
   "/sounds/",
-  "/sounds/kreativ-kollection-v1",
+  "/sounds/kreativ-kollection-v2",
   "/sounds/preset-mutator",
   "/plugins/ghostform",
   "/plugins/burnshaper",

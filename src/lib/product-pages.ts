@@ -144,10 +144,10 @@ const productPageOverrides: Record<string, ProductPageOverride> = {
     primaryUrl: "https://kreativ.gumroad.com/l/ks-ghostform",
     primaryLabel: "Download Free"
   },
-  "kreativ-kollection-v1": {
-    title: "Kreativ Kollection V2 | Preset, Sample & Tool Bundle",
+  "kreativ-kollection-v2": {
+    title: "Kreativ Kollection V2 | 28 Products for Sound Design",
     headline: "Kreativ Kollection V2",
-    description: "Kreativ Kollection V2 includes 14 synth preset banks, 12 WAV libraries and two creative tools for atmospheric and experimental production.",
+    description: "28 products: 14 preset banks, 12 WAV libraries and two creative tools for atmospheric, cinematic and experimental production.",
     kicker: "28-product flagship bundle",
     primaryUrl: "https://kreativ.gumroad.com/l/kreativ-kollection",
     primaryLabel: "Get the bundle on Gumroad",

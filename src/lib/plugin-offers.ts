@@ -29,10 +29,3 @@ export function getBurnshaperOffer(now = new Date()) {
   return getTimedOffer("burnshaper", now);
 }
 export const burnshaperOffer = getBurnshaperOffer();
-
-// The Kollection has a fixed price rather than a timed offer.
-export function getKollectionOffer(_now = new Date()) {
-  return { price: "59 EUR", priceAmount: 59, priceCurrency: "EUR", priceValidUntil: undefined, note: "€59 on Gumroad." };
-}
-
-export const kollectionOffer = getKollectionOffer();

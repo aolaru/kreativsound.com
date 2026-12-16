@@ -58,6 +58,9 @@ function routeFromFile(filePath) {
   if (relative === "search/index.html") {
     return null;
   }
+  if (["sounds/kreativ-kollection-v1/index.html", "sounds/kreativ-kollection-v1.html"].includes(relative)) {
+    return null;
+  }
   if (relative.endsWith("/index.html")) {
     const route = `/${relative.replace(/\/index\.html$/, "/")}`;
     if (route === "/preset-mutator/scratch/" || route === "/tools/wave-mutator/song-mutator/") {

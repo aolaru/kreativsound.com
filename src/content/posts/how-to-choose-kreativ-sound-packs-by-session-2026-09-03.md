@@ -3,7 +3,7 @@ title: "Choose Kreativ Sound Packs by Session"
 seoTitle: "Choose Kreativ Sound Packs by Session"
 description: "A short route through the Kreativ Sound catalog for scoring, tracks, transitions, and sound-design sessions without browsing at random."
 canonical: "https://kreativsound.com/posts/how-to-choose-kreativ-sound-packs-by-session-2026-09-03.html"
-ogImage: "https://kreativsound.com/assets/thumbs/kreativ-kollection-v1.webp"
+ogImage: "https://kreativsound.com/assets/thumbs/kreativ-kollection-v2-cover.webp"
 section: learn
 updated: "2026-10-07"
 requirements: "A defined session goal; check the required synth before choosing a preset bank. WAV packs need a DAW or sampler."
@@ -13,7 +13,7 @@ featured: true
 draft: false
 ---
 <figure class="article-figure">
-  <img class="article-image" src="../assets/thumbs/kreativ-kollection-v1-thumbnail-v2.webp" width="128" height="128" alt="Kreativ Kollection V1 artwork" loading="eager" decoding="async" />
+  <img class="article-image" src="../assets/thumbs/kreativ-kollection-v2-thumbnail.webp" width="128" height="128" alt="Kreativ Kollection V2 artwork" loading="eager" decoding="async" />
 </figure>
 
 <p>Write down one missing role: a sustained bed, rhythmic motion, or a transition. Check which synths you own, then choose one source below and test it in an eight-bar section before adding more.</p>
@@ -28,9 +28,9 @@ draft: false
 <p>Choose SFXS 2 for cinematic accents and transitions, or NOIZE 2 for experimental noise textures and FX. These packs are useful when a section already works musically but needs a physical change of scale or focus.</p>
 
 <h2>For a wider starting library</h2>
-<p>Kreativ Kollection V1 gathers 16 preset and WAV products for people who want the larger archive available from the beginning. If you prefer to test a palette first, use the free Lite banks in the catalog before moving to a full release.</p>
+<p>Kreativ Kollection V2 gathers 28 preset banks, WAV libraries and creative tools for people who want a broader collection. If you prefer to test a palette first, use the free Lite banks in the catalog before moving to a full release.</p>
 
 <div class="article-cta">
   <a class="button primary" href="/sounds/">Browse the catalog</a>
-  <a class="button secondary" href="/sounds/kreativ-kollection-v1">Explore Kreativ Kollection V1</a>
+  <a class="button secondary" href="/sounds/kreativ-kollection-v2">Explore Kreativ Kollection V2</a>
 </div>

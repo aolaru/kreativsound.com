@@ -5,7 +5,7 @@ import { products } from "../src/lib/products.ts";
 import { productRedirects } from "../src/lib/product-routes.ts";
 import { landingCopyOverrides } from "../src/lib/product-content.ts";
 import { productInstallations } from "../src/lib/product-installation.ts";
-import { getBurnshaperOffer, getKollectionOffer } from "../src/lib/plugin-offers.ts";
+import { getBurnshaperOffer } from "../src/lib/plugin-offers.ts";
 import { presetMutatorFormats } from "../src/lib/preset-mutator-support.ts";
 
 const rootDir = process.cwd();
@@ -76,15 +76,16 @@ const landingCopySlugSet = new Set(Object.keys(landingCopyOverrides));
 const paidSoundCategories = new Set(["Presets", "Samples", "Loops"]);
 const allowedStatuses = new Set(["available", "comingSoon", "free", "archive"]);
 
-const bundleCopy = landingCopyOverrides["kreativ-kollection-v1"];
-const bundlePresets = products.filter((product) => product.category === "Presets"
-  && bundleCopy.includedProducts.includes(slugFromDetailsUrl(product.detailsUrl)));
-if (bundlePresets.length !== 14) {
-  errors.push("Kollection V2 must list all fourteen preset banks.");
+const bundleCopy = landingCopyOverrides["kreativ-kollection-v2"];
+const bundleProducts = products.filter((product) => bundleCopy.includedProducts.includes(slugFromDetailsUrl(product.detailsUrl)));
+const bundlePresetCount = bundleProducts.filter((product) => product.category === "Presets").length;
+const bundleWavCount = bundleProducts.filter((product) => ["Samples", "Loops"].includes(product.category)).length;
+if (bundlePresetCount !== 14 || bundleWavCount !== 12 || bundleProducts.length !== 26) {
+  errors.push("Kollection V2 must list its 14 preset banks and 12 WAV libraries; its two creative tools are listed separately.");
 }
-for (const date of ["2026-12-15T00:00:00Z", "2027-02-20T00:00:00Z"]) {
-  const offer = getKollectionOffer(new Date(date));
-  if (offer.priceAmount !== 59 || offer.priceValidUntil !== undefined) errors.push("Kollection must keep the €59 price without an expiry.");
+const collection = products.find((product) => product.detailsUrl === "/sounds/kreativ-kollection-v2");
+if (!collection || collection.priceAmount !== 59 || collection.priceCurrency !== "EUR" || collection.url !== "https://kreativ.gumroad.com/l/kreativ-kollection") {
+  errors.push("Kollection V2 must match the current Gumroad price and product link.");
 }
 
 assertUnique(products.map((product) => product.detailsUrl).filter(Boolean), "product detailsUrl", errors);

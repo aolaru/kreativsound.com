@@ -11,9 +11,9 @@ const banks = [
   { name: "ZEPHYR", count: "96", instrument: "Moog Animoog Z" },
   { name: "CALLISTO DRIFT", count: "128", instrument: "Arturia Jup-8 V4" },
   { name: "OBSIDIAN", count: "128", instrument: "Serum 2" },
-  { name: "ANALOG DRIFT", count: "256", instrument: "Arturia Mini V2, V3 or V4" },
+  { name: "ANALOG DRIFT", count: "256 per edition", instrument: "Arturia Mini V2, V3 or V4" },
   { name: "STRANGE SIGNALS", count: "122", instrument: "LennarDigital Sylenth1" },
-  { name: "BRUTUS", count: "134", instrument: "GForce impOSCar 3 or impOSCar 2 (132 related presets)" }
+  { name: "BRUTUS", count: "134 / 132", instrument: "GForce impOSCar 3 / impOSCar 2" }
 ];
 ---
 
@@ -32,19 +32,24 @@ const banks = [
       </tbody>
     </table>
   </div>
-  <p>The twelve WAV sound libraries include 147 WAV samples in the original seven libraries and 579 WAV files in the five Legacy packs. They need no specific synth: use any DAW, sampler, or audio editor that supports WAV files. Check each linked product for installation and version requirements.</p>
+  <p>The 12 WAV libraries need no specific synth: use any DAW, sampler, or audio editor that supports WAV files. Check each linked product for installation and version requirements.</p>
+</section>
+
+<section class="product-landing-section" aria-labelledby="kollection-tools-title">
+  <h2 id="kollection-tools-title">Creative tools</h2>
+  <ul>
+    <li><a href="/plugins/burnshaper">KS BurnShaper</a> is a multiband distortion effect for macOS and Windows; it requires online activation.</li>
+    <li><a href="/tools/preset-mutator/">Preset Mutator Pro</a> generates synth preset variations in your browser. Serum 2 and Pigments exports are beta; Pro requires license verification.</li>
+  </ul>
+  <p>BRUTUS includes 134 impOSCar 3 patches and 132 related impOSCar 2 presets, including approximate backports. They are not 266 distinct sounds; impOSCar 2 compatibility and Windows installation require further review.</p>
 </section>
 
 <section class="product-landing-section" aria-labelledby="kollection-updates-title">
-  <h2 id="kollection-updates-title">Contents and Updates</h2>
-  <ul>
-    <li><strong>Included now:</strong> 14 preset banks, 12 WAV libraries and 2 creative tools: KS BurnShaper and Preset Mutator Pro.</li>
-    <li><strong>V1 owners:</strong> Your V2 update is free. We’re preparing the update and will share access details once delivery has been verified.</li>
-    <li><strong>Free future update:</strong> Dark Drones 2 will be added to every V1 owner's Gumroad library when released. It is not part of the current download; no release date is promised.</li>
-    <li><strong>A growing collection:</strong> Kreativ Kollection will continue to grow, with selected new products and updates added to the bundle over time. Standalone releases are included only when specified.</li>
-  </ul>
-  <p>The two creative tools are <a href="/plugins/burnshaper">KS BurnShaper</a> and <a href="https://kreativ.gumroad.com/l/preset-mutator">Preset Mutator Pro</a>.</p>
-  <p>Open the individual included products through your Gumroad purchase for their current files. BRUTUS impOSCar 2 sound compatibility and Windows installation require further review; ANALOG DRIFT editions have matched names and compatibility varies. Preset Mutator Pro supports Vital, with Serum 2 and Pigments exports in beta. Tool activation requires a compatible license key.</p>
+  <h2 id="kollection-updates-title">V1 owners and future updates</h2>
+  <p><strong>Already own Kreativ Kollection V1?</strong> Your V2 update is free. We are preparing the update and will share access details once delivery has been verified.</p>
+  <p>Kreativ Kollection will continue to grow, with selected new products and updates added over time. Standalone releases are included only when specified.</p>
+  <p>Dark Drones 2 will be added to every V1 owner's Gumroad library as a free update when released. It is not included yet; no release date is promised.</p>
+  <p>Access the individual products through your Gumroad purchase for their current downloads and installation information. Check for overlap if you already own some products.</p>
 </section>
 
 <section class="product-landing-section" aria-labelledby="kollection-refunds-title">
@@ -73,7 +78,7 @@ const banks = [
     .kollection-table th, .kollection-table td { padding: 0.15rem 0; border: 0; font-size: 0.9rem; overflow-wrap: normal; }
     .kollection-table th:first-child { width: auto; }
     .kollection-table td:nth-child(2) { text-align: right; white-space: nowrap; }
-    .kollection-table td:nth-child(2)::after { content: " presets"; }
+
     .kollection-table td:last-child { grid-column: 1 / -1; }
     .kollection-table td:last-child::before { content: "Requires: "; }
   }
