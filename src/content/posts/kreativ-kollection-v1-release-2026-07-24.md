@@ -1,6 +1,6 @@
 ---
-title: "Kreativ Kollection V1 Is Available Now"
-description: "Kreativ Kollection V1 combines 9 synth preset banks and 7 WAV sound packs in one 16-product Gumroad bundle."
+title: "Kreativ Kollection V1: Release Archive"
+description: "The original 16-product Kreativ Kollection V1 has been replaced by V2. Find the current bundle and information for V1 owners."
 canonical: "https://kreativsound.com/posts/kreativ-kollection-v1-release-2026-07-24.html"
 ogImage: "https://kreativsound.com/assets/thumbs/kreativ-kollection-v1.webp"
 section: news

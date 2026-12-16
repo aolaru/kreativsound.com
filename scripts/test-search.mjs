@@ -32,6 +32,10 @@ const data = () => ({ ok: true, json: async () => entries });
 const ranked = setup(async () => data());
 const results = await vm.runInContext('getRankedResults("vital")', ranked.context);
 assert.deepEqual(Array.from(results.slice(0, 2), (entry) => entry.title), ["VELVET RUINS 2", "VELVET RUINS Lite"]);
+const collectionResults = await vm.runInContext('getRankedResults("kreativ kollection")', ranked.context);
+assert.equal(collectionResults[0].url, "/sounds/kreativ-kollection-v2", "The current bundle should rank ahead of its historical announcement");
+const archiveResults = await vm.runInContext('getRankedResults("kreativ kollection v1")', ranked.context);
+assert(archiveResults.some((entry) => entry.url.includes("kreativ-kollection-v1-release")), "V1's announcement should remain discoverable");
 
 let resolveFetch;
 const delayed = setup(() => new Promise((resolve) => { resolveFetch = resolve; }));

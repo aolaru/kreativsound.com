@@ -108,6 +108,10 @@ function scoreSearchEntry(entry, query) {
   return -1;
 }
 
+function compareSearchEntries(a, b) {
+  return b.score - a.score || Number(a.type === "Article") - Number(b.type === "Article") || a.title.localeCompare(b.title);
+}
+
 function buildSearchDropdown() {
   if (!siteSearchForm || !siteSearchInput) return null;
   let dropdown = siteSearchForm.querySelector(".site-search-results");
@@ -179,7 +183,7 @@ async function getRankedResults(query) {
   return searchIndex
     .map((entry) => ({ ...entry, score: scoreSearchEntry(entry, query) }))
     .filter((entry) => entry.score >= 0)
-    .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title))
+    .sort(compareSearchEntries)
     .slice(0, 6);
 }
 
@@ -345,7 +349,7 @@ if (searchPage) {
       const ranked = entries
         .map((entry) => ({ ...entry, score: scoreSearchEntry(entry, query) }))
         .filter((entry) => entry.score >= 0)
-        .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
+        .sort(compareSearchEntries);
 
       if (!query) {
         if (status) status.textContent = "Enter a product, album, artist, synth, format, guide, or tool.";
