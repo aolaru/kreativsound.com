@@ -76,6 +76,7 @@ jobs:
           npm run check:wave-mutator-pro
           npm run check:tool-releases
           npm run check:search
+          npm run check:archive
           npm run check:links
           npm run check:metadata
           python3 scripts/smoke-site.py

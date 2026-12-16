@@ -143,11 +143,12 @@ def main() -> int:
             "/learn/": ["Sounds", "Practical guides now live with Updates.", "Browse practical guides", "Search guides"],
             "/music/": ["Music", "Olaru", "Memories", "bandcamp.com/EmbeddedPlayer/album=3005188030"],
             "/plugins/": ["Instruments and effects.", "KS BurnShaper", "KS Ghostform", "144 factory presets", "Buy on Gumroad", "Download Free", "Product Details", "https://kreativ.gumroad.com/l/ks-burnshaper", "https://kreativ.gumroad.com/l/ks-ghostform"],
+            "/archive/": ["A history in sounds and words.", "From the beginning.", "Listen to the archive.", "Original page captures"],
             "/about/": ["Independent sound design by Andrei Olaru.", "I'm Andrei, the creator of Kreativ Sound.", "my music as Olaru", "free and Pro browser tools", "KS Ghostform", "/assets/thumbs/ghostform-interface.png", 'aria-label="Explore Kreativ Sound"', "Purchases and downloads are handled through Gumroad.", "contact Support"],
             "/contact/": ["Support | Kreativ Sound", "Get help with a product or purchase.", "info@kreativsound.com", '<option value="Callisto Drift"', '<option value="Callisto Drift Lite"', 'name="product_version"', 'id="contact-product-help"', 'action="https://formsubmit.co/info@kreativsound.com"', 'data-help-url="/plugins/ghostform#product-installation-title"', 'data-help-url="/tools/preset-mutator/#preset-mutator-activation-title"'],
             "/privacy/": ["Privacy Policy", "Optional analytics", "Google Analytics", "Cloudflare Web Analytics"],
             "/terms/": ["Terms of Use", "Purchases", "Product License"],
-            "/refunds/": ["Refund Policy", "Refund requests", "Gumroad and PayPal purchases"],
+            "/refunds/": ["Refund Policy", "30-day money-back guarantee", "Gumroad and PayPal purchases"],
             "/license/": ["Product License", "What the license allows", "What the license does not allow"],
             "/posts/how-to-use-juno-nocturnes-for-dark-ambient-2026-07-18.html": ["By Andrei Olaru", "Published July 18, 2026", "How to Use JUNO NOCTURNES for Dark Ambient"],
             "/search/": ["Find sounds, music, tools, and articles.", "Search Kreativ Sound", "Enter a product, album, artist, synth, format, guide, or tool."],
@@ -320,8 +321,8 @@ def main() -> int:
                 content = re.search(r'<nav\b[^>]*aria-label="Explore Kreativ Sound"[^>]*>(.*?)</nav>', dom, re.S)
                 if not content:
                     errors.append(f"{route}: missing compact exploration navigation.")
-                elif re.findall(r'href="([^"]+)"', content.group(1)) != ["/plugins/", "/sounds/", "/tools/", "/music/"]:
-                    errors.append(f"{route}: expected Plugins, Sounds, Tools, Music in that order.")
+                elif re.findall(r'href="([^"]+)"', content.group(1)) != ["/plugins/", "/sounds/", "/tools/", "/music/", "/archive/"]:
+                    errors.append(f"{route}: expected Plugins, Sounds, Tools, Music, Archive in that order.")
                 main_content = re.search(r'<main\b[^>]*>(.*?)</main>', dom, re.S)
                 if main_content and len(re.sub(r'<[^>]+>', ' ', main_content.group(1)).split()) > 130:
                     errors.append(f"{route}: keep the About page at 130 words or fewer.")

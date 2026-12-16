@@ -1,0 +1,275 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import archive from "../../data/historical-archive.json";
+
+const entries = archive.entries;
+const years = [...new Set(entries.map((entry) => entry.date.slice(0, 4)))];
+const entriesByYear = years.map((year) => ({ year, entries: entries.filter((entry) => entry.date.startsWith(year)) }));
+const audio = archive.sounds.filter((item) => item.type === "mp3");
+const packages = archive.sounds.filter((item) => item.type !== "mp3");
+
+function entryType(kind: string) {
+  if (kind === "reasonstation_forum") return "Forum message";
+  if (kind === "reasonstation_review") return "Review";
+  return "Website entry";
+}
+
+function preview(text: string) {
+  const plain = text.replace(/\s+/g, " ").trim();
+  if (plain.startsWith("[image:")) return "An image from the original entry.";
+  if (plain.startsWith("[embedded media:")) return "Embedded media from the original entry.";
+  return plain.length > 150 ? `${plain.slice(0, 147).trimEnd()}…` : plain;
+}
+
+function displayName(name: string) {
+  return name.replace(/\.mp3$/i, "").replace(/[_-]+/g, " ");
+}
+
+function downloadName(name: string, type: string) {
+  const safe = name.replace(/[\\/:*?"<>|]/g, "-");
+  const extension = type === "mp3" ? ".mp3" : type === "refill" ? ".rfl" : ".zip";
+  return safe.toLowerCase().endsWith(extension) ? safe : `${safe}${extension}`;
+}
+
+function historicalLink(url: string, capture: string) {
+  try {
+    const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+    if (["kreativsound.com", "kreativsounds.com"].includes(host)) {
+      return `https://web.archive.org/web/${capture || "*"}/${url}`;
+    }
+  } catch { return url; }
+  return url;
+}
+
+function missingStatus(status: string) {
+  if (status === "request_failed") return "Could not be retrieved";
+  if (status === "archived_error_response") return "Archived error response";
+  return "Not recovered";
+}
+
+function captureLabel(capture: string) {
+  return /^\d{8}/.test(capture) ? `${capture.slice(0, 4)}-${capture.slice(4, 6)}-${capture.slice(6, 8)}` : "Archived source";
+}
+---
+<BaseLayout
+  title="Kreativ Sound Archive | Writing, Demos & Sounds"
+  description="Explore recovered Kreativ Sound website entries, Reasonstation posts, sound demos and releases from 2002 onward."
+  canonical="https://kreativsound.com/archive/"
+  activeNav="about"
+>
+  <section class="card page-main history-page" data-history-root>
+    <header class="history-hero">
+      <p class="eyebrow">Kreativ Sound archive · 2002–2025</p>
+      <h1 class="page-title">A history in sounds and words.</h1>
+      <p class="page-lead">Explore recovered posts, product announcements, forum messages and sounds from the earlier Kreativ Sound websites.</p>
+      <p class="history-intro-note">These pages are preserved as they appeared at the time. Historical prices, product links and software requirements may no longer be current.</p>
+      <nav class="history-jump" aria-label="Archive sections">
+        <a class="button primary" href="#writing">Browse the writing</a>
+        <a class="button secondary" href="#sounds">Listen &amp; download</a>
+      </nav>
+    </header>
+
+    <section class="history-summary" aria-label="Archive contents">
+      <div><strong>{entries.length}</strong><span>recovered entries</span></div>
+      <div><strong>{audio.length}</strong><span>audio demos</span></div>
+      <div><strong>{packages.length}</strong><span>sound downloads</span></div>
+    </section>
+
+    <section id="writing" aria-labelledby="history-writing-title" class="history-section">
+      <div class="history-section-heading">
+        <p class="eyebrow">The writing</p>
+        <h2 id="history-writing-title">From the beginning.</h2>
+        <p>News, product pages, forum messages and reviews, ordered from oldest to newest. Open any entry to read it and see its sources.</p>
+      </div>
+      <div class="history-controls" aria-label="Filter archive entries">
+        <label class="history-search">Search entries <input type="search" data-history-search placeholder="Search the archive" /></label>
+        <label>Year <select data-history-year><option value="">All years</option>{years.map((year) => <option value={year}>{year}</option>)}</select></label>
+        <label>Type <select data-history-kind><option value="">All entries</option><option value="Website entry">Website entries</option><option value="Forum message">Forum messages</option><option value="Review">Reviews</option></select></label>
+      </div>
+      <p class="history-count" data-history-count aria-live="polite">Showing all {entries.length} entries</p>
+      <p class="history-empty" data-history-empty hidden>No entries match those filters. Try another word, year or type.</p>
+      <div class="history-years">
+        {entriesByYear.map(({ year, entries: yearEntries }) => <section class="history-year" data-history-year-group>
+          <h3 id={`year-${year}`} class="history-year-heading">{year}<span>{yearEntries.length} {yearEntries.length === 1 ? "entry" : "entries"}</span></h3>
+          <div class="history-entry-list">
+            {yearEntries.map((entry) => <details class="history-entry" id={`entry-${entry.id}`} data-history-entry data-year={year} data-kind={entryType(entry.kind)}>
+              <summary>
+                <span class="history-entry-meta"><time datetime={entry.date}>{entry.date}</time><span>{entryType(entry.kind)}</span></span>
+                <span class="history-entry-heading">{entry.title}</span>
+                <span class="history-entry-preview">{preview(entry.text)}</span>
+                <span class="history-entry-open" aria-hidden="true">Read entry <span>↗</span></span>
+              </summary>
+              <div class="history-entry-body">
+                <div class="history-entry-text">{entry.text}</div>
+                {entry.images.length > 0 && <div class="history-images">{entry.images.map((image) => <a href={image.url}><img src={image.url} alt={image.alt} loading="lazy" decoding="async" /></a>)}</div>}
+                {entry.comments.length > 0 && <details class="history-extra"><summary>Comments preserved with this entry ({entry.comments.length})</summary><div>{entry.comments.map((comment) => <blockquote><strong>{comment.author}</strong><p>{comment.text}</p></blockquote>)}</div></details>}
+                {entry.links.length > 0 && <details class="history-extra"><summary>Original links and media references ({entry.links.length})</summary><ul>{entry.links.map((link) => <li><a href={historicalLink(link.url, entry.sources[0]?.capture)} target="_blank" rel="noopener noreferrer">{link.label}</a></li>)}</ul></details>}
+                {entry.sources.length > 0 && <p class="history-sources">{entry.sources.map((source, index) => <><a href={source.url} target="_blank" rel="noopener noreferrer">{index === 0 ? "View archived source" : `Capture ${captureLabel(source.capture)}`}</a>{index < entry.sources.length - 1 ? " · " : ""}</>)}</p>}
+              </div>
+            </details>)}
+          </div>
+        </section>)}
+      </div>
+    </section>
+
+    <section id="sounds" aria-labelledby="history-sounds-title" class="history-section">
+      <div class="history-section-heading">
+        <p class="eyebrow">The sounds</p>
+        <h2 id="history-sounds-title">Listen to the archive.</h2>
+        <p>Recovered demos, free releases and ReFill previews from earlier versions of Kreativ Sound.</p>
+      </div>
+      <details class="history-collection" open>
+        <summary><span><strong>Audio demos</strong><small>{audio.length} recordings</small></span><span aria-hidden="true">⌄</span></summary>
+        <div class="history-audio-list">{audio.map((item) => <article class="history-audio">
+          <div><h3>{displayName(item.name)}</h3><p>{item.note || item.name}</p></div>
+          <audio controls preload="none" src={item.url}>Your browser does not support audio playback.</audio>
+          <div class="history-sound-links"><a href={item.url} download={downloadName(item.name, item.type)}>Download MP3</a><a href={item.source} target="_blank" rel="noopener noreferrer">Source</a></div>
+        </article>)}</div>
+      </details>
+      <details class="history-collection" open>
+        <summary><span><strong>ReFills &amp; sound packages</strong><small>{packages.length} downloads</small></span><span aria-hidden="true">⌄</span></summary>
+        <div class="history-package-list">{packages.map((item) => <article class="history-package">
+          <div><h3>{item.name}</h3><p>{item.note || `${(item.bytes / 1048576).toFixed(1)} MiB · ${item.type === "refill" ? "Reason ReFill" : "ZIP package"}`}</p></div>
+          <div class="history-sound-links"><a href={item.url} download={downloadName(item.name, item.type)}>Download</a><a href={item.source} target="_blank" rel="noopener noreferrer">Source</a></div>
+          {item.members.length > 0 && <details class="history-extra"><summary>Package contents</summary><ul>{item.members.map((member) => <li>{member}</li>)}</ul></details>}
+        </article>)}</div>
+      </details>
+      <details class="history-collection">
+        <summary><span><strong>Manuals &amp; reference guides</strong><small>{archive.manuals.length} versions</small></span><span aria-hidden="true">⌄</span></summary>
+        <p>Original product manuals and related reference material from the earlier sites.</p>
+        <ul class="history-reference-list">{archive.manuals.map((manual) => <li><span>{manual.name}</span><small><a href={manual.url} target="_blank" rel="noopener noreferrer">{manual.external ? "View archived guide" : "Open PDF"}</a> · <a href={manual.source} target="_blank" rel="noopener noreferrer">Source</a></small></li>)}</ul>
+      </details>
+      <details class="history-collection">
+        <summary><span><strong>Missing sound links</strong><small>{archive.missingSounds.length} references</small></span><span aria-hidden="true">⌄</span></summary>
+        <p>These links were found in the old sites, but the original file was not recovered. Some links point to later versions or partial material available above.</p>
+        <ul class="history-reference-list">{archive.missingSounds.map((item) => <li><span>{item.label}</span><small>{missingStatus(item.status)} · <a href={`https://web.archive.org/web/*/${item.url}`} target="_blank" rel="noopener noreferrer">Check Wayback</a></small></li>)}</ul>
+      </details>
+    </section>
+
+    <section class="history-section" aria-labelledby="history-fragments-title">
+      <div class="history-section-heading"><p class="eyebrow">Fragments</p><h2 id="history-fragments-title">More traces from the early web.</h2></div>
+      <details class="history-collection">
+        <summary><span><strong>Olyver journal headlines</strong><small>{archive.journalHeadlines.length} undated titles</small></span><span aria-hidden="true">⌄</span></summary>
+        <p>These titles survive in the old navigation; their dates and full entries were not recovered.</p>
+        <ul class="history-reference-list">{archive.journalHeadlines.map((item) => <li><span>{item.title}</span><small><a href={item.source} target="_blank" rel="noopener noreferrer">Archived source</a></small></li>)}</ul>
+      </details>
+      <details class="history-collection">
+        <summary><span><strong>Original page captures</strong><small>{archive.captures.length} source pages</small></span><span aria-hidden="true">⌄</span></summary>
+        <p>Browse the Wayback captures used to recover the archive. Some pages may contain links or features that no longer work.</p>
+        <ul class="history-reference-list">{archive.captures.map((capture) => <li><span>{capture.title}</span><small>{captureLabel(capture.capture)} · <a href={capture.url} target="_blank" rel="noopener noreferrer">View capture</a></small></li>)}</ul>
+      </details>
+      <details class="history-collection">
+        <summary><span><strong>Reasonstation topic index</strong><small>{archive.forumIndex.length} dated references</small></span><span aria-hidden="true">⌄</span></summary>
+        <p>These topic titles and dates survive in the archived index. Some message bodies could not be recovered.</p>
+        <ul class="history-reference-list">{archive.forumIndex.map((item) => <li><span>{item.title}</span><small>{item.date} · <a href={item.source} target="_blank" rel="noopener noreferrer">Archived index</a></small></li>)}</ul>
+      </details>
+    </section>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const root = document.querySelector("[data-history-root]");
+    if (!root) return;
+    const search = root.querySelector("[data-history-search]");
+    const year = root.querySelector("[data-history-year]");
+    const kind = root.querySelector("[data-history-kind]");
+    const count = root.querySelector("[data-history-count]");
+    const empty = root.querySelector("[data-history-empty]");
+    const groups = [...root.querySelectorAll("[data-history-year-group]")];
+    const total = root.querySelectorAll("[data-history-entry]").length;
+    const filter = () => {
+      const query = search.value.trim().toLocaleLowerCase();
+      let visible = 0;
+      for (const group of groups) {
+        let inGroup = 0;
+        for (const entry of group.querySelectorAll("[data-history-entry]")) {
+          const matches = (!year.value || entry.dataset.year === year.value)
+            && (!kind.value || entry.dataset.kind === kind.value)
+            && (!query || entry.textContent.toLocaleLowerCase().includes(query));
+          entry.hidden = !matches;
+          if (matches) { inGroup += 1; visible += 1; }
+        }
+        group.hidden = inGroup === 0;
+      }
+      count.textContent = `Showing ${visible} of ${total} entries`;
+      empty.hidden = visible !== 0;
+    };
+    search.addEventListener("input", filter);
+    year.addEventListener("change", filter);
+    kind.addEventListener("change", filter);
+  })();
+</script>
+
+<style>
+  .history-page { max-width: 1080px; gap: 2.4rem; }
+  .history-hero .page-title { max-width: 17ch; font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1.08; }
+  .history-hero .page-lead { max-width: 58ch; }
+  .history-intro-note { max-width: 68ch; margin: 1rem 0 0; color: var(--muted); font-size: .95rem; }
+  .history-jump { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.4rem; }
+  .history-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; padding: 1.3rem 0; border-top: 1px solid var(--card-border); border-bottom: 1px solid var(--card-border); }
+  .history-summary div { display: grid; gap: .1rem; }
+  .history-summary strong { font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.1; }
+  .history-summary span, .history-count, .history-entry-meta, .history-entry-preview, .history-audio p, .history-package p, .history-reference-list small { color: var(--muted); }
+  .history-section { scroll-margin-top: 2rem; }
+  .history-section-heading { max-width: 70ch; margin-bottom: 1.25rem; }
+  .history-section-heading .eyebrow { margin-bottom: .45rem; }
+  .history-section-heading h2 { margin: 0 0 .45rem; font-size: clamp(1.8rem, 3vw, 2.5rem); }
+  .history-section-heading p:last-child { color: var(--muted); margin: 0; }
+  .history-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, .34fr) minmax(150px, .48fr); gap: .8rem; align-items: end; }
+  .history-controls label { display: grid; gap: .35rem; font-size: .84rem; font-weight: 700; }
+  .history-controls input, .history-controls select { box-sizing: border-box; width: 100%; min-height: 46px; padding: .65rem .75rem; border: 1px solid var(--card-border); border-radius: 8px; background: var(--card-bg, transparent); color: var(--text); font: inherit; }
+  .history-count { margin: .7rem 0 1.3rem; font-size: .88rem; }
+  .history-empty { padding: 1rem; border: 1px solid var(--card-border); border-radius: 10px; }
+  .history-year { margin: 1.75rem 0 0; }
+  .history-year-heading { display: flex; align-items: baseline; gap: .75rem; margin: 0 0 .4rem; font-size: 1.45rem; }
+  .history-year-heading span { color: var(--muted); font-size: .82rem; font-weight: 400; }
+  .history-entry { border-top: 1px solid var(--card-border); }
+  .history-entry:last-child { border-bottom: 1px solid var(--card-border); }
+  .history-entry > summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; padding: 1.1rem 0; cursor: pointer; list-style: none; }
+  .history-entry > summary::-webkit-details-marker, .history-collection > summary::-webkit-details-marker { display: none; }
+  .history-entry-meta { display: flex; flex-wrap: wrap; gap: .6rem; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .history-entry-heading { min-width: 0; overflow-wrap: anywhere; font-size: 1.15rem; font-weight: 750; line-height: 1.3; }
+  .history-entry-preview { min-width: 0; overflow-wrap: anywhere; max-width: 75ch; font-size: .92rem; line-height: 1.5; }
+  .history-entry-open { color: var(--accent-strong); font-size: .85rem; font-weight: 700; }
+  .history-entry[open] .history-entry-open { display: none; }
+  .history-entry-body { padding: 0 0 1.4rem; }
+  .history-entry-text { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 78ch; line-height: 1.7; }
+  .history-images { display: flex; flex-wrap: wrap; align-items: start; gap: .8rem; margin-top: 1.2rem; }
+  .history-images a { max-width: min(100%, 520px); }
+  .history-images img { display: block; max-width: 100%; max-height: 500px; width: auto; height: auto; border-radius: 8px; }
+  .history-extra { margin-top: .9rem; font-size: .9rem; }
+  .history-extra summary { cursor: pointer; font-weight: 700; }
+  .history-extra ul, .history-reference-list { overflow-wrap: anywhere; }
+  .history-extra blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 2px solid var(--card-border); }
+  .history-sources { margin: 1rem 0 0; color: var(--muted); font-size: .83rem; overflow-wrap: anywhere; }
+  .history-collection { padding: 1rem 0; border-top: 1px solid var(--card-border); }
+  .history-collection:last-child { border-bottom: 1px solid var(--card-border); }
+  .history-collection > summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; cursor: pointer; list-style: none; font-size: 1.1rem; }
+  .history-collection > summary span:first-child { display: grid; gap: .15rem; }
+  .history-collection > summary small { color: var(--muted); font-size: .82rem; font-weight: 400; }
+  .history-audio-list, .history-package-list { display: grid; gap: 0; margin-top: 1rem; }
+  .history-audio, .history-package { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, .9fr) auto; align-items: center; gap: .7rem 1rem; padding: 1rem 0; border-top: 1px solid var(--card-border); }
+  .history-package { grid-template-columns: minmax(0, 1fr) auto; }
+  .history-audio h3, .history-package h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+  .history-audio p, .history-package p { margin: .25rem 0 0; font-size: .84rem; }
+  .history-audio audio { width: 100%; min-width: 0; }
+  .history-sound-links { display: flex; flex-wrap: wrap; gap: .5rem .85rem; font-size: .84rem; font-weight: 700; }
+  .history-package .history-extra { grid-column: 1 / -1; margin: 0; }
+  .history-reference-list { display: grid; gap: .8rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+  .history-reference-list li { display: grid; gap: .1rem; }
+  .history-reference-list small { font-size: .82rem; }
+  [data-history-root] [hidden] { display: none !important; }
+  .history-entry summary:focus-visible, .history-collection summary:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 3px; }
+  @media (max-width: 720px) {
+    .history-controls { grid-template-columns: 1fr 1fr; }
+    .history-search { grid-column: 1 / -1; }
+    .history-audio { grid-template-columns: 1fr; }
+    .history-package { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 430px) {
+    .history-summary { gap: .5rem; }
+    .history-summary span { font-size: .75rem; }
+    .history-jump .button { width: 100%; justify-content: center; }
+  }
+</style>

@@ -20,6 +20,8 @@ All notable changes to this website are documented in this file.
 
 ### Added
 
+- Added a searchable historical archive of recovered writing, audio demos, free releases, and source references.
+
 - Added the HORROR 2 SoundCloud playlist to its product page.
 
 - Preset Mutator Free can save and reopen variations in Scratch, Preset, and Audio.

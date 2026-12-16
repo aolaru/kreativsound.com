@@ -171,6 +171,14 @@ const staticEntries: SearchEntry[] = [
     description: "Kreativ Sound updates and public changelog: releases, fixes, catalog and tool changes, plus practical sound-design guides."
   },
   {
+    title: "Kreativ Sound Archive",
+    url: "/archive/",
+    type: "Archive",
+    thumbnail: "/logo-128.svg",
+    description: "Recovered writing, demos, ReFills and sounds from the earlier Kreativ Sound websites.",
+    keywords: "history old weblog reasonstation refill loops"
+  },
+  {
     title: "About",
     url: "/about/",
     type: "Page",
