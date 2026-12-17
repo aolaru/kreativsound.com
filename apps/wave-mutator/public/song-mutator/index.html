@@ -9,8 +9,9 @@
   <link rel="stylesheet" href="./prototype.css?v=3">
   <script defer src="../audio-source.js?v=1"></script>
   <script defer src="/mutator-suite.js?v=1"></script>
-  <script defer src="./variation-settings.js?v=1"></script>
-  <script defer src="./prototype.js?v=5"></script>
+  <script defer src="./variation-settings.js?v=2"></script>
+  <script defer src="./song-renderer.js?v=1"></script>
+  <script defer src="./prototype.js?v=6"></script>
   <link rel="stylesheet" href="/mutator-suite.css?v=2" />
 </head>
 <body>
@@ -47,12 +48,16 @@
   <section class="panel song-panel" aria-labelledby="style-title">
     <div class="section-head"><div><p class="section-kicker">2 · Shape</p><h2 id="style-title">Choose a style</h2></div></div>
     <div class="song-styles" role="group" aria-label="Mutation style">
-      <button type="button" data-style="dreamlike" aria-pressed="true"><strong>Dreamlike</strong><span>Soft movement and hazy echoes</span></button>
-      <button type="button" data-style="ambient" aria-pressed="false"><strong>Ambient</strong><span>Dark, spacious and sustained</span></button>
-      <button type="button" data-style="ghostly" aria-pressed="false"><strong>Ghostly</strong><span>Unsteady shadows and echoes</span></button>
-      <button type="button" data-style="trashed" aria-pressed="false"><strong>Trashed</strong><span>Distorted, degraded and abrasive</span></button>
+      <button type="button" data-style="dreamlike" data-original-description="Soft movement and hazy echoes" aria-pressed="true"><strong>Dreamlike</strong><span>Wide chorus with clear attacks</span></button>
+      <button type="button" data-style="ambient" data-original-description="Dark, spacious and sustained" aria-pressed="false"><strong>Ambient</strong><span>Dark reverb that slowly blooms</span></button>
+      <button type="button" data-style="ghostly" data-original-description="Unsteady shadows and echoes" aria-pressed="false"><strong>Ghostly</strong><span>Hollow echoes with pitch drift</span></button>
+      <button type="button" data-style="trashed" data-original-description="Distorted, degraded and abrasive" aria-pressed="false"><strong>Trashed</strong><span>Hard saturation and choppy bursts</span></button>
     </div>
     <label class="song-intensity" for="song-intensity"><span>Intensity <strong id="song-intensity-value">65%</strong></span><input id="song-intensity" type="range" min="0" max="100" value="65"></label>
+    <div id="song-original-styles" class="song-relink" hidden>
+      <p class="section-note">This saved variation uses the original styles.</p>
+      <button id="song-use-tuned-styles" type="button">Use updated styles</button>
+    </div>
     <div class="song-actions"><button id="song-render" class="mutator-suite-action primary-action" type="button" disabled>Render variation</button><button id="song-cancel" type="button" hidden>Cancel render</button></div>
     <div class="song-variation-settings">
       <div class="song-actions">
@@ -60,7 +65,7 @@
         <button id="song-open-variation" type="button">Open variation settings</button>
         <input id="song-variation-file" type="file" accept=".json,application/json" hidden>
       </div>
-      <p class="section-note">Settings files contain the style, intensity, and a fingerprint of your source. Keep the original WAV to reopen a variation. Download the rendered WAV separately to keep the audio.</p>
+      <p class="section-note">Settings files keep the style, intensity, and effects version. Keep the original WAV to reopen a variation. Download the rendered WAV separately to keep the audio.</p>
     </div>
     <p id="song-status" class="mutator-suite-status status-message" role="status" aria-live="polite">Choose a stereo WAV to begin.</p>
   </section>

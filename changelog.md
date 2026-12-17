@@ -6,6 +6,8 @@ All notable changes to this website are documented in this file.
 
 ### Changed
 
+- Gave Song Mutator's four styles distinct effects and kept the original sound for previously saved variations.
+
 - Made Tools the Mutator Suite home and added shared navigation across Preset, Pattern, Wave, and Song Mutator.
 
 - Show SoundCloud players directly on product pages without starting playback.

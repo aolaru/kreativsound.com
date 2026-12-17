@@ -6,11 +6,14 @@ const ui = Object.fromEntries([
   "play", "stop", "seek", "time", "export", "handoff", "save-variation", "open-variation", "variation-file",
   "relink", "discard-open", "section-controls", "section-start", "section-end", "section-from-playhead", "loop",
   "preview-section", "preview-status", "cancel-preview", "full-playback", "level-match", "level-note",
+  "original-styles", "use-tuned-styles",
 ].map(name => [name.replace(/-([a-z])/g, (_, c) => c.toUpperCase()), document.getElementById(`song-${name}`)]));
 const styleButtons = [...document.querySelectorAll("[data-style]")];
+const tunedStyleDescriptions = styleButtons.map(button => button.querySelector("span").textContent);
 const song = {
   source: null, sourceIdentity: null, pendingVariation: null, loading: false, fileName: "", result: null,
   style: "dreamlike", renderedStyle: "", renderedIntensity: 0, context: null, voices: [], playing: false,
+  settingsVersion: SONG_SETTINGS_VERSION,
   offset: 0, startedAt: 0, mode: "original", busy: "", cancelled: false, frame: 0, playbackRequest: 0,
   section: null, sectionPreview: null, sectionClips: null, loop: false, matchGains: [1, 1],
 };
@@ -57,9 +60,16 @@ function sync() {
   ui.discardOpen.disabled = working;
   ui.cancel.hidden = song.busy !== "full";
   ui.cancelPreview.hidden = song.busy !== "section";
-  styleButtons.forEach(button => { button.disabled = working || awaitingSource; button.setAttribute("aria-pressed", String(button.dataset.style === song.style)); });
+  const originalStyles = song.settingsVersion === ORIGINAL_SONG_SETTINGS_VERSION;
+  styleButtons.forEach((button, index) => {
+    button.disabled = working || awaitingSource;
+    button.setAttribute("aria-pressed", String(button.dataset.style === song.style));
+    button.querySelector("span").textContent = originalStyles ? button.dataset.originalDescription : tunedStyleDescriptions[index];
+  });
   ui.intensity.disabled = working || awaitingSource;
   ui.intensityValue.textContent = `${ui.intensity.value}%`;
+  ui.originalStyles.hidden = !originalStyles;
+  ui.useTunedStyles.disabled = working || awaitingSource;
   const mutated = song.sectionPreview || song.result;
   ui.original.disabled = !loaded || working || awaitingSource;
   ui.mutated.disabled = !mutated || working || awaitingSource;
@@ -326,6 +336,7 @@ async function loadFile(file) {
     if (variation) {
       applySongVariation(variation);
     } else {
+      song.settingsVersion = SONG_SETTINGS_VERSION;
       status(identity
         ? "Ready. Choose a style and render a variation."
         : "Audio ready. This browser could not verify the source for saving variation settings.", "success");
@@ -341,6 +352,7 @@ async function loadFile(file) {
 function applySongVariation(variation) {
   stop();
   song.pendingVariation = null;
+  song.settingsVersion = variation.settingsVersion;
   song.style = variation.settings.style;
   ui.intensity.value = variation.settings.intensity;
   song.result = null;
@@ -395,8 +407,8 @@ function downloadSongFile(blob, name) {
 function saveSongVariation() {
   if (ui.saveVariation.disabled) return;
   const intensity = Number(ui.intensity.value);
-  const settings = createSongVariation(song.style, intensity, song.sourceIdentity);
-  const name = `${song.fileName.replace(/\.wav$/i, "")}_${song.style}_${intensity}.mutator.json`;
+  const settings = createSongVariation(song.style, intensity, song.sourceIdentity, song.settingsVersion);
+  const name = `${song.fileName.replace(/\.wav$/i, "")}_${song.style}_${intensity}${songVersionSuffix()}.mutator.json`;
   try {
     downloadSongFile(new Blob([JSON.stringify(settings, null, 2) + "\n"], { type: "application/json" }), name);
     status("Variation settings download started. Keep your original WAV to reopen them.", "success");
@@ -405,71 +417,10 @@ function saveSongVariation() {
   }
 }
 
-function impulse(ctx, seconds, decay, seed) {
-  const length = Math.max(1, Math.floor(ctx.sampleRate * seconds));
-  const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
-  let x = seed >>> 0;
-  for (let channel = 0; channel < 2; channel++) {
-    const data = buffer.getChannelData(channel);
-    for (let i = 0; i < length; i++) { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; data[i] = (x / 2147483648 - 1) * Math.pow(1 - i / length, decay); }
-  }
-  return buffer;
+function songVersionSuffix() {
+  return song.settingsVersion === ORIGINAL_SONG_SETTINGS_VERSION ? "" : "_v2";
 }
-function distortionCurve(amount) {
-  const curve = new Float32Array(4096), drive = 1 + amount * 20, normal = Math.tanh(drive);
-  for (let i = 0; i < curve.length; i++) { const x = i * 2 / (curve.length - 1) - 1; curve[i] = Math.tanh(x * drive) / normal; }
-  return curve;
-}
-async function renderSong(sourceBuffer, style, intensity, { fadeWetEnd = true } = {}) {
-  const t = Math.max(0, Math.min(1, intensity / 100));
-  const ctx = new OfflineAudioContext(2, sourceBuffer.length, sourceBuffer.sampleRate);
-  const source = ctx.createBufferSource(); source.buffer = sourceBuffer;
-  const dry = ctx.createGain(); dry.gain.value = 1 - t * (style === "ambient" ? .5 : style === "trashed" ? .8 : .36);
-  source.connect(dry).connect(ctx.destination);
-  if (t > 0) {
-    const wet = ctx.createGain(); wet.gain.setValueAtTime(t * (style === "trashed" ? .9 : .65), 0);
-    // Fade only the effect bus at the boundary; the original-length dry song remains intact.
-    if (fadeWetEnd) {
-      const fade = Math.min(.08, sourceBuffer.duration / 2);
-      wet.gain.setValueAtTime(wet.gain.value, Math.max(0, sourceBuffer.duration - fade));
-      wet.gain.linearRampToValueAtTime(0, sourceBuffer.duration);
-    }
-    wet.connect(ctx.destination);
-    const filter = ctx.createBiquadFilter(); filter.type = style === "ghostly" ? "bandpass" : "lowpass";
-    filter.frequency.value = style === "ambient" ? 2700 - t * 1100 : style === "ghostly" ? 1400 : style === "trashed" ? 7000 - t * 3000 : 6500 - t * 2400;
-    filter.Q.value = style === "ghostly" ? .65 : .35;
-    source.connect(filter);
-    let output = filter;
-    if (style === "trashed") {
-      const shaper = ctx.createWaveShaper(); shaper.curve = distortionCurve(t); shaper.oversample = "2x"; output.connect(shaper); output = shaper;
-    }
-    const directWet = ctx.createGain(); directWet.gain.value = style === "ambient" ? .18 : style === "trashed" ? .85 : .3;
-    output.connect(directWet).connect(wet);
-    const delay = ctx.createDelay(2), feedback = ctx.createGain(), delayGain = ctx.createGain();
-    delay.delayTime.value = style === "ambient" ? .47 : style === "ghostly" ? .31 : style === "trashed" ? .12 : .27;
-    feedback.gain.value = (style === "ambient" ? .44 : style === "trashed" ? .18 : .32) * t;
-    delayGain.gain.value = style === "trashed" ? .25 : .55;
-    output.connect(delay); delay.connect(feedback).connect(delay); delay.connect(delayGain).connect(wet);
-    if (style === "dreamlike" || style === "ghostly") {
-      const lfo = ctx.createOscillator(), depth = ctx.createGain();
-      lfo.frequency.value = style === "ghostly" ? .43 : .17; depth.gain.value = (style === "ghostly" ? .012 : .006) * t;
-      lfo.connect(depth).connect(delay.delayTime); lfo.start();
-    }
-    if (style !== "trashed") {
-      const convolver = ctx.createConvolver();
-      convolver.buffer = impulse(ctx, style === "ambient" ? 3.2 : style === "ghostly" ? 2.3 : 1.8, style === "ambient" ? 2 : 3, 1942);
-      const reverbGain = ctx.createGain(); reverbGain.gain.value = style === "ambient" ? .9 : .65;
-      output.connect(convolver).connect(reverbGain).connect(wet);
-    }
-  }
-  source.start();
-  const rendered = await ctx.startRendering();
-  let peak = 0;
-  for (let ch = 0; ch < 2; ch++) { const data = rendered.getChannelData(ch); for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i])); }
-  const gain = peak > .98 ? .98 / peak : 1;
-  for (let ch = 0; ch < 2; ch++) { const data = rendered.getChannelData(ch); for (let i = 0; i < data.length; i++) data[i] = Math.max(-8388608, Math.min(8388607, Math.round(data[i] * gain * 8388608))) / 8388608; }
-  return { buffer: rendered, gain };
-}
+
 function encodeSongWav(buffer) {
   const bytes = buffer.length * 6, data = new ArrayBuffer(44 + bytes), view = new DataView(data);
   const ascii = (offset, text) => { for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i)); };
@@ -491,7 +442,7 @@ async function render(kind = "full") {
   song.busy = kind;
   song.cancelled = false;
   ui.cancel.disabled = ui.cancelPreview.disabled = false;
-  const { source, style } = song;
+  const { source, style, settingsVersion } = song;
   const intensity = Number(ui.intensity.value);
   const report = section ? previewStatus : status;
   report(section ? "Rendering the selected passage…" : "Rendering the full song locally. This can take a moment…");
@@ -501,7 +452,11 @@ async function render(kind = "full") {
     if (song.cancelled) return;
     const renderStart = section ? Math.max(0, section.start - SECTION_PREROLL_SECONDS * source.sampleRate) : 0;
     const input = section ? copySection(source, { start: renderStart, end: section.end }) : source;
-    const result = await renderSong(input, style, intensity, { fadeWetEnd: !section || section.end === source.length });
+    const result = await renderSong(input, style, intensity, {
+      settingsVersion,
+      fadeWetEnd: !section || section.end === source.length,
+      timeOrigin: renderStart / source.sampleRate,
+    });
     if (song.cancelled) return;
     song.sectionClips = null;
     if (section) {
@@ -555,6 +510,12 @@ styleButtons.forEach(button => button.addEventListener("click", () => {
   invalidate();
 }));
 ui.intensity.addEventListener("input", invalidate);
+ui.useTunedStyles.addEventListener("click", () => {
+  song.settingsVersion = SONG_SETTINGS_VERSION;
+  invalidate();
+  status("Updated styles active. Render again to hear the updated sound.");
+  ui.render.focus();
+});
 ui.render.addEventListener("click", () => render());
 ui.previewSection.addEventListener("click", () => render("section"));
 ui.cancel.addEventListener("click", cancelRender);
@@ -606,7 +567,7 @@ ui.levelMatch.addEventListener("change", () => {
 ui.export.addEventListener("click", () => {
   if (ui.export.disabled) return;
   try {
-    const name = `${song.fileName.replace(/\.wav$/i, "")}_${song.renderedStyle}_${song.renderedIntensity}.wav`;
+    const name = `${song.fileName.replace(/\.wav$/i, "")}_${song.renderedStyle}_${song.renderedIntensity}${songVersionSuffix()}.wav`;
     downloadSongFile(encodeSongWav(song.result), name);
     ui.handoff.hidden = false;
   } catch (error) {

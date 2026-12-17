@@ -6,6 +6,18 @@ import path from "node:path";
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const root = fileURLToPath(new URL("../", import.meta.url));
 const browser = await chromium.launch({ channel: process.env.WAVE_TEST_BROWSER || "chrome", headless: true });
+
+function assertWavWithinRounding(actual, expected, style) {
+  assert.equal(actual.length, expected.length);
+  assert.deepEqual(actual.subarray(0, 44), expected.subarray(0, 44));
+  let maxDifference = 0;
+  for (let offset = 44; offset < actual.length; offset += 3) {
+    maxDifference = Math.max(maxDifference, Math.abs(actual.readIntLE(offset, 3) - expected.readIntLE(offset, 3)));
+  }
+  // The Web Audio convolver can differ by a few 24-bit steps across render threads.
+  assert.ok(maxDifference <= 4, `${style}: original WAV differed by ${maxDifference} PCM steps`);
+}
+
 try {
   const page = await browser.newPage();
   const errors = [];
@@ -21,19 +33,38 @@ try {
       for (let i = 0; i < samples.length; i++) samples[i] = .22 * Math.sin(i * .037 + ch * .4) + (i % 6000 < 35 ? .25 : 0);
     }
     const original = source.getChannelData(0).slice();
-    const changes = [];
+    const outputs = [];
     for (const style of ["dreamlike", "ambient", "ghostly", "trashed"]) {
       const rendered = await renderSong(source, style, 65);
+      if (rendered.buffer.length !== source.length || rendered.buffer.sampleRate !== source.sampleRate) {
+        throw new Error(`${style}: output length or sample rate changed`);
+      }
       let difference = 0;
       const samples = rendered.buffer.getChannelData(0);
       for (let i = 0; i < samples.length; i++) {
-        if (!Number.isFinite(samples[i])) throw new Error(`${style}: non-finite sample`);
+        if (!Number.isFinite(samples[i]) || Math.abs(samples[i]) > .980001) {
+          throw new Error(`${style}: output exceeded the protected peak`);
+        }
         difference += Math.abs(samples[i] - original[i]);
       }
       if (difference / samples.length < .005) throw new Error(`${style}: no audible change`);
-      changes.push((difference / samples.length).toFixed(3));
+      outputs.push(samples);
+      const zero = await renderSong(source, style, 0);
+      if (zero.buffer.getChannelData(0).some((sample, i) => Math.abs(sample - original[i]) > 1 / 8388608)) {
+        throw new Error(`${style}: zero intensity changed source beyond quantization`);
+      }
     }
-    if (new Set(changes).size !== 4) throw new Error("Style outputs unexpectedly match");
+    const rms = samples => Math.sqrt(samples.reduce((sum, sample) => sum + sample ** 2, 0) / samples.length);
+    const pairDistances = [];
+    for (let i = 0; i < outputs.length; i++) {
+      for (let j = i + 1; j < outputs.length; j++) {
+        const [left, right] = [outputs[i], outputs[j]];
+        const [leftRms, rightRms] = [rms(left), rms(right)];
+        const distance = rms(left.map((sample, index) => sample / leftRms - right[index] / rightRms));
+        if (distance < .12) throw new Error(`Styles ${i} and ${j} are too similar at matched level`);
+        pairDistances.push(distance.toFixed(2));
+      }
+    }
     if (!original.every((value, i) => value === source.getChannelData(0)[i])) throw new Error("Source changed");
     const zero = await renderSong(source, "dreamlike", 0);
     if (Math.abs(zero.buffer.getChannelData(0)[200] - original[200]) > 1 / 8388608) throw new Error("Zero intensity changed source beyond quantization");
@@ -48,8 +79,27 @@ try {
     ui.intensity.value = "40";
     ui.intensity.dispatchEvent(new Event("input"));
     if (song.result || !ui.export.disabled) throw new Error("Stale render can be exported");
-    return changes;
+    return pairDistances;
   });
+
+  const tails = await page.evaluate(async () => {
+    const sampleRate = 48000;
+    const source = new AudioBuffer({ numberOfChannels: 2, sampleRate, length: sampleRate * 4 });
+    for (let channel = 0; channel < 2; channel++) {
+      const samples = source.getChannelData(channel);
+      for (let i = 0; i < sampleRate; i++) samples[i] = .25 * Math.sin(i * .037);
+    }
+    const tails = {};
+    for (const style of SONG_STYLES) {
+      const { buffer } = await renderSong(source, style, 100);
+      const tail = buffer.getChannelData(0).subarray(sampleRate * 2, sampleRate * 3);
+      tails[style] = Math.sqrt(tail.reduce((sum, sample) => sum + sample ** 2, 0) / tail.length);
+    }
+    return tails;
+  });
+  assert.ok(tails.ambient > .005 && tails.ambient > tails.ghostly * 3);
+  assert.ok(tails.ghostly > tails.dreamlike);
+  assert.equal(tails.trashed, 0);
 
   const boundedPreview = await page.evaluate(async () => {
     const sampleRate = 16000;
@@ -126,7 +176,7 @@ try {
     format: "kreativ-sound-mutator-settings",
     version: 1,
     tool: "song-mutator",
-    settingsVersion: 1,
+    settingsVersion: 2,
     settings: { style: "trashed", intensity: 62 },
     sources: [{
       role: "mix", sizeBytes: sourceBytes.length,
@@ -221,7 +271,7 @@ try {
     [Buffer.from("{"), "This file is not valid JSON."],
     [Buffer.from(JSON.stringify({ ...settings, tool: "wave-mutator" })), "This settings file is for a different Mutator tool."],
     [Buffer.from(JSON.stringify({ ...settings, version: 2 })), "This version of the Mutator Suite settings format is unsupported."],
-    [Buffer.from(JSON.stringify({ ...settings, settingsVersion: 2 })), "This version of Song Mutator settings is unsupported."],
+    [Buffer.from(JSON.stringify({ ...settings, settingsVersion: 3 })), "This version of Song Mutator settings is unsupported."],
     [Buffer.from(JSON.stringify({ ...settings, settings: { style: "trashed", intensity: "0" } })), "The variation needs a valid style and an intensity from 0 to 100."],
     [Buffer.alloc(64 * 1024 + 1), "Choose a settings file no larger than 64 KiB."],
   ]) {
@@ -240,10 +290,36 @@ try {
   await page.getByRole("button", { name: "Cancel opening" }).click();
   assert.deepEqual(await exportWav(), originalRender);
 
+  for (const style of ["dreamlike", "ambient", "ghostly", "trashed"]) {
+    const originalSettings = { ...settings, settingsVersion: 1, settings: { ...settings.settings, style } };
+    const expectedWav = Buffer.from(await page.evaluate(async style => {
+      const legacy = await renderOriginalSong(song.source, style, 62);
+      return [...new Uint8Array(await encodeSongWav(legacy.buffer).arrayBuffer())];
+    }, style));
+    await openSettings(Buffer.from(JSON.stringify(originalSettings)));
+    await page.getByText("This saved variation uses the original styles.").waitFor();
+    assert.deepEqual(JSON.parse(await download("Save variation settings")), originalSettings);
+    await render();
+    assertWavWithinRounding(await exportWav(), expectedWav, style);
+    await preview.click();
+    await page.getByText("Section preview ready. Press Play to compare.").waitFor();
+    assert.equal(await page.evaluate(async () => {
+      const result = await renderOriginalSong(song.source, song.style, Number(ui.intensity.value));
+      const expected = copySection(result.buffer, song.section, true);
+      return expected.getChannelData(0).every((sample, i) =>
+        Math.abs(sample - song.sectionPreview.getChannelData(0)[i]) <= 4 / 8388608);
+    }), true);
+  }
+  await page.getByRole("button", { name: "Use updated styles" }).click();
+  await page.getByText("Updated styles active. Render again to hear the updated sound.").waitFor();
+  assert.deepEqual(JSON.parse(await download("Save variation settings")), settings);
+  await render();
+  assert.deepEqual(await exportWav(), originalRender);
+
   if (errors.length) throw new Error(errors.join("\n"));
-  console.log("Song Mutator audio and workflow checks passed:", result.join(", "));
+  console.log("Level-matched distances for each pair of updated styles:", result.join(", "));
   console.log("Bounded section renders for all four styles, synchronized looping, level matching, mobile layout, and unchanged full WAV export passed.");
-  console.log("Variation settings round-trip, source verification, and invalid imports passed.");
+  console.log("Variation settings round-trip, original renders for all four styles, explicit update, and invalid imports passed.");
 } finally {
   await browser.close();
 }

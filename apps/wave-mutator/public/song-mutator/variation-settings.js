@@ -1,17 +1,18 @@
 "use strict";
 
 const SONG_VARIATION_FORMAT = "kreativ-sound-mutator-settings";
-const SONG_SETTINGS_VERSION = 1;
+const ORIGINAL_SONG_SETTINGS_VERSION = 1;
+const SONG_SETTINGS_VERSION = 2;
 const MAX_VARIATION_BYTES = 64 * 1024;
 const MAX_SONG_WAV_BYTES = 250 * 1024 * 1024;
 const SONG_STYLES = ["dreamlike", "ambient", "ghostly", "trashed"];
 
-function createSongVariation(style, intensity, source) {
+function createSongVariation(style, intensity, source, settingsVersion = SONG_SETTINGS_VERSION) {
   return {
     format: SONG_VARIATION_FORMAT,
     version: 1,
     tool: "song-mutator",
-    settingsVersion: SONG_SETTINGS_VERSION,
+    settingsVersion,
     settings: { style, intensity },
     sources: [source],
   };
@@ -33,7 +34,7 @@ function parseSongVariation(text) {
   if (data.tool !== "song-mutator") {
     throw new Error("This settings file is for a different Mutator tool.");
   }
-  if (data.settingsVersion !== SONG_SETTINGS_VERSION) {
+  if (data.settingsVersion !== ORIGINAL_SONG_SETTINGS_VERSION && data.settingsVersion !== SONG_SETTINGS_VERSION) {
     throw new Error("This version of Song Mutator settings is unsupported.");
   }
   const { style, intensity } = data.settings || {};
@@ -48,7 +49,7 @@ function parseSongVariation(text) {
   }
   return createSongVariation(style, intensity, {
     role: "mix", sizeBytes: source.sizeBytes, sha256: source.sha256,
-  });
+  }, data.settingsVersion);
 }
 
 async function identifySongSource(bytes) {
