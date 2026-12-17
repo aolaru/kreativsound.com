@@ -10,7 +10,8 @@ try {
   const page = await browser.newPage();
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  const songUrl = pathToFileURL(path.join(root, "apps/wave-mutator/public/song-mutator/index.html")).href;
+  const songUrl = process.env.SONG_MUTATOR_URL ||
+    pathToFileURL(path.join(root, "apps/wave-mutator/public/song-mutator/index.html")).href;
   await page.goto(songUrl);
   const result = await page.evaluate(async () => {
     const ctx = new AudioContext({ sampleRate: 44100 });
@@ -48,6 +49,45 @@ try {
     ui.intensity.dispatchEvent(new Event("input"));
     if (song.result || !ui.export.disabled) throw new Error("Stale render can be exported");
     return changes;
+  });
+
+  const boundedPreview = await page.evaluate(async () => {
+    const sampleRate = 16000;
+    const source = new AudioBuffer({ numberOfChannels: 2, sampleRate, length: 60 * sampleRate });
+    for (let channel = 0; channel < 2; channel++) {
+      source.getChannelData(channel).fill(.15, 16 * sampleRate, 22 * sampleRate);
+    }
+    await loadFile(new File([encodeSongWav(source)], "longer.wav", { type: "audio/wav" }));
+    setSectionInputs(20, 52);
+    updateSection();
+    const oversizedRejected = ui.previewSection.disabled;
+    setSectionInputs(20, 22);
+    updateSection();
+    const renderAudio = renderSong;
+    let secondsRendered;
+    try {
+      renderSong = (buffer, ...args) => {
+        secondsRendered = buffer.duration;
+        return renderAudio(buffer, ...args);
+      };
+      await render("section");
+    } finally {
+      renderSong = renderAudio;
+    }
+    const clips = getSectionClips();
+    return {
+      oversizedRejected,
+      secondsRendered,
+      secondsOfPreview: song.sectionPreview.duration,
+      startsAt: song.offset,
+      edgesAreQuiet: clips.every(clip => [...Array(2).keys()].every(channel => {
+        const samples = clip.getChannelData(channel);
+        return samples[0] === 0 && samples.at(-1) === 0;
+      })),
+    };
+  });
+  assert.deepEqual(boundedPreview, {
+    oversizedRejected: true, secondsRendered: 7, secondsOfPreview: 2, startsAt: 20, edgesAreQuiet: true,
   });
 
   const sourceBytes = Buffer.from(await page.evaluate(async () => {
@@ -96,6 +136,71 @@ try {
   await render();
   const originalRender = await exportWav();
 
+  const sectionStart = page.getByLabel("Start (seconds)");
+  const sectionEnd = page.getByLabel("End (seconds)");
+  const loop = page.getByRole("checkbox", { name: "Loop section" });
+  const levelMatch = page.getByRole("checkbox", { name: "Level-match A/B" });
+  const play = page.getByRole("button", { name: "Play", exact: true });
+  const stop = page.getByRole("button", { name: "Stop", exact: true });
+  const preview = page.getByRole("button", { name: "Render section preview" });
+  await sectionStart.fill("0.3");
+  await sectionEnd.fill("0.2");
+  await sectionEnd.press("Tab");
+  assert.equal(await preview.isEnabled(), false);
+  await sectionEnd.fill("0.48");
+  await sectionEnd.press("Tab");
+  for (const style of ["Trashed", "Dreamlike", "Ambient", "Ghostly"]) {
+    await page.getByRole("button", { name: new RegExp(style) }).click();
+    assert.equal(await sectionStart.inputValue(), "0.3");
+    assert.equal(await sectionEnd.inputValue(), "0.48");
+    await preview.click();
+    await page.getByText("Section preview ready. Press Play to compare.").waitFor();
+    assert.equal(await loop.isChecked(), true);
+    assert.equal(await page.evaluate(() => song.sectionPreview.length), 7938);
+    await levelMatch.check();
+    await play.click();
+    await page.getByRole("button", { name: "Pause", exact: true }).waitFor();
+    const playback = await page.evaluate(() => ({
+      startedAt: song.startedAt,
+      gains: song.matchGains,
+      levels: song.voices.map(({ source }, i) => averageLevel(source.buffer) * song.matchGains[i]),
+      loops: song.voices.map(({ source }) => source.loop),
+    }));
+    assert.deepEqual(playback.loops, [true, true]);
+    assert.ok(Math.min(...playback.gains) < 0.99);
+    assert.ok(Math.max(...playback.gains) <= 1);
+    assert.ok(Math.abs(playback.levels[0] - playback.levels[1]) < 1e-6);
+    for (const [mode, index] of [["Original", 0], ["Mutated", 1]]) {
+      await page.getByRole("button", { name: mode, exact: true }).click();
+      await page.waitForFunction(({ index, gain }) =>
+        song.voices.length === 2 && Math.abs(song.voices[index].gain.gain.value - gain) < 1e-5
+          && song.voices[1 - index].gain.gain.value < 1e-5, { index, gain: playback.gains[index] });
+    }
+    await page.waitForFunction(() => song.context.currentTime - song.startedAt > 0.4);
+    const positionAfterSwitch = await page.evaluate(() => ({ start: song.startedAt, at: position() }));
+    assert.equal(positionAfterSwitch.start, playback.startedAt);
+    assert.ok(positionAfterSwitch.at >= 0.3 && positionAfterSwitch.at < 0.48);
+    await levelMatch.uncheck();
+    assert.deepEqual(await page.evaluate(() => song.matchGains), [1, 1]);
+    await loop.uncheck();
+    await page.waitForFunction(() => !song.playing && !song.loop);
+    await stop.click();
+    if (style === "Trashed") {
+      assert.deepEqual(await exportWav(), originalRender);
+    } else {
+      assert.equal(await page.getByRole("button", { name: "Download 24-bit WAV" }).isEnabled(), false);
+    }
+    console.log(`PASS ${style}: loop stayed aligned and level matching worked in both A/B directions.`);
+  }
+  await page.getByRole("button", { name: "Return to full track" }).click();
+  assert.equal(await page.getByRole("button", { name: "Mutated", exact: true }).isEnabled(), false);
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  await page.getByRole("slider", { name: "Playback position" }).fill("600");
+  await page.getByRole("button", { name: "Start at playhead" }).click();
+  assert.equal(await sectionStart.inputValue(), "0.6");
+  assert.equal(await sectionEnd.inputValue(), "1");
+
   await page.goto(songUrl);
   await openSettings(rawSettings);
   await page.getByText("Settings read. Choose the original WAV above to reopen the variation.").waitFor();
@@ -137,6 +242,7 @@ try {
 
   if (errors.length) throw new Error(errors.join("\n"));
   console.log("Song Mutator audio and workflow checks passed:", result.join(", "));
+  console.log("Bounded section renders for all four styles, synchronized looping, level matching, mobile layout, and unchanged full WAV export passed.");
   console.log("Variation settings round-trip, source verification, and invalid imports passed.");
 } finally {
   await browser.close();

@@ -17,6 +17,8 @@ Song Mutator settings version 1 has one source with role `mix`. Its settings are
 
 The reopened variation uses the same effects and 24-bit export settings. Browser audio engines can produce small differences, so keep the exported WAV if you need the exact original render. Source verification runs locally and uses Web Crypto, available on the live HTTPS site and on localhost.
 
+Section previews and level-matched A/B are session playback controls. The saved variation still renders the full track when reopened.
+
 ## Pattern Mutator
 
 Pattern Mutator settings version 1 uses an empty `sources` array because the file contains the editable note data. It requires no separate MIDI file. Its `settings` object contains:

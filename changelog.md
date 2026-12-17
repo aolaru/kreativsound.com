@@ -20,6 +20,8 @@ All notable changes to this website are documented in this file.
 
 ### Added
 
+- Added loopable section previews and optional level-matched A/B playback to Song Mutator.
+
 - Added a searchable historical archive of recovered writing, audio demos, free releases, and source references.
 
 - Added the HORROR 2 SoundCloud playlist to its product page.

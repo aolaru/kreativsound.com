@@ -6,11 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Song Mutator Beta | Wave Mutator Free</title>
   <link rel="stylesheet" href="../styles.css?v=20">
-  <link rel="stylesheet" href="./prototype.css?v=2">
+  <link rel="stylesheet" href="./prototype.css?v=3">
   <script defer src="../audio-source.js?v=1"></script>
   <script defer src="/mutator-suite.js?v=1"></script>
   <script defer src="./variation-settings.js?v=1"></script>
-  <script defer src="./prototype.js?v=4"></script>
+  <script defer src="./prototype.js?v=5"></script>
   <link rel="stylesheet" href="/mutator-suite.css?v=2" />
 </head>
 <body>
@@ -66,9 +66,34 @@
   </section>
   <section class="panel song-panel" aria-labelledby="listen-title">
     <div class="section-head"><div><p class="section-kicker">3 · Listen and export</p><h2 id="listen-title">Compare your variation</h2></div></div>
-    <div class="song-actions" role="group" aria-label="Comparison"><button id="song-original" type="button" aria-pressed="true" disabled>Original</button><button id="song-mutated" type="button" aria-pressed="false" disabled>Mutated</button></div>
+    <fieldset id="song-section-controls" class="song-section" disabled aria-describedby="song-section-note">
+      <legend>Section preview</legend>
+      <div class="song-section-controls">
+        <label for="song-section-start">Start (seconds)<input id="song-section-start" type="number" min="0" step="any" value="0"></label>
+        <label for="song-section-end">End (seconds)<input id="song-section-end" type="number" min="0" step="any" value="0"></label>
+        <button id="song-section-from-playhead" type="button">Start at playhead</button>
+      </div>
+      <div class="song-actions">
+        <button id="song-preview-section" type="button">Render section preview</button>
+        <label class="song-check"><input id="song-loop" type="checkbox"> Loop section</label>
+      </div>
+      <p class="section-note" id="song-section-note">Preview up to 30 seconds. Your selection stays in place as you change styles. A short render can sound slightly different from the full-track render.</p>
+    </fieldset>
+    <div class="song-preview-feedback">
+      <p id="song-preview-status" class="section-note" role="status"></p>
+      <button id="song-cancel-preview" type="button" hidden>Cancel section render</button>
+      <button id="song-full-playback" type="button" hidden>Return to full track</button>
+    </div>
+    <div class="song-actions">
+      <div class="song-compare" role="group" aria-label="Comparison">
+        <button id="song-original" type="button" aria-pressed="true" disabled>Original</button>
+        <button id="song-mutated" type="button" aria-pressed="false" disabled>Mutated</button>
+      </div>
+      <label class="song-check"><input id="song-level-match" type="checkbox" disabled> Level-match A/B</label>
+    </div>
+    <p id="song-level-note" class="section-note" role="status" hidden></p>
     <div class="song-transport"><button id="song-play" type="button" disabled>Play</button><button id="song-stop" type="button" disabled>Stop</button><label for="song-seek" class="sr-only">Playback position</label><input id="song-seek" type="range" min="0" max="1000" value="0" disabled><span id="song-time">0:00 / 0:00</span></div>
-    <p class="section-note">Switch while playing to compare at the same position. The render keeps the original length; effect tails fade at the end. Peak protection may lower the output level, including at zero intensity.</p>
+    <p class="section-note">Switch while playing to compare at the same position. Level matching adjusts playback only. To download the full track, use Render variation above. The WAV keeps the original length, with effect tails faded at the end.</p>
     <button id="song-export" class="primary-action" type="button" disabled>Download 24-bit WAV</button>
     <aside id="song-handoff" class="mutator-suite-handoff" aria-labelledby="song-handoff-title" hidden>
       <h3 id="song-handoff-title">Continue with Wave Mutator</h3>
