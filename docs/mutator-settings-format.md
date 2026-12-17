@@ -17,6 +17,10 @@ Song Mutator settings versions 1 and 2 have one source with role `mix`. Their se
 
 New variations use the version 2 effects. Opening and saving a version 1 variation keeps its original effects for both preview and WAV export. Select **Use updated styles** to switch that session to version 2 with the same style and intensity. Version 2 downloads have a `_v2` suffix so you can keep both versions. Browser audio engines can produce small differences, so keep the exported WAV if you need the exact original render. Source verification runs locally and uses Web Crypto, available on the live HTTPS site and on localhost.
 
+Song Mutator settings version 3 is written when **Extend effects tail** is enabled. It keeps the same source reference, style, and intensity, and adds `settings.effectsVersion` (`1` or `2`) and `settings.extendTail` (`true`). Version 1 and 2 files open with the tail option off. With the option off, Song Mutator writes the original version 1 or 2 structure.
+
+The option extends the WAV export to let the existing effects decay after the source ends. Dreamlike allows up to 1 second with the updated effects or 2.5 seconds with the original effects. Ambient allows up to 5 seconds and Ghostly up to 4 seconds. The exporter trims quiet padding after the decay. Trashed and 0% intensity use the original length. Exports with the option enabled add `_tail` to the filename. Playback and section previews keep the source length.
+
 Section previews and level-matched A/B are session playback controls. The saved variation still renders the full track when reopened.
 
 ## Pattern Mutator

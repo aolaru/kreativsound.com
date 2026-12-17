@@ -101,6 +101,47 @@ try {
   assert.ok(tails.ghostly > tails.dreamlike);
   assert.equal(tails.trashed, 0);
 
+  const extendedRenders = await page.evaluate(async () => {
+    const sampleRate = 48000;
+    const source = new AudioBuffer({ numberOfChannels: 2, sampleRate, length: sampleRate });
+    for (let channel = 0; channel < 2; channel++) {
+      const samples = source.getChannelData(channel);
+      for (let i = 0; i < samples.length; i++) samples[i] = .25 * Math.sin(i * .037 + channel);
+    }
+    const results = [];
+    for (const settingsVersion of [1, 2]) {
+      for (const style of SONG_STYLES) {
+        const { buffer } = await renderSong(source, style, 100, { settingsVersion, extendTail: true });
+        const tail = buffer.getChannelData(0).subarray(source.length);
+        const zero = await renderSong(source, style, 0, { settingsVersion, extendTail: true });
+        results.push({
+          settingsVersion, style, rate: buffer.sampleRate, channels: buffer.numberOfChannels,
+          seconds: tail.length / sampleRate,
+          peak: tail.reduce((peak, sample) => Math.max(peak, Math.abs(sample)), 0),
+          lastSample: Math.abs(tail.at(-1) ?? 0),
+          zeroLength: zero.buffer.length,
+        });
+      }
+    }
+    const silence = new AudioBuffer({ numberOfChannels: 2, sampleRate, length: sampleRate });
+    const silentRender = await renderSong(silence, "ambient", 100, { extendTail: true });
+    if (silentRender.buffer.length !== silence.length) throw new Error("Silent input acquired a padded tail");
+    return results;
+  });
+  for (const { settingsVersion, style, rate, channels, seconds, peak, lastSample, zeroLength } of extendedRenders) {
+    assert.equal(rate, 48000);
+    assert.equal(channels, 2);
+    assert.equal(zeroLength, rate);
+    if (style === "trashed") {
+      assert.equal(seconds, 0);
+    } else {
+      const maximum = style === "ambient" ? 5 : style === "ghostly" ? 4 : settingsVersion === 1 ? 2.5 : 1;
+      assert.ok(seconds > 0 && seconds <= maximum, `${style} v${settingsVersion}: unexpected tail length ${seconds}`);
+      assert.ok(peak >= .000316 && peak <= .980001, `${style} v${settingsVersion}: unexpected tail peak ${peak}`);
+      assert.ok(lastSample < .00001, `${style} v${settingsVersion}: tail did not end quietly`);
+    }
+  }
+
   const boundedPreview = await page.evaluate(async () => {
     const sampleRate = 16000;
     const source = new AudioBuffer({ numberOfChannels: 2, sampleRate, length: 60 * sampleRate });
@@ -158,6 +199,7 @@ try {
     return readFile(await file.path());
   };
   const save = page.getByRole("button", { name: "Save variation settings" });
+  const extendTail = page.getByRole("checkbox", { name: "Extend effects tail" });
   const exportWav = () => download("Download 24-bit WAV");
   const render = async () => {
     await page.getByRole("button", { name: "Render variation" }).click();
@@ -271,7 +313,8 @@ try {
     [Buffer.from("{"), "This file is not valid JSON."],
     [Buffer.from(JSON.stringify({ ...settings, tool: "wave-mutator" })), "This settings file is for a different Mutator tool."],
     [Buffer.from(JSON.stringify({ ...settings, version: 2 })), "This version of the Mutator Suite settings format is unsupported."],
-    [Buffer.from(JSON.stringify({ ...settings, settingsVersion: 3 })), "This version of Song Mutator settings is unsupported."],
+    [Buffer.from(JSON.stringify({ ...settings, settingsVersion: 4 })), "This version of Song Mutator settings is unsupported."],
+    [Buffer.from(JSON.stringify({ ...settings, settingsVersion: 3 })), "The variation needs valid effects settings for an extended tail."],
     [Buffer.from(JSON.stringify({ ...settings, settings: { style: "trashed", intensity: "0" } })), "The variation needs a valid style and an intensity from 0 to 100."],
     [Buffer.alloc(64 * 1024 + 1), "Choose a settings file no larger than 64 KiB."],
   ]) {
@@ -290,6 +333,34 @@ try {
   await page.getByRole("button", { name: "Cancel opening" }).click();
   assert.deepEqual(await exportWav(), originalRender);
 
+  await page.getByRole("button", { name: /Ambient/ }).click();
+  await render();
+  assert.equal(await extendTail.isChecked(), false);
+  const ambientNormal = await exportWav();
+  assert.equal(ambientNormal.length, sourceBytes.length);
+  await extendTail.check();
+  const savedTail = await download("Save variation settings");
+  assert.deepEqual(JSON.parse(savedTail), {
+    ...settings,
+    settingsVersion: 3,
+    settings: { ...settings.settings, style: "ambient", effectsVersion: 2, extendTail: true },
+  });
+  const ambientExtended = await exportWav();
+  assert.ok(ambientExtended.length > ambientNormal.length);
+  assert.equal(ambientExtended.readUInt32LE(40), ambientExtended.length - 44);
+  assert.equal(await page.evaluate(() => song.result.length), 44100);
+  await extendTail.uncheck();
+  assert.deepEqual(await exportWav(), ambientNormal);
+  await openSettings(savedTail);
+  await page.getByText("Variation settings opened. Render to hear the result.").waitFor();
+  assert.equal(await extendTail.isChecked(), true);
+  await render();
+  assertWavWithinRounding(await exportWav(), ambientExtended, "Ambient with saved tail");
+  await openSettings(rawSettings);
+  await page.getByText("Variation settings opened. Render to hear the result.").waitFor();
+  assert.equal(await extendTail.isChecked(), false);
+  assert.equal(await extendTail.isEnabled(), false);
+
   for (const style of ["dreamlike", "ambient", "ghostly", "trashed"]) {
     const originalSettings = { ...settings, settingsVersion: 1, settings: { ...settings.settings, style } };
     const expectedWav = Buffer.from(await page.evaluate(async style => {
@@ -298,6 +369,7 @@ try {
     }, style));
     await openSettings(Buffer.from(JSON.stringify(originalSettings)));
     await page.getByText("This saved variation uses the original styles.").waitFor();
+    assert.equal(await extendTail.isChecked(), false);
     assert.deepEqual(JSON.parse(await download("Save variation settings")), originalSettings);
     await render();
     assertWavWithinRounding(await exportWav(), expectedWav, style);
@@ -309,6 +381,22 @@ try {
       return expected.getChannelData(0).every((sample, i) =>
         Math.abs(sample - song.sectionPreview.getChannelData(0)[i]) <= 4 / 8388608);
     }), true);
+    if (style === "ambient") {
+      await extendTail.check();
+      const savedOriginalTail = await download("Save variation settings");
+      const originalExtended = await exportWav();
+      assert.ok(originalExtended.length > expectedWav.length);
+      assert.deepEqual(JSON.parse(savedOriginalTail), {
+        ...originalSettings,
+        settingsVersion: 3,
+        settings: { ...originalSettings.settings, effectsVersion: 1, extendTail: true },
+      });
+      await openSettings(savedOriginalTail);
+      await page.getByText("Variation settings opened. Render to hear the result.").waitFor();
+      assert.equal(await extendTail.isChecked(), true);
+      await render();
+      assertWavWithinRounding(await exportWav(), originalExtended, "Original Ambient with saved tail");
+    }
   }
   await page.getByRole("button", { name: "Use updated styles" }).click();
   await page.getByText("Updated styles active. Render again to hear the updated sound.").waitFor();
@@ -320,6 +408,7 @@ try {
   console.log("Level-matched distances for each pair of updated styles:", result.join(", "));
   console.log("Bounded section renders for all four styles, synchronized looping, level matching, mobile layout, and unchanged full WAV export passed.");
   console.log("Variation settings round-trip, original renders for all four styles, explicit update, and invalid imports passed.");
+  console.log("Extended tails, quiet endings, original-length exports, and tail settings round-trip passed.");
 } finally {
   await browser.close();
 }

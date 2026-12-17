@@ -3,17 +3,18 @@
 const SONG_VARIATION_FORMAT = "kreativ-sound-mutator-settings";
 const ORIGINAL_SONG_SETTINGS_VERSION = 1;
 const SONG_SETTINGS_VERSION = 2;
+const SONG_TAIL_SETTINGS_VERSION = 3;
 const MAX_VARIATION_BYTES = 64 * 1024;
 const MAX_SONG_WAV_BYTES = 250 * 1024 * 1024;
 const SONG_STYLES = ["dreamlike", "ambient", "ghostly", "trashed"];
 
-function createSongVariation(style, intensity, source, settingsVersion = SONG_SETTINGS_VERSION) {
+function createSongVariation(style, intensity, source, effectsVersion = SONG_SETTINGS_VERSION, extendTail = false) {
   return {
     format: SONG_VARIATION_FORMAT,
     version: 1,
     tool: "song-mutator",
-    settingsVersion,
-    settings: { style, intensity },
+    settingsVersion: extendTail ? SONG_TAIL_SETTINGS_VERSION : effectsVersion,
+    settings: extendTail ? { style, intensity, effectsVersion, extendTail } : { style, intensity },
     sources: [source],
   };
 }
@@ -34,12 +35,19 @@ function parseSongVariation(text) {
   if (data.tool !== "song-mutator") {
     throw new Error("This settings file is for a different Mutator tool.");
   }
-  if (data.settingsVersion !== ORIGINAL_SONG_SETTINGS_VERSION && data.settingsVersion !== SONG_SETTINGS_VERSION) {
+  if (![ORIGINAL_SONG_SETTINGS_VERSION, SONG_SETTINGS_VERSION, SONG_TAIL_SETTINGS_VERSION].includes(data.settingsVersion)) {
     throw new Error("This version of Song Mutator settings is unsupported.");
   }
   const { style, intensity } = data.settings || {};
   if (!SONG_STYLES.includes(style) || !Number.isInteger(intensity) || intensity < 0 || intensity > 100) {
     throw new Error("The variation needs a valid style and an intensity from 0 to 100.");
+  }
+  const extendTail = data.settingsVersion === SONG_TAIL_SETTINGS_VERSION;
+  const effectsVersion = extendTail ? data.settings.effectsVersion : data.settingsVersion;
+  if (extendTail && (data.settings.extendTail !== true ||
+      ![ORIGINAL_SONG_SETTINGS_VERSION, SONG_SETTINGS_VERSION].includes(effectsVersion) ||
+      !songTailSeconds(style, intensity, effectsVersion))) {
+    throw new Error("The variation needs valid effects settings for an extended tail.");
   }
   const source = Array.isArray(data.sources) && data.sources.length === 1 ? data.sources[0] : null;
   if (source?.role !== "mix" || !Number.isSafeInteger(source.sizeBytes) || source.sizeBytes <= 0 ||
@@ -49,7 +57,7 @@ function parseSongVariation(text) {
   }
   return createSongVariation(style, intensity, {
     role: "mix", sizeBytes: source.sizeBytes, sha256: source.sha256,
-  }, data.settingsVersion);
+  }, effectsVersion, extendTail);
 }
 
 async function identifySongSource(bytes) {

@@ -16,16 +16,19 @@ function distortionCurve(amount) {
   for (let i = 0; i < curve.length; i++) { const x = i * 2 / (curve.length - 1) - 1; curve[i] = Math.tanh(x * drive) / normal; }
   return curve;
 }
-async function renderOriginalSong(sourceBuffer, style, intensity, { fadeWetEnd = true } = {}) {
+async function renderOriginalSong(sourceBuffer, style, intensity, { fadeWetEnd = true, tailSeconds = 0 } = {}) {
   const t = Math.max(0, Math.min(1, intensity / 100));
-  const ctx = new OfflineAudioContext(2, sourceBuffer.length, sourceBuffer.sampleRate);
+  const frames = sourceBuffer.length + Math.round(tailSeconds * sourceBuffer.sampleRate);
+  const ctx = new OfflineAudioContext(2, frames, sourceBuffer.sampleRate);
   const source = ctx.createBufferSource(); source.buffer = sourceBuffer;
   const dry = ctx.createGain(); dry.gain.value = 1 - t * (style === "ambient" ? .5 : style === "trashed" ? .8 : .36);
   source.connect(dry).connect(ctx.destination);
   if (t > 0) {
     const wet = ctx.createGain(); wet.gain.setValueAtTime(t * (style === "trashed" ? .9 : .65), 0);
     // Fade only the effect bus at the boundary; the original-length dry song remains intact.
-    if (fadeWetEnd) {
+    if (tailSeconds) {
+      fadeSongTail(wet.gain, sourceBuffer.duration + tailSeconds, wet.gain.value);
+    } else if (fadeWetEnd) {
       const fade = Math.min(.08, sourceBuffer.duration / 2);
       wet.gain.setValueAtTime(wet.gain.value, Math.max(0, sourceBuffer.duration - fade));
       wet.gain.linearRampToValueAtTime(0, sourceBuffer.duration);
@@ -60,15 +63,22 @@ async function renderOriginalSong(sourceBuffer, style, intensity, { fadeWetEnd =
   }
   source.start();
   const rendered = await ctx.startRendering();
-  return finalizeSongRender(rendered);
+  return finalizeSongRender(rendered, tailSeconds ? songTailEnd(rendered, sourceBuffer.length) : rendered.length);
 }
 
-function finalizeSongRender(rendered) {
+function finalizeSongRender(rendered, frames = rendered.length) {
+  const buffer = frames === rendered.length ? rendered : new AudioBuffer({
+    numberOfChannels: rendered.numberOfChannels, length: frames, sampleRate: rendered.sampleRate,
+  });
   let peak = 0;
-  for (let ch = 0; ch < 2; ch++) { const data = rendered.getChannelData(ch); for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i])); }
+  for (let ch = 0; ch < 2; ch++) { const data = rendered.getChannelData(ch); for (let i = 0; i < frames; i++) peak = Math.max(peak, Math.abs(data[i])); }
   const gain = peak > .98 ? .98 / peak : 1;
-  for (let ch = 0; ch < 2; ch++) { const data = rendered.getChannelData(ch); for (let i = 0; i < data.length; i++) data[i] = Math.max(-8388608, Math.min(8388607, Math.round(data[i] * gain * 8388608))) / 8388608; }
-  return { buffer: rendered, gain };
+  for (let ch = 0; ch < 2; ch++) {
+    const data = rendered.getChannelData(ch);
+    const output = buffer.getChannelData(ch);
+    for (let i = 0; i < frames; i++) output[i] = Math.max(-8388608, Math.min(8388607, Math.round(data[i] * gain * 8388608))) / 8388608;
+  }
+  return { buffer, gain };
 }
 
 function songFilter(ctx, input, type, frequency, q = Math.SQRT1_2) {
@@ -183,13 +193,54 @@ const TUNED_SONG_STYLES = {
   trashed: { effects: trashedEffects, dryReduction: .94, wetGain: .42 },
 };
 
+function songTailSeconds(style, intensity, effectsVersion) {
+  if (intensity <= 0) return 0;
+  switch (style) {
+    case "dreamlike": return effectsVersion === ORIGINAL_SONG_SETTINGS_VERSION ? 2.5 : 1;
+    case "ambient": return 5;
+    case "ghostly": return 4;
+    default: return 0;
+  }
+}
+
+function fadeSongTail(gain, end, level) {
+  gain.setValueAtTime(level, end - .25);
+  gain.linearRampToValueAtTime(0, end);
+}
+
+function songTailEnd(buffer, sourceFrames) {
+  // Leave 100 ms after the last audible sample, within the style's render limit.
+  const threshold = .000316; // -70 dBFS
+  let end = sourceFrames;
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    const samples = buffer.getChannelData(channel);
+    for (let i = samples.length - 1; i >= end; i--) {
+      if (Math.abs(samples[i]) >= threshold) {
+        end = i + 1;
+        break;
+      }
+    }
+  }
+  if (end > sourceFrames) end = Math.min(buffer.length, end + Math.round(.1 * buffer.sampleRate));
+  if (end === buffer.length) return end;
+  // Fade out residual wet audio without tapering the dry song before its original endpoint.
+  const fadeFrames = Math.min(end - sourceFrames, Math.round(.05 * buffer.sampleRate));
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    const samples = buffer.getChannelData(channel);
+    for (let i = 0; i < fadeFrames; i++) samples[end - 1 - i] *= i / fadeFrames;
+  }
+  return end;
+}
+
 async function renderSong(sourceBuffer, style, intensity, options = {}) {
-  const { settingsVersion = SONG_SETTINGS_VERSION, fadeWetEnd = true, timeOrigin = 0 } = options;
+  const { settingsVersion = SONG_SETTINGS_VERSION, fadeWetEnd = true, timeOrigin = 0, extendTail = false } = options;
+  const tailSeconds = extendTail ? songTailSeconds(style, intensity, settingsVersion) : 0;
   if (settingsVersion === ORIGINAL_SONG_SETTINGS_VERSION) {
-    return renderOriginalSong(sourceBuffer, style, intensity, { fadeWetEnd });
+    return renderOriginalSong(sourceBuffer, style, intensity, { fadeWetEnd, tailSeconds });
   }
   const amount = Math.max(0, Math.min(1, intensity / 100));
-  const ctx = new OfflineAudioContext(2, sourceBuffer.length, sourceBuffer.sampleRate);
+  const frames = sourceBuffer.length + Math.round(tailSeconds * sourceBuffer.sampleRate);
+  const ctx = new OfflineAudioContext(2, frames, sourceBuffer.sampleRate);
   const source = ctx.createBufferSource();
   source.buffer = sourceBuffer;
   const { effects, dryReduction, wetGain } = TUNED_SONG_STYLES[style];
@@ -198,7 +249,9 @@ async function renderSong(sourceBuffer, style, intensity, options = {}) {
   if (amount > 0) {
     const wet = ctx.createGain();
     wet.gain.setValueAtTime(mix * wetGain, 0);
-    if (fadeWetEnd) {
+    if (tailSeconds) {
+      fadeSongTail(wet.gain, sourceBuffer.duration + tailSeconds, mix * wetGain);
+    } else if (fadeWetEnd) {
       const end = sourceBuffer.duration;
       wet.gain.setValueAtTime(mix * wetGain, end - Math.min(.12, end / 2));
       wet.gain.linearRampToValueAtTime(0, end);
@@ -207,5 +260,6 @@ async function renderSong(sourceBuffer, style, intensity, options = {}) {
     effects(ctx, source, wet, amount, timeOrigin);
   }
   source.start();
-  return finalizeSongRender(await ctx.startRendering());
+  const rendered = await ctx.startRendering();
+  return finalizeSongRender(rendered, tailSeconds ? songTailEnd(rendered, sourceBuffer.length) : rendered.length);
 }

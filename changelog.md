@@ -22,6 +22,8 @@ All notable changes to this website are documented in this file.
 
 ### Added
 
+- Added an optional extended effects tail to Song Mutator WAV exports.
+
 - Added loopable section previews and optional level-matched A/B playback to Song Mutator.
 
 - Added a searchable historical archive of recovered writing, audio demos, free releases, and source references.

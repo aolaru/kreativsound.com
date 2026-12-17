@@ -7,6 +7,7 @@ const ui = Object.fromEntries([
   "relink", "discard-open", "section-controls", "section-start", "section-end", "section-from-playhead", "loop",
   "preview-section", "preview-status", "cancel-preview", "full-playback", "level-match", "level-note",
   "original-styles", "use-tuned-styles",
+  "extend-tail", "tail-note", "cancel-export", "export-status",
 ].map(name => [name.replace(/-([a-z])/g, (_, c) => c.toUpperCase()), document.getElementById(`song-${name}`)]));
 const styleButtons = [...document.querySelectorAll("[data-style]")];
 const tunedStyleDescriptions = styleButtons.map(button => button.querySelector("span").textContent);
@@ -31,6 +32,15 @@ function previewStatus(message, kind = "neutral") {
   ui.previewStatus.textContent = message;
   ui.previewStatus.dataset.type = kind;
 }
+function exportStatus(message) {
+  ui.exportStatus.textContent = message;
+  ui.exportStatus.hidden = !message;
+}
+
+function selectedTailSeconds() {
+  return songTailSeconds(song.style, Number(ui.intensity.value), song.settingsVersion);
+}
+
 function duration(value) { const s = Math.floor(Math.max(0, value)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
 
 function auditionRange() {
@@ -60,6 +70,7 @@ function sync() {
   ui.discardOpen.disabled = working;
   ui.cancel.hidden = song.busy !== "full";
   ui.cancelPreview.hidden = song.busy !== "section";
+  ui.cancelExport.hidden = song.busy !== "export";
   const originalStyles = song.settingsVersion === ORIGINAL_SONG_SETTINGS_VERSION;
   styleButtons.forEach((button, index) => {
     button.disabled = working || awaitingSource;
@@ -87,6 +98,12 @@ function sync() {
   ui.fullPlayback.disabled = ui.play.disabled;
   ui.levelMatch.disabled = ui.mutated.disabled;
   ui.export.disabled = !song.result || working || awaitingSource;
+  const tailSeconds = selectedTailSeconds();
+  if (!tailSeconds) ui.extendTail.checked = false;
+  ui.extendTail.disabled = !loaded || working || awaitingSource || !tailSeconds;
+  ui.tailNote.textContent = tailSeconds && loaded
+    ? `Original length by default. Allow up to ${tailSeconds} ${tailSeconds === 1 ? "second" : "seconds"} after the source for the effects to decay. Playback previews use the original length.`
+    : "WAV exports use the source length. An extended tail is available for Dreamlike, Ambient, and Ghostly above 0% intensity.";
   syncPosition();
 }
 
@@ -181,6 +198,7 @@ function invalidate() {
   if (song.loop) song.offset = auditionRange().start;
   ui.handoff.hidden = true;
   previewStatus("");
+  exportStatus("");
   refreshLevelMatch();
   if (hadRender) status("Settings changed. Render again to hear or export the new variation.");
   sync();
@@ -331,6 +349,8 @@ async function loadFile(file) {
     song.offset = 0;
     song.section = null;
     resetSection();
+    ui.extendTail.checked = false;
+    exportStatus("");
     ui.handoff.hidden = true;
     ui.source.textContent = `${file.name} · ${duration(decoded.duration)} · stereo · ${decoded.sampleRate.toLocaleString()} Hz`;
     if (variation) {
@@ -352,7 +372,8 @@ async function loadFile(file) {
 function applySongVariation(variation) {
   stop();
   song.pendingVariation = null;
-  song.settingsVersion = variation.settingsVersion;
+  song.settingsVersion = variation.settings.effectsVersion ?? variation.settingsVersion;
+  ui.extendTail.checked = variation.settings.extendTail === true;
   song.style = variation.settings.style;
   ui.intensity.value = variation.settings.intensity;
   song.result = null;
@@ -361,6 +382,7 @@ function applySongVariation(variation) {
   song.mode = "original";
   ui.handoff.hidden = true;
   previewStatus("");
+  exportStatus("");
   refreshLevelMatch();
   status("Variation settings opened. Render to hear the result.", "success");
 }
@@ -407,8 +429,9 @@ function downloadSongFile(blob, name) {
 function saveSongVariation() {
   if (ui.saveVariation.disabled) return;
   const intensity = Number(ui.intensity.value);
-  const settings = createSongVariation(song.style, intensity, song.sourceIdentity, song.settingsVersion);
-  const name = `${song.fileName.replace(/\.wav$/i, "")}_${song.style}_${intensity}${songVersionSuffix()}.mutator.json`;
+  const extendTail = ui.extendTail.checked;
+  const settings = createSongVariation(song.style, intensity, song.sourceIdentity, song.settingsVersion, extendTail);
+  const name = `${song.fileName.replace(/\.wav$/i, "")}_${song.style}_${intensity}${songVersionSuffix()}${extendTail ? "_tail" : ""}.mutator.json`;
   try {
     downloadSongFile(new Blob([JSON.stringify(settings, null, 2) + "\n"], { type: "application/json" }), name);
     status("Variation settings download started. Keep your original WAV to reopen them.", "success");
@@ -486,9 +509,51 @@ async function render(kind = "full") {
 
 function cancelRender() {
   song.cancelled = true;
-  ui.cancel.disabled = ui.cancelPreview.disabled = true;
-  const report = song.busy === "section" ? previewStatus : status;
+  ui.cancel.disabled = ui.cancelPreview.disabled = ui.cancelExport.disabled = true;
+  const report = song.busy === "export" ? exportStatus : song.busy === "section" ? previewStatus : status;
   report("Cancelling. Waiting for the browser to finish the current audio render…");
+}
+
+async function exportSong() {
+  if (ui.export.disabled) return;
+  const extendTail = ui.extendTail.checked;
+  const { source, renderedStyle, renderedIntensity, settingsVersion } = song;
+  const name = `${song.fileName.replace(/\.wav$/i, "")}_${renderedStyle}_${renderedIntensity}${songVersionSuffix()}${extendTail ? "_tail" : ""}.wav`;
+  try {
+    let buffer = song.result;
+    if (extendTail) {
+      stop(false);
+      song.busy = "export";
+      song.cancelled = false;
+      ui.cancelExport.disabled = false;
+      exportStatus("Rendering the WAV with an extended tail…");
+      sync();
+      await new Promise(resolve => setTimeout(resolve, 30));
+      if (song.cancelled) return;
+      ({ buffer } = await renderSong(source, renderedStyle, renderedIntensity, { settingsVersion, extendTail }));
+      if (song.cancelled) return;
+      if (buffer.length === source.length) buffer = song.result;
+    }
+    downloadSongFile(encodeSongWav(buffer), name);
+    ui.handoff.hidden = false;
+    const addedSeconds = (buffer.length - source.length) / source.sampleRate;
+    exportStatus(extendTail
+      ? addedSeconds > 0
+        ? `WAV download started with ${addedSeconds.toFixed(2)} seconds of extra tail.`
+        : "WAV download started at the original length. The effects had already decayed."
+      : "");
+  } catch (error) {
+    console.error(error);
+    exportStatus(extendTail
+      ? "Extended-tail export failed. Turn off Extend effects tail to download the original-length WAV."
+      : "WAV export failed. Try a shorter track.");
+  } finally {
+    if (extendTail) {
+      if (song.cancelled) exportStatus("WAV export cancelled.");
+      song.busy = "";
+      sync();
+    }
+  }
 }
 ui.file.addEventListener("change", () => { const file = ui.file.files[0]; ui.file.value = ""; loadFile(file); });
 ui.saveVariation.addEventListener("click", saveSongVariation);
@@ -520,6 +585,7 @@ ui.render.addEventListener("click", () => render());
 ui.previewSection.addEventListener("click", () => render("section"));
 ui.cancel.addEventListener("click", cancelRender);
 ui.cancelPreview.addEventListener("click", cancelRender);
+ui.cancelExport.addEventListener("click", cancelRender);
 ui.original.addEventListener("click", () => compare("original")); ui.mutated.addEventListener("click", () => compare("mutated"));
 ui.play.addEventListener("click", () => play().catch(reportPlaybackError));
 ui.stop.addEventListener("click", () => stop());
@@ -564,15 +630,6 @@ ui.levelMatch.addEventListener("change", () => {
   refreshLevelMatch();
   applyComparisonGains();
 });
-ui.export.addEventListener("click", () => {
-  if (ui.export.disabled) return;
-  try {
-    const name = `${song.fileName.replace(/\.wav$/i, "")}_${song.renderedStyle}_${song.renderedIntensity}${songVersionSuffix()}.wav`;
-    downloadSongFile(encodeSongWav(song.result), name);
-    ui.handoff.hidden = false;
-  } catch (error) {
-    console.error(error);
-    status("WAV export failed. Try a shorter track.", "error");
-  }
-});
+ui.extendTail.addEventListener("change", () => exportStatus(""));
+ui.export.addEventListener("click", exportSong);
 sync();

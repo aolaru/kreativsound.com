@@ -9,9 +9,9 @@
   <link rel="stylesheet" href="./prototype.css?v=3">
   <script defer src="../audio-source.js?v=1"></script>
   <script defer src="/mutator-suite.js?v=1"></script>
-  <script defer src="./variation-settings.js?v=2"></script>
-  <script defer src="./song-renderer.js?v=1"></script>
-  <script defer src="./prototype.js?v=6"></script>
+  <script defer src="./variation-settings.js?v=3"></script>
+  <script defer src="./song-renderer.js?v=2"></script>
+  <script defer src="./prototype.js?v=7"></script>
   <link rel="stylesheet" href="/mutator-suite.css?v=2" />
 </head>
 <body>
@@ -65,7 +65,7 @@
         <button id="song-open-variation" type="button">Open variation settings</button>
         <input id="song-variation-file" type="file" accept=".json,application/json" hidden>
       </div>
-      <p class="section-note">Settings files keep the style, intensity, and effects version. Keep the original WAV to reopen a variation. Download the rendered WAV separately to keep the audio.</p>
+      <p class="section-note">Settings files keep the style, intensity, effects version, and export tail choice. Keep the original WAV to reopen a variation.</p>
     </div>
     <p id="song-status" class="mutator-suite-status status-message" role="status" aria-live="polite">Choose a stereo WAV to begin.</p>
   </section>
@@ -98,8 +98,14 @@
     </div>
     <p id="song-level-note" class="section-note" role="status" hidden></p>
     <div class="song-transport"><button id="song-play" type="button" disabled>Play</button><button id="song-stop" type="button" disabled>Stop</button><label for="song-seek" class="sr-only">Playback position</label><input id="song-seek" type="range" min="0" max="1000" value="0" disabled><span id="song-time">0:00 / 0:00</span></div>
-    <p class="section-note">Switch while playing to compare at the same position. Level matching adjusts playback only. To download the full track, use Render variation above. The WAV keeps the original length, with effect tails faded at the end.</p>
-    <button id="song-export" class="primary-action" type="button" disabled>Download 24-bit WAV</button>
+    <p class="section-note">Switch while playing to compare at the same position. Level matching adjusts playback only. Use Render variation above to prepare the full track for export.</p>
+    <div class="song-actions">
+      <button id="song-export" class="primary-action" type="button" disabled>Download 24-bit WAV</button>
+      <label class="song-check"><input id="song-extend-tail" type="checkbox" aria-describedby="song-tail-note" disabled> Extend effects tail</label>
+      <button id="song-cancel-export" type="button" hidden>Cancel export</button>
+    </div>
+    <p id="song-tail-note" class="section-note">WAV exports default to the source length.</p>
+    <p id="song-export-status" class="section-note" role="status" hidden></p>
     <aside id="song-handoff" class="mutator-suite-handoff" aria-labelledby="song-handoff-title" hidden>
       <h3 id="song-handoff-title">Continue with Wave Mutator</h3>
       <p>Choose your downloaded WAV in Wave Mutator to trim, fade, or check its levels before you export it again.</p>
