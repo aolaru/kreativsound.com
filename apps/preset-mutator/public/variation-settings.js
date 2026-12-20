@@ -27,7 +27,7 @@ function readVariation(text, mode, fields) {
   if (file?.format !== FORMAT) throw new Error("Choose a Mutator Suite settings file.");
   if (file.version !== 1) throw new Error("This version of the Mutator Suite settings format is unsupported.");
   if (file.tool !== "preset-mutator") throw new Error("This settings file is for a different Mutator tool.");
-  if (![1, 2].includes(file.settingsVersion)) throw new Error("This version of Preset Mutator settings is unsupported.");
+  if (![1, 2, 3].includes(file.settingsVersion)) throw new Error("This version of Preset Mutator settings is unsupported.");
   const { settings, sources } = file;
   if (typeof settings?.mode !== "string" || !Object.hasOwn(MODE_LABELS, settings.mode)) {
     throw new Error("The file is missing a valid Preset Mutator mode.");
@@ -39,15 +39,20 @@ function readVariation(text, mode, fields) {
     throw new Error("This file contains invalid variation settings.");
   }
   const { passage } = settings;
-  if (file.settingsVersion === 2 && (mode === "scratch" || (mode === "audio" &&
-      (!Number.isFinite(passage?.start) || !Number.isFinite(passage?.end) || passage.start < 0 || passage.end <= passage.start)))) {
+  const usesPassage = mode === "audio" && (file.settingsVersion === 2 ||
+    (file.settingsVersion === 3 && Object.hasOwn(settings, "passage")));
+  if ((file.settingsVersion === 2 && mode === "scratch") || (usesPassage &&
+      (!Number.isFinite(passage?.start) || !Number.isFinite(passage?.end) || passage.start < 0 || passage.end <= passage.start))) {
     throw new Error("This file contains an invalid audio passage.");
   }
   const verified = {};
   for (const [key, element] of Object.entries(fields)) {
     const value = controls[key];
     let valid;
-    if (element instanceof HTMLSelectElement) {
+    if (element.type === "checkbox") {
+      if (file.settingsVersion < 3) continue;
+      valid = typeof value === "boolean";
+    } else if (element instanceof HTMLSelectElement) {
       valid = typeof value === "string" && Array.from(element.options).some(option => option.value === value);
     } else if (element.type === "text") {
       valid = typeof value === "string" && value.length <= element.maxLength;
@@ -71,7 +76,7 @@ function readVariation(text, mode, fields) {
     throw new Error("This file contains an invalid source reference.");
   }
   return { synth, seed, controls: verified, example, source, settingsVersion: file.settingsVersion,
-    passage: file.settingsVersion === 2 && mode === "audio" ? { start: passage.start, end: passage.end } : null };
+    passage: usesPassage ? { start: passage.start, end: passage.end } : null };
 }
 
 export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource, hasExample, isBusy, apply, onPendingChange,
@@ -83,18 +88,26 @@ export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource,
   const cancel = panel.querySelector("[data-cancel-variation]");
   const status = panel.querySelector("[role=status]");
   const sourceInput = document.querySelector("#file-input");
+  const choose = document.createElement("button");
+  choose.type = "button";
+  choose.className = "button secondary";
+  choose.textContent = "Choose original source";
+  choose.addEventListener("click", () => sourceInput.click());
+  cancel.before(choose);
   let pending = null;
   let opening = false;
   const sourceLabel = mode === "mutate" ? "preset" : "audio file";
 
   function readControls() {
     return Object.fromEntries(Object.entries(fields).map(([key, element]) =>
-      [key, ["text", "select-one"].includes(element.type) ? element.value : Number(element.value)]));
+      [key, element.type === "checkbox" ? element.checked : ["text", "select-one"].includes(element.type) ? element.value : Number(element.value)]));
   }
 
   function sync() {
     open.disabled = opening || isBusy();
     save.disabled = open.disabled || !!pending || !(mode === "scratch" || getSource() || hasExample?.());
+    choose.hidden = !pending;
+    choose.disabled = open.disabled;
     cancel.hidden = !pending;
     cancel.disabled = open.disabled;
   }
@@ -106,7 +119,7 @@ export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource,
     const passage = set ? set.passage : getPassage?.();
     const file = {
       format: FORMAT, version: 1, tool: "preset-mutator",
-      settingsVersion: set?.settingsVersion ?? (passage || mode === "mutate" ? 2 : 1),
+      settingsVersion: set?.settingsVersion ?? 3,
       settings: {
         mode, synth: getSynth(), seed: set?.seed ?? null, controls: set?.controls ?? readControls(),
         example: Boolean(hasExample?.()),
@@ -114,6 +127,10 @@ export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource,
       },
       sources: source ? [source] : [],
     };
+    if (file.settingsVersion < 3 && mode === "mutate") {
+      file.settings.controls = { ...file.settings.controls };
+      delete file.settings.controls.preservePitch;
+    }
     const blob = new Blob([JSON.stringify(file, null, 2) + "\n"], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -156,7 +173,7 @@ export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource,
         pending = variation;
         onPendingChange?.(true);
         status.textContent = `Choose the original ${sourceLabel} in this mode to reopen the variation.`;
-        sourceInput?.focus();
+        sync();
       } else {
         restore(variation);
       }
@@ -165,6 +182,7 @@ export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource,
     } finally {
       opening = false;
       sync();
+      if (pending) choose.focus();
     }
   }
 
@@ -184,9 +202,12 @@ export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource,
   });
   sync();
   return {
-    readControls, sync,
+    readControls, sync, fields, getSet, getPassage,
     setControls(controls) {
-      Object.entries(controls).forEach(([key, value]) => { fields[key].value = String(value); });
+      for (const [key, element] of Object.entries(fields)) {
+        if (element.type === "checkbox") element.checked = controls[key] ?? true;
+        else element.value = String(controls[key]);
+      }
     },
     verifySource(source, synth) {
       if (!pending) return true;
@@ -195,7 +216,7 @@ export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource,
       return false;
     },
     sourceLoaded() {
-    if (!pending) return;
+      if (!pending) return;
       try {
         restore(pending);
       } catch (error) {
@@ -203,6 +224,7 @@ export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource,
       }
     },
     get awaitingSource() { return !!pending; },
+    get legacyRecipe() { return getSet()?.settingsVersion < 3; },
     get opening() { return opening; },
   };
 }

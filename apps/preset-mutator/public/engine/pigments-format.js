@@ -1,3 +1,4 @@
+import { directedValue, pigmentsZone } from "../../../preset-engine/mutation.js";
 import { focusedMutation, focusedRoleDescription } from "./focused-mutation.js";
 import { registerSemitones, clamp, createRng, hashString, slugifyFilename } from "./common.js";
 
@@ -367,7 +368,7 @@ function strategyValue(strategy, zone) {
   return 0;
 }
 
-export function generatePigmentsPresetVariants({ sourcePreset, strategy, variationSeed = 0, focused = false }) {
+export function generatePigmentsPresetVariants({ accurate = true, sourcePreset, strategy, variationSeed = 0, focused = false }) {
   const sourceName = sourcePreset.summary?.name || "Pigments Preset";
   return MUTATION_ROLES.map((role, index) => {
     const rng = createRng(hashString(`pigments:${sourcePreset.variationSourceKey ?? sourcePreset.fileName}:${role.key}:${JSON.stringify(strategy)}:${variationSeed}`));
@@ -377,6 +378,17 @@ export function generatePigmentsPresetVariants({ sourcePreset, strategy, variati
     for (const [key, config] of Object.entries(SAFE_MUTATION_PARAMETERS)) {
       const current = readPigmentsParameter(presetText, key);
       if (current === null || amount === 0) continue;
+      if (accurate) {
+        const section = key.split("_")[0];
+        if (readPigmentsParameter(sourcePreset.presetText, section + "_Bypass") === 1) continue;
+        const bounds = { ...config, zone: pigmentsZone(key, config.zone) };
+        const next = directedValue(current, bounds, role, strategy, rng, 1);
+        if (next !== current) {
+          presetText = setPigmentsParameter(presetText, key, next);
+          if (readPigmentsParameter(presetText, key) !== current) changedParameters.push(key);
+        }
+        continue;
+      }
       const span = config.high - config.low;
       const roleBias = config.zone === "tone"
         ? role.toneBias ?? 0

@@ -1,3 +1,4 @@
+import { finishVitalSettings } from "../../../preset-engine/generated.js";
 import { registerSemitones, clamp, cloneJson, sanitizeFileName } from "./common.js";
 import { restoreLockedVitalComponents } from "./variation-controls.js";
 
@@ -31,6 +32,7 @@ export function applyParameterMapToPreset(seedData, preset) {
   if (Number.isFinite(settings.osc_2_unison_voices)) {
     settings.osc_2_unison_voices = Math.round(clamp(settings.osc_2_unison_voices, 1, 8));
   }
+  if (preset.accurate) finishVitalSettings(settings, preset, false);
   const transpose = registerSemitones(preset);
   for (let oscillator = 1; oscillator <= 3; oscillator += 1) {
     const key = `osc_${oscillator}_transpose`;

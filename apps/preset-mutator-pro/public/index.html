@@ -55,8 +55,9 @@
     <script defer src="/kreativ-analytics.js?v=20261011"></script>
     <link rel="stylesheet" href="/mutator-suite.css?v=1" />
     <script defer src="/mutator-suite.js?v=1"></script>
+    <link rel="stylesheet" href="/preset-workspace.css" />
   </head>
-  <body>
+  <body class="pm">
     <main class="shell">
       <nav class="mutator-suite-nav" data-mutator-tool="preset-pro" aria-label="Mutator Suite">
         <a class="mutator-suite-home" href="/tools/">
@@ -85,7 +86,7 @@
         <h1 id="hero-title">Create a Vital preset from intent</h1>
         <p class="lede" id="hero-lede">Choose a direction, shape the feel, and export playable Vital starting points.</p>
         <div class="mode-tabs mode-source-tabs" aria-label="Choose Preset Mutator source">
-          <button class="mode-tab is-active" type="button" aria-current="true">
+          <button class="mode-tab is-active" aria-current="page" type="button">
             <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
             <span class="mode-copy">
               <strong>Scratch</strong>
@@ -122,8 +123,8 @@
           </div>
         </div>
         <div class="local-trust-strip" aria-label="Preset Mutator privacy promises">
-          <span>Runs locally in your browser</span>
-          <span>No AI generation</span>
+          <span>Local processing</span>
+          <span>No AI</span>
           <span>No uploads or stored presets</span>
         </div>
       </section>
@@ -166,8 +167,8 @@
           <div class="intent-grid">
             <div class="synth-target-control">
               <div class="intent-field-heading">
-                <span class="control-label">Target</span>
-                <span class="target-note">Exports locally</span>
+                <span class="control-label">Synth target</span>
+                <span class="target-note">Serum 2 and Pigments in beta</span>
               </div>
               <select class="sr-only" id="synth-select" tabindex="-1" aria-hidden="true">
                 <option value="vital">Vital</option>
@@ -262,50 +263,51 @@
             <input id="mutation-amount" type="hidden" value="50" />
           </div>
         </section>
+        <section class="panel refinement-panel">
+          <div class="section-head refinement-head">
+            <div>
+              <h2>Fine tune</h2>
+              <p class="muted">Optionally shape the direction, then create a 32-variant PRO pack.</p>
+            </div>
+            <span class="refinement-badge">Optional refinements</span>
+          </div>
+
+          <div class="pro-variation-controls" data-pro-variation-controls></div>
+
+          <details class="advanced-controls" open>
+            <summary>Tone, motion, attack, width &amp; dirt</summary>
+            <div class="control-grid">
+              <label class="control">
+                <span class="control-label">Darker / Brighter</span>
+                <output id="brightness-value">0%</output>
+                <input id="brightness-range" type="range" min="-100" max="100" step="1" value="0" aria-label="Darker or brighter" />
+              </label>
+              <label class="control">
+                <span class="control-label">Steadier / More Motion</span>
+                <output id="motion-value">0%</output>
+                <input id="motion-range" type="range" min="-100" max="100" step="1" value="18" aria-label="Steadier or more motion" />
+              </label>
+              <label class="control">
+                <span class="control-label">Softer / Harder Attack</span>
+                <output id="attack-value">0%</output>
+                <input id="attack-range" type="range" min="-100" max="100" step="1" value="-8" aria-label="Softer or harder attack" />
+              </label>
+              <label class="control">
+                <span class="control-label">Narrower / Wider</span>
+                <output id="width-value">0%</output>
+                <input id="width-range" type="range" min="-100" max="100" step="1" value="12" aria-label="Narrower or wider" />
+              </label>
+              <label class="control">
+                <span class="control-label">Cleaner / Dirtier</span>
+                <output id="texture-value">0%</output>
+                <input id="texture-range" type="range" min="-100" max="100" step="1" value="0" aria-label="Cleaner or dirtier" />
+              </label>
+            </div>
+          </details>
+        </section>
       </section>
 
-      <section class="panel refinement-panel">
-        <div class="section-head refinement-head">
-          <div>
-            <h2>Refine &amp; Generate</h2>
-            <p class="muted">Optionally shape the direction, then create a 32-variant PRO pack.</p>
-          </div>
-          <span class="refinement-badge">Optional refinements</span>
-        </div>
-
-        <div class="pro-variation-controls" data-pro-variation-controls></div>
-
-        <details class="advanced-controls" open>
-          <summary>Fine tune the direction <span>Five focused controls</span></summary>
-          <div class="control-grid">
-            <label class="control">
-              <span class="control-label">Darker / Brighter</span>
-              <output id="brightness-value">0%</output>
-              <input id="brightness-range" type="range" min="-100" max="100" step="1" value="0" aria-label="Darker or brighter" />
-            </label>
-            <label class="control">
-              <span class="control-label">Steadier / More Motion</span>
-              <output id="motion-value">0%</output>
-              <input id="motion-range" type="range" min="-100" max="100" step="1" value="18" aria-label="Steadier or more motion" />
-            </label>
-            <label class="control">
-              <span class="control-label">Softer / Harder Attack</span>
-              <output id="attack-value">0%</output>
-              <input id="attack-range" type="range" min="-100" max="100" step="1" value="-8" aria-label="Softer or harder attack" />
-            </label>
-            <label class="control">
-              <span class="control-label">Narrower / Wider</span>
-              <output id="width-value">0%</output>
-              <input id="width-range" type="range" min="-100" max="100" step="1" value="12" aria-label="Narrower or wider" />
-            </label>
-            <label class="control">
-              <span class="control-label">Cleaner / Dirtier</span>
-              <output id="texture-value">0%</output>
-              <input id="texture-range" type="range" min="-100" max="100" step="1" value="0" aria-label="Cleaner or dirtier" />
-            </label>
-          </div>
-        </details>
-
+      <section class="pm-actions">
         <div class="refinement-footer">
           <div class="refinement-feedback">
             <div class="mutator-suite-status status" id="status" role="status">Set your direction, then enter your Gumroad key or signed token to unlock 32-variant generation.</div>
@@ -324,9 +326,9 @@
         </div>
       </section>
 
-      <section class="panel presets-panel" id="presets-panel">
+      <section class="panel presets-panel" id="presets-panel" tabindex="-1">
         <div class="section-head">
-          <h2>Generated Preset Variants</h2>
+          <h2>Variations</h2>
           <p class="muted">Exportable preset variants from curated seeds.</p>
         </div>
         <div class="pro-batch" data-pro-batch></div>
@@ -337,13 +339,13 @@
 
       <footer class="app-footer">
         <p>Kreativ Sound browser tool for Vital, Serum 2, and Arturia Pigments preset generation.</p>
-        <p class="app-version">Preset Mutator Pro v0.7.0 <span aria-hidden="true">&middot;</span> <a href="/preset-mutator-pro/changelog/">Changelog</a></p>
+        <p class="app-version">Preset Mutator Pro v0.8.0 <span aria-hidden="true">&middot;</span> <a href="/preset-mutator-pro/changelog/">Changelog</a></p>
       </footer>
     </main>
 
     <script src="/preset-mutator-pro/vendor/cbor-x.min.js"></script>
     <script src="/preset-mutator-pro/vendor/spark-md5.min.js"></script>
-    <script src="/preset-mutator-pro/app.js?v=batch-1" type="module"></script>
+    <script src="/preset-mutator-pro/app.js?v=workspace-1" type="module"></script>
     <script>
       const themeToggle = document.getElementById("theme-toggle");
       const themeColorMeta = document.querySelector('meta[name="theme-color"]');

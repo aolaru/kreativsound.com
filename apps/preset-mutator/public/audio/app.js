@@ -1,3 +1,5 @@
+import { mountWorkspace, renderResults } from "/preset-workspace.js";
+import { generatedParameters } from "../../../preset-engine/generated.js";
 import { analyzeAudio, downmix } from "../engine/audio-analysis.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
 import { bindPresetVariation, presetSourceIdentity } from "../variation-settings.js?v=2";
@@ -88,7 +90,6 @@ window.mutatorSuite?.confirmBeforeLeaving(() => (state.originalBuffer || state.i
   ? "Leaving clears the loaded source and any results. Download any presets you want to keep."
   : "");
 
-const FREE_VARIANT_LIMIT = 3;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const SELF_TEST_ENABLED = new URLSearchParams(window.location.search).get("self_test") === "1";
 const GENERATE_DELAY_MS = 500;
@@ -259,6 +260,11 @@ function updatePlaybackUI() {
     ? Math.min(duration, createAudioContext().currentTime - state.playbackStartedAt)
     : state.playbackOffset;
   elements.playToggle.textContent = state.isPlaying ? "Stop" : "Play Source";
+  const seek = document.querySelector(".pm-seek");
+  if (seek && duration && !seek.matches(":active")) {
+    seek.max = String(duration);
+    seek.value = String(currentTime);
+  }
   elements.playbackTime.textContent = `${formatTime(currentTime)} / ${formatTime(duration)}`;
 }
 
@@ -405,57 +411,6 @@ function buildProfile(analysis) {
   });
 }
 
-function buildFreePack(profile) {
-  return buildAudioFreePack(profile);
-}
-
-function variantRole(index, preset) {
-  if (preset.roleLabel) {
-    return preset.roleLabel;
-  }
-  const roles = ["Closest", "Darker", "More Motion"];
-  return roles[index] || "Variant";
-}
-
-function buildPresetReason(preset, role) {
-  const reasons = [];
-
-  if (role === "Closest") {
-    reasons.push("stays nearest to the measured source profile");
-  } else if (role === "Darker") {
-    reasons.push("pulls the mapping toward a lower filter ceiling");
-  } else if (role === "Brighter") {
-    reasons.push("opens the tone and upper presence a bit more");
-  } else {
-    reasons.push("leans harder into movement and modulation");
-  }
-
-  if (preset.familyKey === "pad") {
-    reasons.push("longer envelope times keep the bloom playable");
-  } else if (preset.familyKey === "pluck") {
-    reasons.push("faster envelope timing preserves transient bite");
-  } else if (preset.familyKey === "bass") {
-    reasons.push("tighter keytracking and drive keep the low-end focused");
-  } else {
-    reasons.push("noise and width keep the texture more atmospheric");
-  }
-
-  return `${reasons[0]}; ${reasons[1]}.`;
-}
-
-function bestUseForPreset(preset) {
-  if (preset.familyKey === "bass") {
-    return "Bass foundations and low tension";
-  }
-  if (preset.familyKey === "pluck") {
-    return "Hooks, accents, and melodic pulses";
-  }
-  if (preset.familyKey === "texture") {
-    return "Atmospheres, transitions, and beds";
-  }
-  return "Pads, intros, and cinematic support";
-}
-
 function seedUrlForFamily(family) {
   const seedName = SEED_BY_FAMILY[family] || SEED_BY_FAMILY.texture;
   return new URL(`../assets/seeds/vital/raw/${encodeURIComponent(seedName)}`, import.meta.url);
@@ -542,135 +497,12 @@ function renderMetricGrid(target, items) {
 }
 
 function renderPresets(presets) {
-  elements.presetList.innerHTML = "";
-  elements.presetsPanel.classList.toggle("has-results", presets.length > 0);
-  elements.presetsPanel.classList.toggle("is-pack", presets.length > FREE_VARIANT_LIMIT);
-  if (!presets.length) {
-    elements.presetList.innerHTML = `<p class="empty-state">No variants generated yet.</p>`;
-    return;
-  }
-
-  if (presets.length > FREE_VARIANT_LIMIT) {
-    const groups = new Map();
-    for (const preset of presets) {
-      const role = variantRole(presets.indexOf(preset), preset);
-      if (!groups.has(role)) {
-        groups.set(role, []);
-      }
-      groups.get(role).push(preset);
-    }
-
-    for (const [role, groupedPresets] of groups.entries()) {
-      const section = document.createElement("section");
-      section.className = "preset-group";
-      const shouldStartOpen = role === "Closest";
-      section.innerHTML = `
-        <button class="preset-group-head" type="button" aria-expanded="${shouldStartOpen}" aria-controls="">
-          <div>
-            <h3>${role} <span class="preset-group-count">${groupedPresets.length}</span></h3>
-            <p>${describePackGroup(role)}</p>
-          </div>
-          <span class="preset-group-toggle-label">${shouldStartOpen ? "Hide variants" : "Show variants"}</span>
-        </button>
-      `;
-
-      const list = document.createElement("div");
-      list.className = "preset-group-list";
-      list.hidden = !shouldStartOpen;
-      const listId = `preset-group-${role.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-      list.id = listId;
-      section.querySelector(".preset-group-head").setAttribute("aria-controls", listId);
-
-      for (const preset of groupedPresets) {
-        list.appendChild(buildPresetCard(preset, role, presets.length));
-      }
-
-      const toggle = section.querySelector(".preset-group-head");
-      const toggleLabel = section.querySelector(".preset-group-toggle-label");
-      toggle.addEventListener("click", () => {
-        const isOpen = toggle.getAttribute("aria-expanded") === "true";
-        toggle.setAttribute("aria-expanded", String(!isOpen));
-        toggleLabel.textContent = isOpen ? "Show variants" : "Hide variants";
-        list.hidden = isOpen;
-      });
-
-      section.appendChild(list);
-      elements.presetList.appendChild(section);
-    }
-    return;
-  }
-
-  for (const preset of presets) {
-    const role = variantRole(presets.indexOf(preset), preset);
-    elements.presetList.appendChild(buildPresetCard(preset, role, presets.length));
-  }
-}
-
-function buildPresetCard(preset, role, totalCount) {
-    const synth = synthTargetDetails(elements.synthSelect.value);
-    const card = document.createElement("article");
-    card.className = "preset-card";
-    const maxRows = totalCount > FREE_VARIANT_LIMIT ? 4 : 4;
-    const tags = totalCount > FREE_VARIANT_LIMIT ? [] : buildPresetTags(preset, role);
-    const visibleParameters = totalCount > FREE_VARIANT_LIMIT ? preset.parameters : selectFreeCardParameters(preset.parameters);
-    const paramRows = visibleParameters
-      .slice(0, maxRows)
-      .map(([label, value]) => `<div class="param-row"><span>${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`)
-      .join("");
-    card.innerHTML = `
-      <div class="preset-head">
-        <div>
-          <p class="preset-role">${role}</p>
-          <p class="preset-family">${escapeHtml(preset.family)}</p>
-          <h3 class="preset-name">${escapeHtml(preset.name)}</h3>
-        </div>
-      </div>
-      <p class="preset-summary">${escapeHtml(preset.summary)}</p>
-      ${tags.length ? `<div class="preset-tags">${tags.map((tag) => `<span class="preset-tag">${tag}</span>`).join("")}</div>` : ""}
-      <div class="preset-quality-score">
-        <span><strong>Direction</strong> ${role}</span>
-        <span><strong>Best use</strong> ${bestUseForPreset(preset)}</span>
-      </div>
-      <p class="preset-quality">Why this result: ${buildPresetReason(preset, role)}</p>
-      <div class="param-list">${paramRows}</div>
-      <div class="preset-actions">
-        <button class="download-button" type="button">
-          <span class="download-badge" aria-hidden="true">${synth.badge}</span>
-          <span>Download ${synth.extension}</span>
-        </button>
-      </div>
-    `;
-    card.querySelector(".download-button").addEventListener("click", () => downloadPreset(preset));
-    diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value });
-    return card;
-  }
-
-function buildPresetTags(preset, role) {
-  const tags = [role.toLowerCase()];
-
-  if (preset.parameterMap.filter_1_cutoff >= 62) {
-    tags.push("brighter");
-  } else if (preset.parameterMap.filter_1_cutoff <= 42) {
-    tags.push("darker");
-  }
-
-  if (preset.parameterMap.chorus_dry_wet >= 0.34 || preset.parameterMap.osc_1_stereo_spread >= 0.55) {
-    tags.push("wider");
-  }
-
-  if (preset.parameterMap.env_1_release >= 0.42) {
-    tags.push("longer tail");
-  } else if (preset.parameterMap.env_1_release <= 0.2) {
-    tags.push("tighter tail");
-  }
-
-  if (preset.parameterMap.distortion_mix >= 0.24 || preset.parameterMap.noise_level >= 0.14) {
-    tags.push("grittier");
-  } else if (preset.parameterMap.distortion_mix <= 0.1 && preset.parameterMap.noise_level <= 0.06) {
-    tags.push("cleaner");
-  }
-
-  return tags.slice(0, 3);
+  renderResults({
+    items: presets, synth: synthTargetDetails(elements.synthSelect.value),
+    parameters: preset => preset.accurate ? generatedParameters(preset, elements.synthSelect.value) : preset.parameters,
+    download: downloadPreset,
+    report: (card, preset) => diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value }),
+  });
 }
 
 function renderResultSetToolbar() {
@@ -695,9 +527,9 @@ function clearResultSets() {
   renderResultSetToolbar();
 }
 
-function storeResultSet(presets, passage) {
+function storeResultSet(presets, passage, settingsVersion) {
   state.resultSets.push({ seed: state.variationSeed, presets, passage,
-    settingsVersion: passage ? 2 : 1, controls: variationSettings.readControls() });
+    settingsVersion, controls: variationSettings.readControls() });
   if (state.resultSets.length > 3) {
     state.resultSets.shift();
   }
@@ -715,27 +547,6 @@ function showResultSet(index) {
   renderPresets(state.presets);
   renderResultSetToolbar();
   updateStatus(`Showing set ${index + 1} of ${state.resultSets.length}.`);
-}
-
-function selectFreeCardParameters(parameters) {
-  const preferredLabels = ["Filter Cutoff", "Env Attack", "Env Release", "Reverb Mix"];
-  return preferredLabels
-    .map((label) => parameters.find(([currentLabel]) => currentLabel === label))
-    .filter(Boolean);
-}
-
-function describePackGroup(role) {
-  const descriptions = {
-    Closest: "Nearest to the measured source profile, with restrained drift.",
-    Darker: "Lower ceiling, heavier body, and more muted upper tone.",
-    Brighter: "More open upper presence and clearer harmonic lift.",
-    Steadier: "Calmer modulation with tighter movement and less drift.",
-    "More Motion": "More animated modulation and a livelier movement profile.",
-    Wider: "Broader stereo image and more spacious width.",
-    Tighter: "More centered, drier, and more controlled variants.",
-    Textured: "Noisier, more grainy directions with extra atmosphere.",
-  };
-  return descriptions[role] || "Alternative directions shaped from the same source profile.";
 }
 
 async function downloadPreset(preset) {
@@ -886,7 +697,10 @@ function handleWaveformSeek(event) {
     return;
   }
   const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-  const offset = ratio * state.originalBuffer.duration;
+  seekSource(ratio * state.originalBuffer.duration);
+}
+
+function seekSource(offset) {
   playBuffer(state.originalBuffer, offset)
     .then(() => {
       updateStatus(`Playing source audio from ${formatTime(offset)}.`);
@@ -1004,7 +818,7 @@ function analysisBuffer(passage) {
   return clip;
 }
 
-function generatePresets(seed = state.variationSeed + 1, track = true) {
+function generatePresets(seed = state.variationSeed + 1, track = true, settingsVersion = 3) {
   if (!state.originalBuffer) {
     return;
   }
@@ -1020,9 +834,10 @@ function generatePresets(seed = state.variationSeed + 1, track = true) {
   state.lastGenerationMode = "standard";
   state.variationSeed = seed;
   diagnostics.beginGeneration({ synth: elements.synthSelect.value, seed: state.variationSeed, profile: state.profile, analysis: state.analysis }, { sourceFile: state.diagnosticSourceFile });
-  const presets = buildFreePack(state.profile, state.variationSeed);
+  // Versions 1 and 2 always used the first recipe, even for later sets.
+  const presets = buildAudioFreePack(state.profile, settingsVersion === 3 ? seed : 0, { accurate: settingsVersion === 3 });
   diagnostics.capture(presets, { synth: elements.synthSelect.value, seed: state.variationSeed, profile: state.profile, analysis: state.analysis }, { sourceFile: state.diagnosticSourceFile, buildPreset: buildPresetBlob });
-  storeResultSet(presets, passage);
+  storeResultSet(presets, passage, settingsVersion);
 
   renderMetricGrid(elements.analysisMetrics, [
     ["Pitch Center", state.analysis.pitchHz ? `${Math.round(state.analysis.pitchHz)} Hz` : "Unclear"],
@@ -1156,7 +971,7 @@ const variationSettings = bindPresetVariation({
     state.awaitingVariationSource = pending;
     setReady(Boolean(state.originalBuffer));
   },
-  apply({ synth, seed, controls, example, passage }) {
+  apply({ synth, seed, controls, example, passage, settingsVersion }) {
     if (example && (!state.originalBuffer || state.diagnosticSourceFile)) setupSyntheticSource();
     stopPlayback(true);
     if (passage && (passage.start >= state.originalBuffer.duration || passage.end > state.originalBuffer.duration + .001)) {
@@ -1176,7 +991,7 @@ const variationSettings = bindPresetVariation({
     renderMetricGrid(elements.analysisMetrics, []);
     renderMetricGrid(elements.profileMetrics, []);
     syncSynthTargetUi();
-    if (seed !== null) generatePresets(seed, false);
+    if (seed !== null) generatePresets(seed, false, settingsVersion);
     else updateStatus("Settings opened. Generate 3 variants when ready.");
   },
 });
@@ -1211,3 +1026,5 @@ renderResultSetToolbar();
 if (SELF_TEST_ENABLED) {
   loadSyntheticSource();
 }
+
+mountWorkspace({ knob: mutationKnob, settings: variationSettings, seekSource, setPassage });

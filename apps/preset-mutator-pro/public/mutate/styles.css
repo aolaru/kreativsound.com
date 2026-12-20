@@ -1886,3 +1886,27 @@ textarea::placeholder {
     grid-template-columns: 1fr;
   }
 }
+
+.pitch-choice:not([hidden]) {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+  margin-top: 1rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pitch-choice input {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  accent-color: var(--synth-accent);
+}
+
+.pitch-choice small {
+  display: block;
+  margin-top: .25rem;
+  color: var(--muted);
+  font-weight: 400;
+  line-height: 1.4;
+}

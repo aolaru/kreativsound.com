@@ -1,3 +1,4 @@
+import { guideProfile, prepareGenerated } from "../../../preset-engine/generated.js";
 import { buildDiversePack, clamp, familyLabel, formatHz, lerp, noteName, vary } from "./common.js";
 import { chooseVelvetTemplate } from "./velvet-template-library.js";
 import { directionScale, finishGeneratedVariant, normalizeVariationOptions, shapeForDirection } from "./variation-controls.js";
@@ -151,14 +152,18 @@ export function mapAudioProfileToVital(profile, index, options = {}) {
   const roleLabel = options.roleLabel ?? null;
   const family = profile.family;
   const generationSeed = profile.generationSeed ?? 0;
-  const brightness = vary(profile.brightness, 0.08 * amountScale, index, 1, 0, 1, generationSeed);
-  const body = vary(profile.body, 0.08 * amountScale, index, 2, 0, 1, generationSeed);
-  const attack = vary(profile.attack, 0.1 * amountScale, index, 3, 0, 1, generationSeed);
-  const sustain = vary(profile.sustain, 0.08 * amountScale, index, 4, 0, 1, generationSeed);
-  const movement = vary(profile.movement, 0.12 * amountScale, index, 5, 0, 1, generationSeed);
-  const noise = vary(profile.noise, 0.08 * amountScale, index, 6, 0, 1, generationSeed);
-  const width = vary(profile.width, 0.1 * amountScale, index, 7, 0, 1, generationSeed);
-
+  const values = {
+    brightness: vary(profile.brightness, 0.08 * amountScale, index, 1, 0, 1, generationSeed),
+    body: vary(profile.body, 0.08 * amountScale, index, 2, 0, 1, generationSeed),
+    attack: vary(profile.attack, 0.1 * amountScale, index, 3, 0, 1, generationSeed),
+    sustain: vary(profile.sustain, 0.08 * amountScale, index, 4, 0, 1, generationSeed),
+    movement: vary(profile.movement, 0.12 * amountScale, index, 5, 0, 1, generationSeed),
+    noise: vary(profile.noise, 0.08 * amountScale, index, 6, 0, 1, generationSeed),
+    width: vary(profile.width, 0.1 * amountScale, index, 7, 0, 1, generationSeed),
+  };
+  const { brightness, body, attack, sustain, movement, noise, width } = profile.accurate
+    ? guideProfile(profile.baseProfile, roleLabel, values, profile.directionScale)
+    : values;
   const oscMode = chooseOscillator(family, brightness, noise);
   const voices = family === "bass" ? Math.round(lerp(1, 3, width)) : Math.round(lerp(2, 8, width));
   const detune = family === "bass" ? lerp(0.02, 0.1, width) : lerp(0.05, 0.28, width);
@@ -217,10 +222,10 @@ export function mapAudioProfileToVital(profile, index, options = {}) {
       filter_1_drive: lerp(0.2, 3.2, body * 0.5 + noise * 0.5),
       filter_1_keytrack: family === "bass" ? 0.75 : lerp(0.12, 0.52, brightness),
       filter_1_mix: 1,
-      env_1_attack: clamp(envAttack / 2.5, 0.001, 1),
+      env_1_attack: clamp(envAttack / 2.5, profile.accurate ? 0 : 0.001, 1),
       env_1_decay: clamp(envDecay / 3.4, 0.02, 1),
       env_1_sustain: envSustain,
-      env_1_release: clamp(envRelease / 6.5, 0.03, 1),
+      env_1_release: clamp(envRelease / 6.5, profile.accurate ? 0 : 0.03, 1),
       chorus_dry_wet: Math.min(chorusMix, family === "bass" ? 0.18 : 0.56),
       chorus_mod_depth: clamp(0.12 + width * 0.6, 0, 1),
       chorus_feedback: clamp(0.08 + movement * 0.4, 0, 0.95),
@@ -281,7 +286,9 @@ export function shapeAudioProfile(baseProfile, recipe, index) {
 
 export function buildAudioProPack(profile, generationSeed = 0, rawOptions = {}) {
   const options = normalizeVariationOptions(rawOptions);
+  if (rawOptions.accurate !== false) profile = { ...profile, accurate: true, baseProfile: profile, directionScale: directionScale(options) };
   const reference = mapAudioProfileToVital({ ...profile, generationSeed: 0, topology: "foundation" }, 0, { amountScale: 0, roleLabel: "Baseline" });
+  if (profile.accurate) prepareGenerated(reference);
   const recipes = [
     { role: "Closest", brightness: -0.02, movement: -0.02, spread: 0.04, amountScale: 0.85 },
     { role: "Closest", brightness: 0.03, width: 0.04, spread: 0.04, amountScale: 0.85 },
@@ -310,6 +317,7 @@ export function buildAudioProPack(profile, generationSeed = 0, rawOptions = {}) 
       amountScale: (recipe.amountScale ?? 1) * directionScale(options),
       roleLabel: recipe.role,
     });
-    return finishGeneratedVariant(candidate, reference, options, index);
+    const preset = finishGeneratedVariant(candidate, reference, options, index);
+    return profile.accurate ? prepareGenerated(preset) : preset;
   }, options.direction === "stay-close" ? 0.003 : 0.01);
 }

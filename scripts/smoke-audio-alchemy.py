@@ -54,9 +54,10 @@ def main() -> int:
             "Create a synth preset from intent",
             "Preset Intent",
             "Mutation Intensity",
-            "Refine &amp; Generate",
+            "Fine tune",
+            "/preset-workspace.css",
             "Generate 3 Variants",
-            "Generated Preset Variants",
+            "<h2>Variations</h2>",
         ]:
             require(dom, needle, "/preset-mutator/", errors)
 
@@ -70,7 +71,8 @@ def main() -> int:
             "Audio",
             "Source Preset",
             "Mutation Intensity",
-            "Refine &amp; Generate",
+            "Fine tune",
+            "/preset-workspace.css",
             "Generate 3 Variants",
             "Kreativ Sound browser tool for preset-driven mutation.",
         ]:
@@ -83,9 +85,10 @@ def main() -> int:
             "Input Audio",
             "Mutation Intensity",
             "Synth Target",
-            "Refine &amp; Generate",
+            "Fine tune",
+            "/preset-workspace.css",
             "Generate 3 Variants",
-            "Generated Preset Variants",
+            "<h2>Variations</h2>",
         ]:
             require(audio_dom, needle, "/preset-mutator/audio/", errors)
 
@@ -99,7 +102,8 @@ def main() -> int:
             "Audio",
             "Preset Intent",
             "Mutation Intensity",
-            "Refine &amp; Generate",
+            "Fine tune",
+            "/preset-workspace.css",
             "Generate 3 Variants",
             "Arturia Pigments (Beta)",
         ]:

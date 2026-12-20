@@ -22,7 +22,7 @@ function readBatch(text, mode, fields) {
   let file;
   try { file = JSON.parse(text); }
   catch { throw new Error("This file is not valid JSON."); }
-  if (file?.format !== FORMAT || file.version !== 1 || file.tool !== "preset-mutator-pro" || file.settingsVersion !== 1) {
+  if (file?.format !== FORMAT || file.version !== 1 || file.tool !== "preset-mutator-pro" || ![1, 2].includes(file.settingsVersion)) {
     throw new Error("Choose a supported Preset Mutator Pro settings file.");
   }
   const settings = file.settings;
@@ -41,6 +41,12 @@ function readBatch(text, mode, fields) {
   const verified = {};
   for (const [key, element] of Object.entries(fields)) {
     const value = controls?.[key];
+    if (element.type === "checkbox") {
+      if (file.settingsVersion === 1) continue;
+      if (typeof value !== "boolean") throw new Error("This file contains invalid pitch settings.");
+      verified[key] = value;
+      continue;
+    }
     const valid = element.type === "select-one"
       ? typeof value === "string" && Array.from(element.options).some(option => option.value === value)
       : element.type === "text"
@@ -61,7 +67,7 @@ function readBatch(text, mode, fields) {
     throw new Error("This file contains an invalid source reference.");
   }
   return { synth, seed, controls: verified, direction, locks: Object.fromEntries(COMPONENTS.map(key => [key, locks[key]])),
-    selected, example, source };
+    selected, example, source, settingsVersion: file.settingsVersion };
 }
 
 export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, isBusy, getResults, getSynth, hasExample,
@@ -87,6 +93,7 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
   const count = panel.querySelector("[data-count]");
   const status = panel.querySelector("[role=status]");
   let batch = null;
+  let settingsVersion = 2;
   let batchResults = getResults();
   let pending = null;
   let opening = false;
@@ -109,7 +116,7 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
     chooseSource.disabled = blocked;
     count.hidden = !batch;
     count.textContent = batch ? `${selected.size} of ${batchResults.length} presets selected` : "";
-    panel.parentElement.querySelectorAll("[data-shortlist]").forEach(box => {
+    document.querySelectorAll("#preset-list [data-shortlist]").forEach(box => {
       box.disabled = blocked || Boolean(pending);
     });
   }
@@ -117,9 +124,10 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
   function capture(seed, { direction, locks }, restored) {
     batchResults = getResults();
     selected.clear();
+    settingsVersion = restored?.settingsVersion ?? 2;
     for (const index of restored?.selected || []) selected.add(index);
     const controls = restored?.controls ?? Object.fromEntries(Object.entries(fields).map(([key, element]) =>
-      [key, ["select-one", "text"].includes(element.type) ? element.value : Number(element.value)]));
+      [key, element.type === "checkbox" ? element.checked : ["select-one", "text"].includes(element.type) ? element.value : Number(element.value)]));
     batch = { mode, synth: getSynth(), seed, controls, direction, locks: { ...locks }, example: Boolean(hasExample?.()) };
     sync();
   }
@@ -140,14 +148,20 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
       else selected.delete(index);
       sync();
     });
-    label.append(checkbox, " Shortlist");
+    label.title = "Toggle shortlist";
+    const star = document.createElement("span");
+    star.setAttribute("aria-hidden", "true");
+    label.append(checkbox, star);
     (card.querySelector(".preset-actions") || card).append(label);
   }
 
   function restore(settings) {
     pending = null;
     onPendingChange?.();
-    for (const [key, value] of Object.entries(settings.controls)) fields[key].value = String(value);
+    for (const [key, element] of Object.entries(fields)) {
+      if (element.type === "checkbox") element.checked = settings.controls[key] ?? true;
+      else element.value = String(settings.controls[key]);
+    }
     apply(settings);
     status.textContent = "Saved Pro batch reopened.";
   }
@@ -160,7 +174,7 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
       return;
     }
     const file = {
-      format: FORMAT, version: 1, tool: "preset-mutator-pro", settingsVersion: 1,
+      format: FORMAT, version: 1, tool: "preset-mutator-pro", settingsVersion,
       settings: { ...batch, synth: getSynth(), selected: [...selected].sort((a, b) => a - b) },
       sources: source ? [source] : [],
     };
@@ -193,7 +207,7 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
         pending = settings;
         onPendingChange?.();
         status.textContent = "Choose the original source file to reopen this batch.";
-        chooseSource.focus();
+        sync();
       } else {
         restore(settings);
       }
@@ -202,6 +216,7 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
     } finally {
       opening = false;
       sync();
+      if (pending) chooseSource.focus();
     }
   });
 
@@ -224,7 +239,12 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
 
   sync();
   return {
-    sync, capture, addSelection,
+    sync, capture, addSelection, fields, getSet: () => batch,
+    confirmReplace() {
+      return Boolean(pending) || !selected.size ||
+        window.confirm("Replace this batch and clear your shortlist? Save batch settings first to keep your selections.");
+    },
+    get legacyRecipe() { return settingsVersion === 1; },
     get opening() { return opening; },
     get awaitingSource() { return Boolean(pending); },
     verifySource(source, synth) {

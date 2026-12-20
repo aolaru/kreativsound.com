@@ -1,6 +1,10 @@
-const CACHE_NAME = "preset-mutator-pro-shell-v18";
+const CACHE_NAME = "preset-mutator-pro-shell-v20";
 const CACHE_PREFIX = "preset-mutator-pro-shell-";
 const SHELL_ASSETS = [
+  "/preset-workspace.js",
+  "/preset-workspace.css",
+  "/preset-engine/generated.js",
+  "/preset-engine/mutation.js",
   "/mutator-suite.css?v=1",
   "/mutator-suite.js?v=1",
   "/kreativ-sound-logo-128.svg",
@@ -34,15 +38,15 @@ const SHELL_ASSETS = [
   "./index.html",
   "./changelog/index.html",
   "./styles.css",
-  "./app.js?v=batch-1",
+  "./app.js?v=workspace-1",
   "./preset-mutator-knob.js",
   "./scratch/index.html",
   "./scratch/styles.css",
   "./scratch/app.js",
   "./mutate/index.html",
-  "./mutate/app.js?v=batch-1",
+  "./mutate/app.js?v=workspace-1",
   "./audio/index.html",
-  "./audio/app.js?v=batch-1",
+  "./audio/app.js?v=workspace-1",
   "./engine/common.js",
   "./engine/license.js",
   "./engine/offline-license.js",

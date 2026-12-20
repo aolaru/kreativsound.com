@@ -6,6 +6,8 @@ All notable changes to this website are documented in this file.
 
 ### Changed
 
+- Updated Preset Mutator Free and Pro with a compact workspace, source comparisons and clearer save controls. Pro adds a filterable shortlist and list and grid views. Both editions preserve older recipes while improving pitch, timing and motion for new variations.
+
 - Gave Song Mutator's four styles distinct effects and kept the original sound for previously saved variations.
 
 - Made Tools the Mutator Suite home and added shared navigation across Preset, Pattern, Wave, and Song Mutator.

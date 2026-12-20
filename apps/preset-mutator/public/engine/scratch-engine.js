@@ -1,3 +1,4 @@
+import { guideProfile, prepareGenerated } from "../../../preset-engine/generated.js";
 import { clamp, familyLabel, lerp, noteName, titleCase, vary } from "./common.js";
 
 export const SCRATCH_FREE_VARIANT_LIMIT = 3;
@@ -123,15 +124,20 @@ export function buildScratchPresetSummary({ family, brightness, movement, width,
 
 export function mapScratchProfileToVital(profile, index, roleLabel, spread = 1, variationSeed = 0) {
   const variationIndex = index + variationSeed * 31;
-  const brightness = vary(profile.brightness, 0.08 * spread, variationIndex, 1);
-  const body = vary(profile.body, 0.07 * spread, variationIndex, 2);
-  const attack = vary(profile.attack, 0.08 * spread, variationIndex, 3);
-  const sustain = vary(profile.sustain, 0.08 * spread, variationIndex, 4);
-  const movement = vary(profile.movement, 0.11 * spread, variationIndex, 5);
-  const noise = vary(profile.noise, 0.08 * spread, variationIndex, 6);
-  const width = vary(profile.width, 0.09 * spread, variationIndex, 7);
-  const wetness = vary(profile.wetness, 0.06 * spread, variationIndex, 8);
-  const drive = vary(profile.drive, 0.05 * spread, variationIndex, 9);
+  const values = {
+    brightness: vary(profile.brightness, 0.08 * spread, variationIndex, 1),
+    body: vary(profile.body, 0.07 * spread, variationIndex, 2),
+    attack: vary(profile.attack, 0.08 * spread, variationIndex, 3),
+    sustain: vary(profile.sustain, 0.08 * spread, variationIndex, 4),
+    movement: vary(profile.movement, 0.11 * spread, variationIndex, 5),
+    noise: vary(profile.noise, 0.08 * spread, variationIndex, 6),
+    width: vary(profile.width, 0.09 * spread, variationIndex, 7),
+    wetness: vary(profile.wetness, 0.06 * spread, variationIndex, 8),
+    drive: vary(profile.drive, 0.05 * spread, variationIndex, 9),
+  };
+  const { brightness, body, attack, sustain, movement, noise, width, wetness, drive } = profile.accurate
+    ? guideProfile(profile.baseProfile, roleLabel, values, profile.directionScale)
+    : values;
   const family = profile.family;
   const voices = family === "bass" ? Math.round(lerp(1, 3, width)) : Math.round(lerp(2, 8, width));
   const detune = family === "bass" ? lerp(0.02, 0.1, width) : lerp(0.05, 0.28, width);
@@ -151,7 +157,7 @@ export function mapScratchProfileToVital(profile, index, roleLabel, spread = 1, 
   const presetName = buildPresetName(profile, { brightness, movement, noise, width }, index);
   const architecture = profile.architecture || architectureFor(family, index, variationSeed);
 
-  return {
+  const preset = {
     name: presetName,
     roleLabel,
     family: familyLabel(family),
@@ -179,10 +185,10 @@ export function mapScratchProfileToVital(profile, index, roleLabel, spread = 1, 
       filter_1_drive: lerp(0.2, 3.2, body * 0.5 + noise * 0.5),
       filter_1_keytrack: family === "bass" ? 0.75 : lerp(0.12, 0.52, brightness),
       filter_1_mix: 1,
-      env_1_attack: clamp(envAttack / 2.5, 0.001, 1),
+      env_1_attack: clamp(envAttack / 2.5, profile.accurate ? 0 : 0.001, 1),
       env_1_decay: clamp(envDecay / 3.4, 0.02, 1),
       env_1_sustain: envSustain,
-      env_1_release: clamp(envRelease / 6.5, 0.03, 1),
+      env_1_release: clamp(envRelease / 6.5, profile.accurate ? 0 : 0.03, 1),
       chorus_dry_wet: chorusMix,
       chorus_mod_depth: clamp(0.12 + width * 0.6, 0, 1),
       chorus_feedback: clamp(0.08 + movement * 0.4, 0, 0.95),
@@ -206,6 +212,7 @@ export function mapScratchProfileToVital(profile, index, roleLabel, spread = 1, 
       ["Reverb Mix", `${Math.round(reverbMix * 100)}%`],
     ],
   };
+  return profile.accurate ? prepareGenerated(preset) : preset;
 }
 
 export function shapeScratchProfile(base, recipe, index, variationSeed = 0) {
@@ -227,7 +234,8 @@ export function shapeScratchProfile(base, recipe, index, variationSeed = 0) {
   };
 }
 
-export function buildScratchFreePack(profile, variationSeed = 0) {
+export function buildScratchFreePack(profile, variationSeed = 0, { accurate = true } = {}) {
+  if (accurate) profile = { ...profile, accurate, baseProfile: profile };
   return [
     { role: "Closest", spread: 0.04 },
     { role: "Darker", brightness: -0.16, body: 0.06, spread: 0.05 },

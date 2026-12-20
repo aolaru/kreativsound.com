@@ -1,0 +1,391 @@
+/* Shared workspace for the three source modes, including the offline shells. */
+body.pm {
+  --surface: #fff;
+  --well: #f5f4f4;
+  --text: #231f25;
+  --muted: #605b64;
+  --line: #dedade;
+  --ink: #a41926;
+  --tint: #fff0ef;
+  --cta: #b51e2d;
+  --track: #bab7bf;
+  --panel-border: var(--line);
+  background: #f5f3f2;
+  color: var(--text);
+  font: 500 14px/1.45 "Space Grotesk", system-ui, sans-serif;
+  margin: 0;
+  padding: 0;
+}
+[data-theme=dark] body.pm {
+  --surface: #1c1c23;
+  --well: #26262f;
+  --text: #faf8fa;
+  --muted: #c0bdca;
+  --line: #393942;
+  --ink: #ff9089;
+  --tint: #46252d;
+  --track: #666471;
+  background: #101015;
+}
+body.pm [hidden] { display: none !important }
+body.pm :is(button,input,summary,select,a,.upload,[role=slider]):focus-visible {
+  outline: 3px solid #388af6;
+  outline-offset: 3px;
+}
+.pm .shell { display: block; width: min(1240px, 96%); max-width: none; padding: 8px 0 32px; margin: auto }
+.pm .mutator-suite-nav { margin: 0; border-color: var(--line); padding-bottom: 6px; position: relative; z-index: 8 }
+.pm .mutator-suite-current { margin-inline-start: 6px; font-size: 17px; letter-spacing: -.5px }
+.pm .mutator-suite-badge { color: var(--ink); background: var(--tint); letter-spacing: 0 }
+.pm:has(.is-unlocked) .mutator-suite-current .mutator-suite-badge::after { content: " active" }
+.pm .hero { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; margin: 0; gap: 12px; text-align: left }
+.pm .hero h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.pm :is(.hero .eyebrow,.hero .lede,.mode-proof-grid,.mode-copy small,.paid-feature-panel.is-unlocked,.workflow-steps,
+  .workflow-grid .section-head .muted,.refinement-badge,.mutation-macro-copy,.intent-summary,.control-note,
+  .upgrade-hint,.presets-panel > .section-head .muted,.preset-variation > p.muted,.preset-knob-readout,.preset-knob-center-label,
+  .waveform-panel .section-head,.waveform-empty-note,.local-trust-strip span:last-child,.status:empty) { display:none }
+.pm .hero .mode-tabs { display: flex; width: auto; margin: 0; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; gap: 4px }
+.pm .hero .mode-tab {
+  display: flex; flex: 1; align-items: center; justify-content: center; gap: 9px;
+  min-height: 38px; min-width: 116px; padding: 5px 16px; border: 0; border-radius: 8px;
+  color: var(--muted); box-shadow: none; background: transparent; transform: none;
+}
+.pm .hero .mode-tab :is(strong,i) { font-size: 14px; color: inherit; letter-spacing: 0 }
+.pm .hero .mode-tab:hover { background: var(--well) }
+.pm .hero .mode-tab.is-active { color: var(--surface); background: var(--text) }
+.pm .hero .local-trust-strip { display: flex; gap: 14px; width: auto; margin: 0; padding: 0; background: none; border: 0 }
+.pm .hero .local-trust-strip span { font-size: 13px; font-weight: 500; color: var(--muted); background: none; padding: 0; border: 0 }
+.pm .hero .local-trust-strip span::before { content: "✓"; margin-right: 5px; color: var(--ink) }
+.pm .panel, .pm .pm-actions {
+  margin: 0; min-width: 0; border-radius: 16px; padding: 18px; border: 1px solid var(--line);
+  background: var(--surface); box-shadow: 0 3px 6px #21132204; overflow: visible;
+}
+.pm .panel::before, .pm .panel::after { display: none }
+.pm .panel .section-head { display: flex; justify-content: space-between; flex-direction: row; align-items: center; gap: 8px; margin: 0 0 14px; padding: 0 }
+.pm .panel .section-head h2, .pm .panel .section-head h2[id] { font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: -.6px; margin: 0; color: var(--text) }
+.pm .workflow-grid { display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(284px, .84fr) minmax(0, 1fr); gap: 12px; margin: 0; align-items: stretch }
+.pm .workflow-grid > .panel { display: flex; flex-direction: column; min-height: 0; gap: 0 }
+.pm .workflow-grid > .panel > .section-head { min-height: 32px }
+.pm .workflow-grid :is(.intent-grid,.refinement-settings-grid) { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin: 0 }
+.pm .intent-grid :is(.character-control,.synth-target-control,.sound-type-control) { grid-column: 1/-1 }
+.pm .workflow-grid :is(.control,.synth-target-control,.character-control,.custom-keyword-control) {
+  display: grid; gap: 5px; padding: 0; margin: 0; min-width: 0; border: 0; background: none; box-shadow: none;
+}
+.pm .workflow-grid .control-label, .pm .pro-variation-controls legend, .pm #analysis-passage legend {
+  margin: 0; padding: 0; color: var(--muted); font-size: 13px; font-weight: 700;
+  letter-spacing: 0; line-height: 1.3; text-transform: none;
+}
+.pm .workflow-grid :is(select,input[type=text],input[type=number]), .pm .pm-group {
+  appearance: auto; border: 1px solid var(--line); background: var(--well); border-radius: 8px; width: 100%; max-width: none;
+  padding: 7px 10px; height: 38px; color: var(--text); font: inherit; min-width: 0; box-shadow: none;
+}
+.pm .workflow-grid .intent-field-heading { margin: 0 }
+.pm .workflow-grid .target-note { color:var(--muted); font-size:11px; font-weight:500; text-transform:none; letter-spacing:0 }
+.pm .workflow-grid .info-tooltip { width:26px; height:26px; min-height:26px; color:var(--muted) }
+.pm .workflow-grid .refinement-settings-grid { margin-top:auto; padding-top:10px }
+.pm .workflow-grid .upload-panel:not(.pm-loaded) .waveform-drop-inner { min-height:180px }
+.pm .workflow-grid .waveform-drop-cta { background:var(--well); border-radius:8px }
+.pm .workflow-grid .preset-drop-zone.has-preset { border-style:solid }
+.pm .workflow-grid .preset-summary { row-gap:20px }
+.pm .workflow-grid .preset-summary > div { align-content:start }
+.pm .workflow-grid .preset-summary > div:first-child, .pm .workflow-grid .preset-summary > div:last-child { grid-column:1/-1 }
+.pm .workflow-grid .preset-summary #preset-name { font-size:19px }
+.pm .workflow-grid .synth-target-options { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px }
+.pm .workflow-grid .synth-target-option { position: relative; display:grid; justify-items: center; align-content: center; text-align:center; gap: 0; padding: 5px; min-height: 46px; border-radius: 8px; color: var(--text); background: var(--well); border: 1px solid transparent; box-shadow: none }
+.pm .workflow-grid .synth-target-option span { color: inherit; font-size: 14px }
+.pm .workflow-grid .synth-target-option .target-badge { display:none }
+.pm .workflow-grid .synth-target-option small { margin: 0; font-size: 11px; color: var(--muted) }
+.pm .workflow-grid .keyword-chips, .pm .pm-steps, .pm .pm-browser, .pm .pm-exports { display:flex; flex-wrap:wrap; align-items:center; gap: 6px }
+body.pm :is(.pm-button,.pm-replace,.keyword-chips button,.pm-actions .secondary,.pm-exports button,.result-set-toolbar button,.download-button,.waveform-actions button,.try-example-button) {
+  min-height: 35px; min-width: 0; width: auto; margin: 0; padding: 6px 12px; border: 1px solid var(--line);
+  border-radius: 8px; color: var(--text); background: var(--surface); box-shadow: none; font: 700 13px/1.3 "Space Grotesk",system-ui,sans-serif;
+  text-transform: none; letter-spacing: 0; cursor: pointer; transform: none; white-space: normal;
+}
+body.pm .keyword-chips button, .pm .pm-steps .pm-button { padding: 4px 8px; font-size: 12px; min-height: 30px }
+body.pm :is(.pm-button,.pm-replace,.keyword-chips button,.secondary,.download-button,.synth-target-option):enabled:hover { background: var(--well); border-color: var(--muted); color: var(--text) }
+body.pm button:disabled { opacity: .53; cursor: not-allowed }
+body.pm .workflow-grid button[aria-pressed=true], body.pm .pm-button[aria-pressed=true] { border-color: var(--ink); color: var(--ink); background: var(--tint) }
+.pm .workflow-grid .macro-panel > .section-head { justify-content:center }
+.pm .workflow-grid .mutation-macro { display:grid; place-items:center; min-height:0; flex:1; padding: 0; margin:0; background:none; border:0; box-shadow:none }
+.pm .preset-mutator-knob { --size: 182px; width:100%; padding:0; gap:10px }
+.pm:has(.pro-variation-controls) .preset-mutator-knob { --size: 150px }
+.pm .preset-knob-shell { width:var(--size) }
+.pm .preset-knob-tick { transform: translate(-50%,-50%) rotate(var(--tick-angle)) translateY(calc(-.445 * var(--size))); height:7px }
+.pm .preset-knob-tick.is-major { height:10px }
+.pm .preset-knob-ring { box-shadow: 0 6px 16px #22213819 }
+.pm .preset-knob-indicator { height: 24% }
+.pm .pm-amount { display:flex; align-items:center; gap:5px; font-size:16px; font-weight:700; color:var(--muted) }
+.pm .workflow-grid .pm-amount input.pm-number { text-align:center; width:78px; height:34px; font-weight:700; padding:4px; font-size:18px }
+.pm .pm-steps { justify-content:center; gap:4px }
+.pm .workflow-grid .pro-variation-controls { background:none; border:none; display:grid; grid-template-columns:1fr; gap:9px; margin:12px 0 0; padding:0 }
+.pm .pro-variation-controls fieldset { display:block; min-width:0; padding:0; border:0; margin:0 }
+.pm .pro-variation-controls :is(.variation-direction-options,.component-lock-options) { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin:5px 0 0 }
+.pm .pro-variation-controls .component-lock-options { grid-template-columns:repeat(2,1fr) }
+.pm .pro-variation-controls label { display:flex; align-items:center; justify-content:center; min-height:31px; border-radius:7px; padding:4px; background:var(--well); color:var(--text); border:1px solid transparent; font-size:12px; gap:4px; cursor:pointer; position:relative }
+.pm .pro-variation-controls label:has(input:checked) { background:var(--tint); color:var(--ink); border-color:var(--ink) }
+.pm .pro-variation-controls label:has(:focus-visible) { outline:3px solid #388af6 }
+.pm .pro-variation-controls label input { position:absolute; width:100%; height:100%; inset:0; margin:0; opacity:0; cursor:pointer }
+.pm .pro-variation-controls label :is(i,span) { font-size:12px; color:inherit; pointer-events:none; padding:0; border:0; background:none; min-height:0 }
+.pm .pro-variation-controls label:not(:has(:checked)) i { opacity:.45 }
+.pm .workflow-grid .advanced-controls { border:0; background:none; padding:0; margin:0; flex:1; border-radius:0; overflow:visible }
+.pm .advanced-controls summary { font-size:13px; padding:0; color:var(--muted); cursor:pointer }
+.pm .advanced-controls summary span { display:none }
+.pm .workflow-grid .control-grid { display:grid; grid-template-columns:1fr; margin-top:14px; gap:16px }
+.pm .workflow-grid .control-grid .control { grid-template-columns: 1fr auto; align-items:center; gap: 5px }
+.pm .workflow-grid .control-grid output { padding:2px 6px; border-radius:6px; color:var(--ink); background:var(--tint); font: 600 13px/1.45 ui-monospace,monospace }
+.pm .workflow-grid .control-grid input[type=range] {
+  grid-column:1/-1; margin:0; width:100%; height:24px; cursor:pointer; appearance:none;
+  background:linear-gradient(90deg,transparent calc(50% - 1px),var(--muted) 0 calc(50% + 1px),transparent 0) center/100% 14px no-repeat,
+    linear-gradient(90deg,var(--track) var(--start),var(--ink) var(--start) var(--end),var(--track) var(--end)) center/100% 4px no-repeat;
+}
+.pm .control-grid input[type=range]::-webkit-slider-runnable-track { height: 4px; background:none }
+.pm .control-grid input[type=range]::-webkit-slider-thumb { appearance:none; border:2px solid var(--surface); background:var(--ink); border-radius:50%; width:18px; height:18px; margin-top:-7px; box-shadow:0 0 0 1px var(--ink) }
+.pm .control-grid input[type=range]::-moz-range-track { background:none }
+.pm .control-grid input[type=range]::-moz-range-thumb { background:var(--ink); width:16px; height:16px; border-radius:50% }
+
+/* Sources and activation */
+.pm .panel.paid-feature-panel:not(.is-unlocked) { display:grid; grid-template-columns: 1fr 1.4fr; gap:8px 25px; margin-bottom:12px }
+.pm .paid-feature-panel :is(.paid-feature-kicker,.paid-feature-ownership) { display:none }
+.pm .paid-feature-panel .paid-feature-copy h2 { margin:0; font-size:18px }
+.pm .paid-feature-panel .paid-feature-actions { display:block; margin:0 }
+.pm .paid-feature-panel .paid-feature-unlock { grid-column:2; grid-row:1/3; margin:0 }
+.pm .workflow-grid .upload-panel > .section-head { align-items:flex-start }
+.pm .upload-panel .input-note { font-size:12px; line-height:1.35; margin:4px 0 0; color:var(--muted) }
+.pm .upload-panel:has(.pm-replace:not([hidden])) .input-note { display:none }
+.pm .upload-panel .pm-replace { flex:none }
+.pm .workflow-grid .drop-zone { border:1px dashed var(--track); border-radius:12px; background:var(--well); padding:12px; margin:0; min-height:0; box-shadow:none }
+.pm .workflow-grid .drop-zone.is-drop-active { border-color:var(--ink); background:var(--tint) }
+.pm .workflow-grid .preset-drop-zone { display:grid; flex:1; align-items:center }
+.pm .workflow-grid .preset-drop-inner { padding:0; min-height:0 }
+.pm .workflow-grid .drop-zone :is(.preset-drop-cta,.waveform-drop-cta) { gap:10px; padding:0; min-height:0; margin:0 }
+.pm .workflow-grid .drop-zone .upload { min-height:42px; padding:10px 18px; border:0; background:var(--text); color:var(--surface); border-radius:9px; font-size:14px; cursor:pointer; box-shadow:none }
+.pm .workflow-grid .drop-zone .upload span { color:inherit }
+.pm .workflow-grid .drop-note { margin:0; font-size:13px; color:var(--muted) }
+.pm .workflow-grid .waveform-drop-inner { min-height:124px; padding:0 }
+.pm .workflow-grid #waveform { width:100%; height:124px; min-height:0 }
+.pm .workflow-grid .pm-loaded .waveform-drop-inner,.pm .workflow-grid .pm-loaded #waveform { min-height:72px; height:72px }
+.pm .workflow-grid .waveform-actions { display:flex; align-items:center; gap:10px; margin:9px 0; flex-wrap:nowrap }
+.pm .workflow-grid .pm-seek { width:0; min-width:30px; flex:1; accent-color:var(--ink) }
+.pm .workflow-grid .playback-time { font-size:12px; margin:0 }
+.pm .workflow-grid #analysis-passage { min-width:0; padding:6px; margin:0 0 6px }
+.pm #analysis-passage .muted,.pm .upload-panel:not(.pm-loaded) > :is(.meta-grid,.waveform-actions) { display:none }
+.pm #analysis-passage .waveform-actions { margin:0; font-size:12px; flex-wrap:nowrap; align-items:flex-end }
+.pm #analysis-passage label { flex:1; min-width:0 }
+.pm #analysis-passage input { padding:3px; height:32px }
+.pm #analysis-passage button { width:72px; min-height:34px; padding:3px; font-size:12px }
+.pm .workflow-grid :is(.meta-grid,.preset-summary) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0; gap:9px; padding:0 }
+.pm .workflow-grid :is(.meta-grid,.preset-summary) > div { background:none; border:none; padding:0; min-width:0 }
+.pm .workflow-grid :is(.meta-grid,.preset-summary) strong { display:block; overflow-wrap:anywhere; color:var(--text); font-size:14px; margin:2px 0 0 }
+.pm .workflow-grid .meta-label { font-size:11px; color:var(--muted); line-height:1.2 }
+.pm .workflow-grid .meta-grid { margin:0 0 10px; grid-template-columns:1fr 1fr 1fr; gap:4px }
+.pm .meta-grid > div:first-child { grid-column:1/-1 }
+.pm .workflow-grid .pitch-choice { margin:12px 0 0; line-height:1.4; font-size:14px }
+.pm .workflow-grid .pitch-choice small { color:var(--muted); font-size:12px }
+
+/* Generation, files, results and export */
+.pm .pm-actions { margin:12px 0; padding:12px 16px; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px }
+.pm .pm-actions .refinement-footer { display:contents }
+.pm .pm-actions .refinement-feedback { grid-column:2; grid-row:1; display:block; min-width:0; text-align:right }
+.pm .pm-actions :is(.preset-variation,.pro-batch) { grid-row:1; grid-column:1; margin:0; padding:0; background:none; max-width:475px; border:none }
+.pm .pm-actions .actions { display:flex; flex-wrap:wrap; margin:0; gap:6px; padding:0; align-items:center }
+.pm .pm-actions .section-actions { grid-column:3; grid-row:1; justify-content:flex-end }
+body.pm .pm-actions .mutator-suite-action { font:700 15px/1.3 "Space Grotesk",sans-serif; border-radius:10px; color:white; background:var(--cta); min-height:48px; margin:0; padding:10px 22px; border:0; box-shadow:none; width:auto; letter-spacing:0; transform:none }
+body.pm .pm-actions .mutator-suite-action:enabled:hover { background:#981321 }
+.pm .pm-actions .status, .pm .pm-exports [data-count] { padding:0; min-height:0; margin:0; background:none; border:0; color:var(--muted); font:500 13px/1.4 "Space Grotesk",sans-serif; overflow-wrap:anywhere }
+.pm .pm-actions [role=status]:not(#status):not(:empty) { margin-top:6px; color:var(--ink) }
+.pm .pm-changes { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; grid-column:1/-1; background:var(--tint); color:var(--ink); padding:8px 12px; border-radius:9px }
+.pm .pm-jump { display:none; color:var(--ink); padding:6px; font-weight:700 }
+.pm #presets-panel { margin:12px 0; padding:16px; scroll-margin:10px }
+.pm #presets-panel.is-pack > .section-head { position:sticky; top:0; z-index:4; background:var(--surface); padding:10px 0; margin:-6px 0 6px; border-bottom:1px solid var(--line) }
+.pm .pm-exports [data-count] { margin-right:6px }
+body.pm .pm-exports [data-export]:enabled { background:var(--text); color:var(--surface) }
+.pm .pm-browser, .pm #result-set-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; border:0; background:none; padding:0; margin:12px 0 }
+.pm .pm-browser .pm-group { width:auto; min-width:175px }
+.pm .pm-browser button:last-child { margin-left:auto }
+.pm .pm-count, .pm #result-set-label { font-size:13px; color:var(--muted) }
+.pm #result-set-toolbar > div { display:flex; flex-wrap:wrap; gap:6px }
+body.pm #presets-panel #preset-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; gap:10px; margin:0; padding:0 }
+body.pm #presets-panel.is-pack #preset-list { grid-template-columns:repeat(4,minmax(0,1fr)) }
+body.pm #presets-panel.is-pack #preset-list.pm-list { grid-template-columns:minmax(0,1fr); gap:6px }
+.pm .presets-panel .preset-card {
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:14px 8px; align-items:center; padding:14px;
+  min-height:0; border:1px solid var(--line); background:var(--well); border-radius:12px; box-shadow:none; overflow:visible; color:var(--text);
+}
+.pm .presets-panel .preset-card:has(:checked) { background:var(--tint); border-color:var(--ink) }
+.pm .pm-title { grid-column:1/-1; min-width:0 }
+.pm .pm-role { color:var(--ink); font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase }
+.pm .preset-card .pm-name { margin:3px 0 0; font-size:17px; overflow-wrap:anywhere; line-height:1.25; letter-spacing:-.4px; color:inherit }
+.pm .preset-card .param-list, .pm .pm-full { display:grid; grid-column:1/-1; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0; padding:0; border:0 }
+.pm .pm-reading { font:500 13px/1.4 ui-monospace,monospace; color:var(--muted); overflow-wrap:anywhere }
+.pm .pm-reading span { display:block; font:500 12px/1.4 "Space Grotesk",sans-serif; text-transform:capitalize }
+.pm .pm-reading b { color:var(--text); font-variant-numeric:tabular-nums }
+.pm .pm-details { display:contents }
+.pm .pm-details summary { display:block; width:fit-content; color:var(--ink); font-size:13px; cursor:pointer; padding:9px 0; font-weight:700 }
+.pm .pm-details summary::before { content:"+ "; font-size:16px }
+.pm .pm-details[open] summary::before { content:"− " }
+.pm .pm-details > :not(summary) { grid-column:1/-1; order:4; margin:0; font-size:13px; color:var(--muted); justify-self:start }
+.pm .pm-details .pm-full { width:100%; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)) }
+.pm .preset-card .preset-actions { display:flex; justify-content:flex-end; padding:0; margin:0; border:0 }
+.pm .is-pack .pm-title { padding-left:41px }
+.pm .preset-card .pro-shortlist-choice { position:absolute; top:18px; left:9px; width:40px; height:40px; padding:0; margin:0; display:grid; place-items:center; background:none; border:0; cursor:pointer }
+.pm .pro-shortlist-choice input[data-shortlist] { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer }
+.pm .pro-shortlist-choice span::before { content:"☆"; color:var(--muted); font:26px/1 system-ui }
+.pm .pro-shortlist-choice input:checked + span::before { content:"★"; color:var(--ink) }
+.pm .pro-shortlist-choice:has(:focus-visible) { outline:3px solid #388af6 }
+.pm .pm-list .preset-card { grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) 100px auto; padding:10px 13px }
+.pm .pm-list .preset-card :is(.pm-title,.param-list) { grid-column:auto }
+.pm .pm-list .preset-card .param-list { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.pm .pm-list .preset-card .pm-name { font-size:15px }
+.pm .pm-list .preset-card .pro-shortlist-choice { top:11px }
+.pm .panel:is(.analysis-shell,.pro-upsell) { margin:12px 0; padding:16px }
+.pm .analysis-shell .analysis-shell-head { margin:0 }
+.pm .app-footer { margin-top:18px; font-size:13px; color:var(--muted) }
+.pm .analytics-consent { position:relative; order:-1; inset:auto; margin:8px auto; width:min(1240px,96%); padding:10px 14px; border-radius:12px; background:var(--surface); box-shadow:none }
+body.pm:has(.analytics-consent) { display:flex; flex-direction:column }
+.pm .analytics-consent-actions button:first-child { background:var(--cta) }
+
+.pm .hero .mode-tabs { max-width:none; flex:none; box-shadow:none; flex-wrap:nowrap }
+.pm .hero .mode-tab { grid-template-columns:none; text-align:center }
+.pm .hero .mode-tab .mode-copy { flex:none; width:auto; min-width:0; text-align:center }
+.pm .workflow-grid .advanced-controls summary { display:flex; justify-content:flex-start; gap:8px }
+.pm .workflow-grid .advanced-controls summary::before { color:var(--ink) }
+.pm .workflow-grid .control-grid { padding:0; gap:12px }
+.pm .workflow-grid .control-grid .control { min-height:0; padding:0; margin:0 }
+.pm .workflow-grid .control-grid .control-label { display:flex; min-height:0; align-items:center; gap:4px }
+.pm .workflow-grid :is(.control-label,.intent-field-heading) { min-height:0 }
+.pm .workflow-grid input::placeholder, .pm #paid-feature-key::placeholder { color:var(--muted); opacity:1 }
+.pm .workflow-grid #intent-text { padding:7px 10px; height:38px; border:1px solid var(--line); background:var(--well); border-radius:8px; color:var(--text); font:inherit }
+.pm .workflow-grid .synth-target-options { padding:0; border:0; background:none }
+.pm .presets-panel > .section-head .pm-exports [data-count]:not([hidden]) { display:block }
+.pm .pm-details::details-content { grid-column:1/-1; order:4 }
+.pm .pm-details:not([open])::details-content { display:none }
+.pm .pm-details[open]::details-content { display:grid; gap:10px }
+.pm .pm-details h4 { margin:0 }
+.pm .pm-details > p { line-height:1.55 }
+.pm .pm-details .preset-diagnostic-button { color:var(--muted) }
+.pm .workflow-grid .upload-panel.pm-loaded .drop-zone { border:0; padding:0 }
+.pm .pm-exports [data-count] { font-variant-numeric:tabular-nums }
+.pm .preset-card { scroll-margin-block:100px }
+.pm #status { color:var(--muted) }
+.pm .pm-actions .mutator-suite-action .button-label { color:white }
+.pm .pm-actions .section-actions :is(#generate-button,#analyze-generate,#generate-pack) { min-height:48px; font-size:15px; padding:10px 20px; box-shadow:none; background:var(--cta); border:0 }
+@media (max-width:1120px) {
+  .pm .panel { padding:13px }
+  .pm .workflow-grid { gap:8px; grid-template-columns:minmax(0,1.15fr) minmax(270px,.88fr) minmax(0,1fr) }
+  body.pm #presets-panel.is-pack #preset-list:not(.pm-list) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .pm .pm-list .preset-card { grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) auto auto }
+  .pm .pm-list .param-list .pm-reading:last-child { display:none }
+  .pm .pm-list .preset-card .param-list { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media (max-width:940px) {
+  .pm .workflow-grid { grid-template-columns:minmax(0,1.2fr) minmax(278px,1fr) }
+  .pm .workflow-grid .refinement-panel { grid-column:1/-1 }
+  .pm .workflow-grid .control-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 22px }
+  .pm .pm-actions { grid-template-columns:1fr auto }
+  .pm .pm-actions .refinement-feedback { grid-row:2; grid-column:1/-1; text-align:left }
+  .pm .pm-actions .section-actions { grid-column:2 }
+  .pm .pm-list .preset-card { grid-template-columns:minmax(0,1fr) auto auto }
+  .pm .pm-list .preset-card .param-list { grid-row:2; grid-column:1/-1; grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .pm .pm-list .param-list .pm-reading:last-child { display:block }
+  body.pm #presets-panel:not(.is-pack) #preset-list { grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr)) }
+  .pm .panel.paid-feature-panel:not(.is-unlocked) { display:block }
+  .pm .paid-feature-panel .paid-feature-unlock { margin-top:10px }
+  .pm .mutator-suite-current { margin-left:0; width:auto; order:0 }
+  .pm .pm-exports { justify-content:flex-end }
+  .pm .pm-exports [data-count] { width:100%; text-align:right }
+  .pm .hero .local-trust-strip { gap:6px; flex-wrap:wrap; justify-content:flex-end }
+}
+@media (max-width:720px) {
+  .pm .shell { width:calc(100% - 24px); padding:4px 0 calc(92px + env(safe-area-inset-bottom)) }
+  .pm .mutator-suite-nav { gap:0 10px; justify-content:space-between; padding-bottom:4px }
+  .pm .mutator-suite-nav .mutator-suite-utilities { justify-content:space-between; gap:4px; width:100%; font-size:13px }
+  .pm .mutator-suite-current { font-size:15px }
+  .pm .mutator-suite-switcher .mutator-suite-links { left:0; right:auto }
+  .pm .hero { display:grid; grid-template-columns:1fr; justify-content:stretch; gap:5px; padding:10px 0 }
+  .pm .hero .mode-tabs { width:100%; gap:2px }
+  .pm .hero .mode-tab { min-width:0; min-height:40px; padding:5px; gap:5px }
+  .pm .hero .local-trust-strip { justify-content:center; gap:14px }
+  .pm .hero .local-trust-strip span { font-size:12px }
+  .pm .workflow-grid { grid-template-columns:minmax(0,1fr); gap:10px }
+  .pm .workflow-grid .control-grid { grid-template-columns:1fr }
+  .pm .workflow-grid > .panel > .section-head { margin-bottom:8px }
+  .pm .workflow-grid .preset-mutator-knob { --size:140px }
+  .pm .workflow-grid :is(select,input[type=text],input[type=number]), .pm .pm-group { font-size:16px; height:42px }
+  .pm .workflow-grid .intent-grid { gap:8px }
+  .pm .workflow-grid :is(.keyword-chips button,.pm-button), .pm .pro-variation-controls label { min-height:38px }
+  .pm .workflow-grid .pro-variation-controls .component-lock-options { grid-template-columns:repeat(2,1fr) }
+  .pm .workflow-grid .synth-target-option small { font-size:10px }
+  .pm .pm-actions { display:flex; flex-direction:column; align-items:stretch; padding:12px }
+  .pm .pm-actions .section-actions {
+    position:fixed; z-index:6; bottom:0; left:0; width:100%; background:var(--surface);
+    padding:9px 12px calc(9px + env(safe-area-inset-bottom)); border-top:1px solid var(--line);
+    box-shadow:0 -4px 20px #0001; flex-direction:row; flex-wrap:nowrap; justify-content:center;
+  }
+  .pm .pm-actions .section-actions .mutator-suite-action { flex:1; min-width:0 }
+  .pm .pm-actions .section-actions :is(#generate-button,#analyze-generate,#generate-pack) { padding:8px; font-size:14px }
+  .pm:has(.presets-panel.has-results) .pm-jump { display:block; font-size:13px }
+  .pm :is(input,button,summary,select,[tabindex]) { scroll-margin-bottom:90px }
+  .pm .pm-actions .actions:not(.section-actions) { display:grid; grid-template-columns:1fr 1fr; max-width:100% }
+  .pm .pm-actions .actions .secondary { width:100%; padding:6px; min-height:42px }
+  .pm #presets-panel { padding:10px }
+  .pm #presets-panel.is-pack > .section-head { display:block }
+  .pm #presets-panel.is-pack > .section-head h2 { font-size:16px }
+  .pm .pm-exports { margin-top:6px; justify-content:flex-start }
+  .pm .pm-exports [data-count] { text-align:left }
+  .pm .pm-exports button { flex:1; min-height:40px; padding:5px }
+  .pm .pm-browser .pm-group { width:100% }
+  .pm .pm-browser { gap:5px }
+  .pm .pm-browser .pm-button { padding:6px 8px; min-height:40px }
+  .pm .presets-panel .preset-card { padding:10px; gap:8px }
+  .pm .pm-list .preset-card { grid-template-columns:minmax(0,1fr) auto }
+  .pm .pm-list .preset-card .pm-title { grid-column:1/-1 }
+  .pm .pm-list .preset-card .param-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px }
+  .pm .pm-list .param-list .pm-reading:last-child { display:none }
+  .pm .preset-card .pm-reading { font-size:12px }
+  .pm .preset-card .download-button { padding:6px 9px; min-height:40px }
+  body.pm #presets-panel.is-pack #preset-list:not(.pm-list) { grid-template-columns:minmax(0,1fr) }
+  .pm .pm-details summary { font-size:12px }
+  .pm .workflow-grid .waveform-actions { gap:5px; flex-direction:row }
+  .pm .pm-seek { min-width:30px }
+  .pm .analytics-consent { grid-template-columns:1fr; padding:10px; gap:6px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm *, .pm *::before, .pm *::after { transition:none !important; animation:none !important }
+}
+.pm .pm-context { margin:0 auto 0 4px; font-size:13px; color:var(--muted); overflow-wrap:anywhere }
+.pm .pm-context::first-letter { text-transform:uppercase }
+.pm .pm-mobile-status { display:none }
+.pm .pm-actions .pm-jump { white-space:nowrap }
+.pm .hero .mode-tab .mode-copy { min-width:0 }
+.pm .hero .mode-tab[href] { cursor:pointer }
+.pm .workflow-grid .pro-variation-controls input:checked + i { color:var(--ink) }
+@media (max-width:940px) {
+  .pm #presets-panel > .section-head { flex-wrap:wrap }
+  .pm .pm-context { margin:0 }
+}
+@media (max-width:720px) {
+  .pm .pm-actions .section-actions { flex-wrap:wrap }
+  .pm .pm-mobile-status:not(:empty) { display:block; font-size:12px; color:var(--muted); width:100%; overflow-wrap:anywhere; text-align:center; max-height:3em; overflow:auto }
+  .pm .shell { padding-bottom:calc(124px + env(safe-area-inset-bottom)) }
+  .pm :is(input,button,summary,select,[tabindex]) { scroll-margin-bottom:124px }
+  .pm .preset-card { scroll-margin-top:155px }
+  .pm .workflow-grid .pm-steps button { padding:5px 8px }
+}
+/* Anchor help to the slider row, so a long hint cannot widen the page. */
+.pm .workflow-grid .control-grid .control { position:relative }
+.pm .workflow-grid .control-grid .info-tooltip { position:static }
+.pm .workflow-grid .control-grid .info-tooltip::after {
+  inset:auto 0 calc(100% + 4px) auto;
+  transform:none;
+  width:min(270px,100%);
+  box-sizing:border-box;
+}
+@media (min-width:721px) and (max-width:940px) {
+  .pm .pm-actions .section-actions {
+    position:fixed; z-index:6; bottom:0; left:0; width:100%; padding:10px 20px;
+    background:var(--surface); border-top:1px solid var(--line); box-shadow:0 -4px 20px #0001;
+  }
+  .pm .pm-mobile-status { display:block; flex:1; text-align:left; color:var(--muted); font-size:12px; overflow-wrap:anywhere }
+  .pm:has(.presets-panel.has-results) .pm-jump { display:block }
+  .pm .shell { padding-bottom:105px }
+  .pm :is(input,button,summary,select,[tabindex]) { scroll-margin-bottom:90px }
+}

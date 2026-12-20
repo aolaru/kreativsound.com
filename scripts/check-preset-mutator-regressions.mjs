@@ -1,8 +1,10 @@
+import { checkRecipes } from "./check-preset-recipes.mjs";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import vm from "node:vm";
 
 export async function checkPresetRegressions(edition) {
+  await checkRecipes(edition);
   const base = new URL(`../apps/${edition}/public/`, import.meta.url);
   const load = (file) => import(new URL(file, base));
   const read = (file) => readFile(new URL(file, base), "utf8");
@@ -85,9 +87,12 @@ export async function checkPresetRegressions(edition) {
     elements, escapeHtml: common.escapeHtml, synthTargetDetails: common.synthTargetDetails,
   });
   assert(!elements.sourceMetrics.innerHTML.includes(marker), `${edition}: imported metadata must render as text`);
-  assert(app.includes("escapeHtml(variant.name)"), `${edition}: result names must render as text`);
-  for (const file of ["app.js", "audio/app.js"]) assert((await read(file)).includes("escapeHtml(preset.name)"), `${edition}: ${file} result names must render as text`);
-
+  const workspace = await readFile(new URL("../public/preset-workspace.js", import.meta.url), "utf8");
+  assert(workspace.includes('node("h3", "pm-name", item.name)') && workspace.includes("element.textContent = text"));
+  assert(!workspace.includes("innerHTML"), "Result metadata must be rendered as text");
+  for (const file of ["app.js", "audio/app.js", "mutate/app.js"]) {
+    assert((await read(file)).includes("renderResults({"), edition + ": use the safe shared result renderer");
+  }
   const workerSource = await read("service-worker.js");
   const currentCache = /const CACHE_NAME = "([^"]+)"/.exec(workerSource)[1];
   const handlers = {}, deleted = [];

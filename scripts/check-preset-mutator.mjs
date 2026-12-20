@@ -142,13 +142,19 @@ function validateRenderedGeneratedPreset(seed, preset, label) {
   const activeModulations = Array.isArray(settings.modulations)
     ? settings.modulations.filter((modulation) => modulation?.destination || modulation?.source)
     : [];
-  assert(activeModulations.length === 0, `${label}: generated preset should not inherit seed modulation routes`);
+  assert(activeModulations.length === 1 && activeModulations[0].source === "lfo_1" &&
+    activeModulations[0].destination === "filter_1_cutoff", `${label}: only the generated filter route should remain`);
   assert(settings.osc_3_on === (preset.parameterMap.osc_3_on ? 1 : 0), `${label}: generated preset should apply the selected third-oscillator architecture`);
   assert(settings.sample_on === 0 && settings.sample_level === 0, `${label}: generated preset should disable inherited samples`);
   assert(settings.filter_2_on === 0, `${label}: generated preset should disable the unused second filter`);
 
   for (const [key, range] of Object.entries(generatedParameterRanges)) {
-    validateRange(`${label}: rendered`, key, payload.data.settings[key], range);
+    if (key.startsWith("noise_")) {
+      assert(!Object.hasOwn(settings, key), "Internal noise controls must not be written to Vital");
+      continue;
+    }
+    const native = /^env_1_(attack|decay|release)$/.test(key) ? [0, 2.37842] : range;
+    validateRange(`${label}: rendered`, key, settings[key], native);
   }
 }
 
@@ -160,7 +166,8 @@ function validateMutatedVariant(variant, label) {
   assert(variant.groupLabel && typeof variant.groupLabel === "string", `${label}: missing group label`);
 
   for (const key of variant.changedParameters) {
-    const config = parameterConfigForKey(key);
+    const config = /^modulation_\d+_amount$/.test(key) ? { low: -1, high: 1 } :
+      /^lfo_\d+_frequency$/.test(key) ? { low: -5, high: 6 } : parameterConfigForKey(key);
     assert(Boolean(config), `${label}: ${key} is not a safe mutation parameter`);
     if (!config) {
       continue;

@@ -1,10 +1,11 @@
+import { mountWorkspace, renderResults } from "/preset-workspace.js";
+import { generatedParameters } from "../../preset-engine/generated.js";
 import { PresetMutatorKnob } from "./preset-mutator-knob.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
 import { applySynthTheme, familyLabel, noteName, synthTargetDetails, escapeHtml } from "./engine/common.js";
 import {
   buildScratchFreePack,
   buildScratchProfile,
-  SCRATCH_FREE_VARIANT_LIMIT,
 } from "./engine/scratch-engine.js";
 import { createVitalPresetBlob, SEED_BY_FAMILY } from "./engine/vital-export.js";
 import { createSerum2PresetBlob } from "./engine/serum2-export.js";
@@ -64,7 +65,6 @@ window.mutatorSuite?.confirmBeforeLeaving(() => (state.presets.length || state.i
   ? "Leaving clears this session’s settings and results. Download any presets you want to keep."
   : "");
 
-const FREE_VARIANT_LIMIT = SCRATCH_FREE_VARIANT_LIMIT;
 const ANALYTICS_MODE = "scratch";
 const diagnostics = createPresetDiagnostics({ edition: "lite", mode: "scratch", getContext: () => ({ synth: elements.synthSelect.value }) });
 
@@ -189,45 +189,12 @@ function renderProfile(profile) {
 }
 
 function renderPresets(presets) {
-  elements.presetList.innerHTML = "";
-  elements.presetsPanel.classList.toggle("has-results", presets.length > 0);
-  elements.presetsPanel.classList.toggle("is-pack", presets.length > FREE_VARIANT_LIMIT);
-  if (!presets.length) {
-    const synth = synthTargetDetails(elements.synthSelect.value);
-    elements.presetList.innerHTML = `<p class="empty-state">Click <strong>Generate 3 Variants</strong> to create from-scratch ${synth.name} starting points.</p>`;
-    return;
-  }
-
-  for (const preset of presets) {
-    const synth = synthTargetDetails(elements.synthSelect.value);
-    const card = document.createElement("article");
-    card.className = "preset-card";
-    card.innerHTML = `
-      <div class="preset-head">
-        <div>
-          <p class="preset-role">${escapeHtml(preset.roleLabel)}</p>
-          <p class="preset-family">${escapeHtml(preset.family)}</p>
-          <h3 class="preset-name">${escapeHtml(preset.name)}</h3>
-        </div>
-      </div>
-      <p class="preset-summary">${escapeHtml(preset.summary)}</p>
-      <div class="preset-quality-score">
-        <span><strong>Direction</strong> ${escapeHtml(preset.roleLabel)}</span>
-        <span><strong>Best use</strong> ${bestUseForPreset(preset)}</span>
-      </div>
-      <p class="preset-quality">Built from the selected intent profile, then biased toward ${preset.roleLabel.toLowerCase()} behavior.</p>
-      <div class="param-list">${preset.parameters.map(([label, value]) => `<div class="param-row"><span>${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`).join("")}</div>
-      <div class="preset-actions">
-        <button class="download-button" type="button">
-          <span class="download-badge" aria-hidden="true">${synth.badge}</span>
-          <span>Download ${synth.extension}</span>
-        </button>
-      </div>
-    `;
-    card.querySelector(".download-button").addEventListener("click", () => downloadPreset(preset));
-    diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value });
-    elements.presetList.appendChild(card);
-  }
+  renderResults({
+    items: presets, synth: synthTargetDetails(elements.synthSelect.value),
+    parameters: preset => preset.accurate ? generatedParameters(preset, elements.synthSelect.value) : preset.parameters,
+    download: downloadPreset,
+    report: (card, preset) => diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value }),
+  });
 }
 
 function renderResultSetToolbar() {
@@ -245,8 +212,8 @@ function renderResultSetToolbar() {
   elements.latestSetButton.hidden = isLatest;
 }
 
-function storeResultSet(presets, seed = state.variationSeed) {
-  state.resultSets.push({ seed, presets, controls: variationSettings.readControls() });
+function storeResultSet(presets, seed, settingsVersion) {
+  state.resultSets.push({ seed, presets, settingsVersion, controls: variationSettings.readControls() });
   if (state.resultSets.length > 3) {
     state.resultSets.shift();
   }
@@ -264,19 +231,6 @@ function showResultSet(index) {
   renderPresets(state.presets);
   renderResultSetToolbar();
   updateStatus(`Showing set ${index + 1} of ${state.resultSets.length}.`);
-}
-
-function bestUseForPreset(preset) {
-  if (preset.familyKey === "bass") {
-    return "Low-end starts and bass sketches";
-  }
-  if (preset.familyKey === "pluck") {
-    return "Keys, pulses, and melodic hooks";
-  }
-  if (preset.familyKey === "texture") {
-    return "Drones, FX beds, and transitions";
-  }
-  return "Pads, cues, and atmospheric layers";
 }
 
 function seedUrlForFamily(family) {
@@ -382,13 +336,13 @@ function setLoading(isLoading) {
   variationSettings.sync();
 }
 
-function buildResultSet(seed) {
+function buildResultSet(seed, settingsVersion = 3) {
   const profile = currentProfile();
   const context = { synth: elements.synthSelect.value, seed, profile };
   diagnostics.beginGeneration(context);
-  const presets = buildScratchFreePack(profile, seed);
+  const presets = buildScratchFreePack(profile, seed, { accurate: settingsVersion === 3 });
   diagnostics.capture(presets, context, { buildPreset: buildPresetBlob });
-  storeResultSet(presets, seed);
+  storeResultSet(presets, seed, settingsVersion);
   renderPresets(presets);
   updateStatus("3 variants ready.");
   return presets;
@@ -495,7 +449,7 @@ const variationSettings = bindPresetVariation({
   getSet: () => state.resultSets[state.activeSetIndex],
   getSource: () => null,
   isBusy: () => state.isGenerating,
-  apply({ synth, seed, controls }) {
+  apply({ synth, seed, controls, settingsVersion }) {
     variationSettings.setControls(controls);
     mutationKnob.update(controls.amount, { immediate: true });
     elements.synthSelect.value = synth;
@@ -508,7 +462,7 @@ const variationSettings = bindPresetVariation({
     refreshProfile();
     syncSynthTargetUi();
     renderResultSetToolbar();
-    if (seed !== null) buildResultSet(seed);
+    if (seed !== null) buildResultSet(seed, settingsVersion);
     else updateStatus("Settings opened. Generate 3 variants when ready.");
   },
 });
@@ -555,3 +509,5 @@ refreshProfile();
 syncSynthTargetUi();
 renderPresets([]);
 renderResultSetToolbar();
+
+mountWorkspace({ knob: mutationKnob, settings: variationSettings });

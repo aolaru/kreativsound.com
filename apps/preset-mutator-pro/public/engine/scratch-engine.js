@@ -1,3 +1,4 @@
+import { guideProfile, prepareGenerated } from "../../../preset-engine/generated.js";
 import { buildDiversePack, clamp, familyLabel, lerp, noteName, titleCase, vary } from "./common.js";
 import { chooseVelvetTemplate } from "./velvet-template-library.js";
 import { directionScale, finishGeneratedVariant, normalizeVariationOptions, shapeForDirection } from "./variation-controls.js";
@@ -137,15 +138,20 @@ export function buildScratchPresetSummary({ family, brightness, movement, width,
 
 export function mapScratchProfileToVital(profile, index, roleLabel, spread = 1) {
   const generationSeed = profile.generationSeed ?? 0;
-  const brightness = vary(profile.brightness, 0.08 * spread, index, 1, 0, 1, generationSeed);
-  const body = vary(profile.body, 0.07 * spread, index, 2, 0, 1, generationSeed);
-  const attack = vary(profile.attack, 0.08 * spread, index, 3, 0, 1, generationSeed);
-  const sustain = vary(profile.sustain, 0.08 * spread, index, 4, 0, 1, generationSeed);
-  const movement = vary(profile.movement, 0.11 * spread, index, 5, 0, 1, generationSeed);
-  const noise = vary(profile.noise, 0.08 * spread, index, 6, 0, 1, generationSeed);
-  const width = vary(profile.width, 0.09 * spread, index, 7, 0, 1, generationSeed);
-  const wetness = vary(profile.wetness, 0.06 * spread, index, 8, 0, 1, generationSeed);
-  const drive = vary(profile.drive, 0.05 * spread, index, 9, 0, 1, generationSeed);
+  const values = {
+    brightness: vary(profile.brightness, 0.08 * spread, index, 1, 0, 1, generationSeed),
+    body: vary(profile.body, 0.07 * spread, index, 2, 0, 1, generationSeed),
+    attack: vary(profile.attack, 0.08 * spread, index, 3, 0, 1, generationSeed),
+    sustain: vary(profile.sustain, 0.08 * spread, index, 4, 0, 1, generationSeed),
+    movement: vary(profile.movement, 0.11 * spread, index, 5, 0, 1, generationSeed),
+    noise: vary(profile.noise, 0.08 * spread, index, 6, 0, 1, generationSeed),
+    width: vary(profile.width, 0.09 * spread, index, 7, 0, 1, generationSeed),
+    wetness: vary(profile.wetness, 0.06 * spread, index, 8, 0, 1, generationSeed),
+    drive: vary(profile.drive, 0.05 * spread, index, 9, 0, 1, generationSeed),
+  };
+  const { brightness, body, attack, sustain, movement, noise, width, wetness, drive } = profile.accurate
+    ? guideProfile(profile.baseProfile, roleLabel, values, profile.directionScale)
+    : values;
   const family = profile.family;
   const voices = family === "bass" ? Math.round(lerp(1, 3, width)) : Math.round(lerp(2, 8, width));
   const detune = family === "bass" ? lerp(0.02, 0.1, width) : lerp(0.05, 0.28, width);
@@ -190,10 +196,10 @@ export function mapScratchProfileToVital(profile, index, roleLabel, spread = 1) 
       filter_1_drive: lerp(0.2, 3.2, body * 0.5 + noise * 0.5),
       filter_1_keytrack: family === "bass" ? 0.75 : lerp(0.12, 0.52, brightness),
       filter_1_mix: 1,
-      env_1_attack: clamp(envAttack / 2.5, 0.001, 1),
+      env_1_attack: clamp(envAttack / 2.5, profile.accurate ? 0 : 0.001, 1),
       env_1_decay: clamp(envDecay / 3.4, 0.02, 1),
       env_1_sustain: envSustain,
-      env_1_release: clamp(envRelease / 6.5, 0.03, 1),
+      env_1_release: clamp(envRelease / 6.5, profile.accurate ? 0 : 0.03, 1),
       chorus_dry_wet: Math.min(chorusMix, family === "bass" ? 0.18 : 0.56),
       chorus_mod_depth: clamp(0.12 + width * 0.6, 0, 1),
       chorus_feedback: clamp(0.08 + movement * 0.4, 0, 0.95),
@@ -240,13 +246,16 @@ export function shapeScratchProfile(base, recipe, index) {
 
 export function buildScratchProPack(profile, generationSeed = 0, rawOptions = {}) {
   const options = normalizeVariationOptions(rawOptions);
+  if (rawOptions.accurate !== false) profile = { ...profile, accurate: true, baseProfile: profile, directionScale: directionScale(options) };
   const reference = mapScratchProfileToVital({ ...profile, generationSeed: 0, topology: "foundation" }, 0, "Baseline", 0);
+  if (profile.accurate) prepareGenerated(reference);
   return buildDiversePack(SCRATCH_PRO_PACK_COUNT, (index, retry) => {
     const seededProfile = { ...profile, generationSeed: generationSeed + retry * 7919 };
     const recipe = PRO_RECIPES[index % PRO_RECIPES.length];
     const topology = PRO_TOPOLOGIES[Math.floor(index / PRO_RECIPES.length) % PRO_TOPOLOGIES.length];
     const shaped = shapeForDirection(profile, { ...shapeScratchProfile(seededProfile, recipe, index), topology }, index, options);
     const candidate = mapScratchProfileToVital(shaped, index, recipe.role, 1.15 * directionScale(options));
-    return finishGeneratedVariant(candidate, reference, options, index);
+    const preset = finishGeneratedVariant(candidate, reference, options, index);
+    return profile.accurate ? prepareGenerated(preset) : preset;
   }, options.direction === "stay-close" ? 0.003 : 0.01);
 }

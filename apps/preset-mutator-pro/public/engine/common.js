@@ -141,7 +141,24 @@ const DIVERSITY_PARAMETERS = [
   ["lfo_1_frequency", 8],
 ];
 
+// Use actual changes relative to the source for imported Vital batches.
+// Disabled, locked and untouched parameters shouldn't dilute the distance.
+function mutationDistance(left, right) {
+  const keys = new Set([...left.changedParameters, ...right.changedParameters]);
+  if (!keys.size) return 0;
+  let sum = 0;
+  for (const key of keys) {
+    const scale = /_cutoff$/.test(key) ? 48 : /_frame_spread$/.test(key) ? 128 :
+      /_drive$/.test(key) ? 20 : key === "phaser_mod_depth" ? 48 :
+      /_transpose$/.test(key) ? 12 : /_frequency$/.test(key) ? 8 : 1;
+    const difference = (left.data.settings[key] - right.data.settings[key]) / scale;
+    sum += difference ** 2;
+  }
+  return Math.sqrt(sum / keys.size);
+}
+
 export function presetParameterDistance(left, right) {
+  if (left.accurate && right.accurate && left.data && right.data) return mutationDistance(left, right);
   if (left.topology !== right.topology) {
     return 1;
   }

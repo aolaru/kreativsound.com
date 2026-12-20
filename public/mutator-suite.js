@@ -21,9 +21,10 @@ if (toolSwitcher) {
     ["song", "Song Mutator", "/tools/wave-mutator/song-mutator/"],
   ]) {
     const link = document.createElement("a");
-    link.href = href;
+    const presetPro = id === "preset" && suiteNav.dataset.mutatorTool === "preset-pro";
+    link.href = presetPro ? "/preset-mutator-pro/" : href;
     link.textContent = label;
-    if (suiteNav.dataset.mutatorTool === id) link.setAttribute("aria-current", "page");
+    if (presetPro || suiteNav.dataset.mutatorTool === id) link.setAttribute("aria-current", "page");
     if (id === "song") {
       const badge = document.createElement("span");
       badge.className = "mutator-suite-badge";

@@ -1,3 +1,4 @@
+import { directedValue, pigmentsZone } from "../../../preset-engine/mutation.js";
 import { registerSemitones, clamp, createRng, hashString, slugifyFilename } from "./common.js";
 import { PRO_PACK_ROLES } from "./preset-mutate-engine.js";
 import { directionScale, isComponentLocked, mutationParameterAllowed, normalizeVariationOptions, pigmentsComponent, reimagineBias } from "./variation-controls.js";
@@ -366,7 +367,7 @@ function strategyValue(strategy, zone) {
   return 0;
 }
 
-export function generatePigmentsPresetVariants({ sourcePreset, strategy, variationSeed = 0, variationOptions = {} }) {
+export function generatePigmentsPresetVariants({ accurate = true, sourcePreset, strategy, variationSeed = 0, variationOptions = {} }) {
   const options = normalizeVariationOptions(variationOptions);
   const parameters = Object.entries(SAFE_MUTATION_PARAMETERS).filter(([key, config]) =>
     readPigmentsParameter(sourcePreset.presetText, key) !== null && mutationParameterAllowed(key, config.zone, options, pigmentsComponent));
@@ -380,6 +381,18 @@ export function generatePigmentsPresetVariants({ sourcePreset, strategy, variati
     for (const [key, config] of parameters) {
       const current = readPigmentsParameter(presetText, key);
       if (current === null || amount === 0) continue;
+      if (accurate) {
+        const section = key.split("_")[0];
+        if (readPigmentsParameter(sourcePreset.presetText, section + "_Bypass") === 1) continue;
+        if (section === "LFO1" && Object.values(options.locks).some(Boolean)) continue;
+        const bounds = { ...config, zone: pigmentsZone(key, config.zone) };
+        const next = directedValue(current, bounds, role, strategy, rng, directionScale(options));
+        if (next !== current) {
+          presetText = setPigmentsParameter(presetText, key, next);
+          if (readPigmentsParameter(presetText, key) !== current) changedParameters.push(key);
+        }
+        continue;
+      }
       const span = config.high - config.low;
       const roleBias = config.zone === "tone"
         ? role.toneBias ?? 0

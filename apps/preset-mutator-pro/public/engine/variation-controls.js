@@ -16,7 +16,7 @@ export function normalizeVariationOptions(options = {}) {
 }
 
 export function vitalComponent(key) {
-  if (/^(osc_\d+_|noise_|sample$|wavetables$)/.test(key)) return "oscillators";
+  if (/^(osc_\d+_|noise_|sample_|sample$|wavetables$)/.test(key)) return "oscillators";
   if (/^env_\d+_/.test(key)) return "envelopes";
   if (/^filter_[12]_/.test(key)) return "filters";
   if (/^(chorus_|delay_|reverb_|distortion_|compressor_|flanger_|phaser_|eq_|filter_fx_|effect_)/.test(key)) return "effects";

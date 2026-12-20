@@ -1,3 +1,4 @@
+import { directedValue, serumActive, serumMotion, serumZone } from "../../../preset-engine/mutation.js";
 import { focusedMutation, focusedRoleDescription } from "./focused-mutation.js";
 import { registerSemitones, clamp, createRng, hashString, sanitizeFileName } from "./common.js";
 import { FREE_VARIANT_ROLES } from "./preset-mutate-engine.js";
@@ -346,7 +347,7 @@ function developSerumMotion(data, amount, changedParameters) {
   }
 }
 
-export function generateSerum2PresetVariants({ sourcePreset, strategy, controls = {}, variationSeed = 0, focused = false }) {
+export function generateSerum2PresetVariants({ accurate = true, sourcePreset, strategy, controls = {}, variationSeed = 0, focused = false }) {
   const summary = sourcePreset.summary || summarizeSerum2Preset(sourcePreset);
   return FREE_VARIANT_ROLES.map((role, index) => {
     const data = cloneData(sourcePreset.data);
@@ -360,6 +361,16 @@ export function generateSerum2PresetVariants({ sourcePreset, strategy, controls 
       if (raw === undefined || raw === null || amount === 0) continue;
       const current = Number(raw);
       if (!Number.isFinite(current)) {
+        continue;
+      }
+      if (accurate) {
+        if (typeof raw !== "number" || !serumActive(data, parameter.path) || /master level|detune$/.test(parameter.label)) continue;
+        const bounds = { ...parameter, zone: serumZone(parameter.label) };
+        const next = directedValue(current, bounds, role, strategy, rng, 1);
+        if (next !== current) {
+          setPath(data, parameter.path, next);
+          changedParameters.push(parameter.label);
+        }
         continue;
       }
       const span = parameter.high - parameter.low;
@@ -377,8 +388,11 @@ export function generateSerum2PresetVariants({ sourcePreset, strategy, controls 
         changedParameters.push(parameter.label);
       }
     }
-    if (focused && role.key === "more-motion" && amount > 0) developSerumMotion(data, amount, changedParameters);
+    if (!accurate && focused && role.key === "more-motion" && amount > 0) developSerumMotion(data, amount, changedParameters);
 
+    if (accurate) {
+      serumMotion(data, role, amount, changedParameters);
+    }
     const baseName = summary.name.replace(/\s+\/\s+(Closest|Darker|More Motion)$/i, "").trim();
     const name = `${baseName} / ${role.nameSuffix}`;
     const description = focused ? focusedRoleDescription(role.key) : `${role.label} Serum 2 variant generated locally from ${summary.name}.`;

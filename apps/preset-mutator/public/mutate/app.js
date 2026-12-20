@@ -1,3 +1,5 @@
+import { mountWorkspace, renderResults } from "/preset-workspace.js";
+import { summarizeVariantFocus } from "../../../preset-engine/mutation.js";
 import { PresetMutatorKnob } from "../preset-mutator-knob.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
 import { bindPresetVariation, presetSourceIdentity } from "../variation-settings.js?v=2";
@@ -15,7 +17,7 @@ import {
   createSerum2VariantBlob,
   parseSerum2Preset,
 } from "../engine/serum2-export.js";
-import { generatePigmentsPresetVariants } from "../engine/pigments-format.js";
+import { generatePigmentsPresetVariants, readPigmentsParameter } from "../engine/pigments-format.js";
 import {
   createPigmentsVariantBlob,
   parsePigmentsBank,
@@ -53,6 +55,7 @@ const elements = {
   presetSummary: document.querySelector("#preset-summary"),
   mutationKnob: document.querySelector("#mutation-knob"),
   amountRange: document.querySelector("#amount-range"),
+  preservePitch: document.querySelector("#preserve-pitch"),
   brightnessRange: document.querySelector("#brightness-range"),
   brightnessValue: document.querySelector("#brightness-value"),
   motionRange: document.querySelector("#motion-range"),
@@ -162,10 +165,6 @@ function amountLabel(value) {
   return "Extreme";
 }
 
-function currentActionLabel() {
-  return "Generate 3 Variants";
-}
-
 function updateControlLabels() {
   elements.brightnessValue.textContent = toPercent(elements.brightnessRange.value);
   elements.motionValue.textContent = toPercent(elements.motionRange.value);
@@ -241,28 +240,8 @@ function renderStrategyMetrics() {
     .join("");
 }
 
-function summarizeVariantFocus(variant) {
-  const changed = variant.changedParameters.join(" ").toLowerCase();
-  const focus = [];
-
-  if (/(cutoff|resonance|transpose|tune|keytrack|pre_)/.test(changed)) {
-    focus.push("tone");
-  }
-  if (/(attack|decay|release|wave_frame|feedback|mod_depth|frame_spread)/.test(changed)) {
-    focus.push("motion");
-  }
-  if (/(distortion|drive)/.test(changed)) {
-    focus.push("grit");
-  }
-  if (/(stereo|spread|mix|reverb|delay|chorus|dry_wet|size)/.test(changed)) {
-    focus.push("space");
-  }
-
-  const summary = focus.length ? focus.join(", ") : "core voicing";
-  return `Focus: ${summary} with a ${variant.role.label.toLowerCase()} mutation spread.`;
-}
-
 function updateSourceUi() {
+  elements.preservePitch.closest("label").hidden = state.sourceFormat !== "vital";
   applySynthTheme(state.sourceFormat);
   if (!state.sourcePreset) {
     elements.presetDropZone.classList.remove("has-preset");
@@ -307,12 +286,12 @@ function buildStrategyWeights() {
   });
 }
 
-function generateVariants(focused) {
+function generateVariants(focused, accurate) {
   diagnostics.beginGeneration({ synth: state.sourceFormat, seed: state.variationSeed, controls: buildStrategyWeights() }, { sourceFile: state.sourceFile });
   if (state.sourceFormat === "pigments") {
     return generatePigmentsPresetVariants({
       sourcePreset: state.sourcePreset,
-      focused,
+      focused, accurate,
       strategy: buildStrategyWeights(),
       variationSeed: state.variationSeed,
     });
@@ -320,7 +299,7 @@ function generateVariants(focused) {
   if (state.sourceFormat === "serum2") {
     return generateSerum2PresetVariants({
       sourcePreset: state.sourcePreset,
-      focused,
+      focused, accurate,
       strategy: buildStrategyWeights(),
       variationSeed: state.variationSeed,
       controls: {
@@ -334,8 +313,9 @@ function generateVariants(focused) {
     });
   }
   return createPresetVariants({
+    preservePitch: elements.preservePitch.checked,
     sourcePreset: state.sourcePreset,
-    focused,
+    focused, accurate,
     strategy: buildStrategyWeights(),
     variationSeed: state.variationSeed,
     controls: {
@@ -382,103 +362,12 @@ async function downloadVariant(variant) {
 }
 
 function renderVariants() {
-  if (!state.generatedVariants.length) {
-    elements.presetList.innerHTML = `<p class="empty-state">Choose one preset, then click <strong>${currentActionLabel()}</strong> to create new playable mutations.</p>`;
-    return;
-  }
-
-  elements.presetList.innerHTML = "";
-  const synth = synthTargetDetails(state.sourceFormat);
-  const groups = new Map();
-  for (const variant of state.generatedVariants) {
-    const key = variant.groupKey || "free";
-    if (!groups.has(key)) {
-      groups.set(key, {
-        label: variant.groupLabel,
-        description: variant.groupDescription,
-        variants: [],
-      });
-    }
-    groups.get(key).variants.push(variant);
-  }
-
-  for (const [key, group] of groups.entries()) {
-    const section = document.createElement("section");
-    section.className = "preset-group";
-    const shouldStartOpen = true;
-    const listId = `preset-group-${key}`;
-
-    section.innerHTML = `
-      <button class="preset-group-head" type="button" aria-expanded="${shouldStartOpen}" aria-controls="${listId}">
-        <div>
-          <h3>${group.label} <span class="preset-group-count">${group.variants.length}</span></h3>
-          <p>${group.description}</p>
-        </div>
-        <span class="preset-group-toggle-label">${shouldStartOpen ? "Hide variants" : "Show variants"}</span>
-      </button>
-      <div class="preset-group-list${shouldStartOpen ? "" : " hidden"}" id="${listId}"></div>
-    `;
-
-    const list = section.querySelector(".preset-group-list");
-    for (const variant of group.variants) {
-      const card = document.createElement("article");
-      card.className = "preset-card";
-      card.innerHTML = `
-        <div class="preset-card-header">
-          <div>
-            <span class="preset-role">${variant.role.label}</span>
-            <h3>${escapeHtml(variant.name)}</h3>
-            <p class="preset-subline">${escapeHtml(variant.description)}</p>
-          </div>
-        </div>
-        <p class="preset-quality">${summarizeVariantFocus(variant)} Mutation Amount controls how far this variant moves from the source preset.</p>
-        <div class="preset-metrics">
-          <div>
-            <span class="metric-label">Changes</span>
-            <strong>${variant.changedParameters.length}</strong>
-          </div>
-          <div>
-            <span class="metric-label">Direction</span>
-            <strong>${variant.groupLabel}</strong>
-          </div>
-          <div>
-            <span class="metric-label">Format</span>
-            <strong>${synth.name}</strong>
-          </div>
-          <div>
-            <span class="metric-label">Best use</span>
-            <strong>${bestUseForVariant(variant)}</strong>
-          </div>
-        </div>
-        <div>
-          <span class="metric-label">Key changed parameters</span>
-          <div class="chip-list">
-            ${variant.changedParameters.slice(0, 8).map((item) => `<span class="chip">${escapeHtml(item.replace(/_/g, " "))}</span>`).join("")}
-          </div>
-        </div>
-        <div class="preset-actions">
-          <button class="download-button" type="button">
-            <span class="download-badge">${synth.badge}</span>
-            <span>Download ${synth.extension}</span>
-          </button>
-        </div>
-      `;
-      card.querySelector(".download-button").addEventListener("click", () => downloadVariant(variant));
-      diagnostics.bindResult(card, variant);
-      list.appendChild(card);
-    }
-
-    const toggle = section.querySelector(".preset-group-head");
-    const toggleLabel = section.querySelector(".preset-group-toggle-label");
-    toggle.addEventListener("click", () => {
-      const expanded = toggle.getAttribute("aria-expanded") === "true";
-      toggle.setAttribute("aria-expanded", String(!expanded));
-      list.classList.toggle("hidden", expanded);
-      toggleLabel.textContent = expanded ? "Show variants" : "Hide variants";
-    });
-
-    elements.presetList.appendChild(section);
-  }
+  renderResults({
+    items: state.generatedVariants, synth: synthTargetDetails(state.sourceFormat),
+    source: state.sourcePreset, readPigmentsParameter,
+    focus: summarizeVariantFocus, download: downloadVariant,
+    report: (card, variant) => diagnostics.bindResult(card, variant),
+  });
 }
 
 function renderResultSetToolbar() {
@@ -522,25 +411,6 @@ function showResultSet(index) {
   renderVariants();
   renderResultSetToolbar();
   elements.status.textContent = `Showing set ${index + 1} of ${state.resultSets.length}.`;
-}
-
-function bestUseForVariant(variant) {
-  if (variant.groupKey === "closest") {
-    return "Safer alternates";
-  }
-  if (variant.groupKey === "darker") {
-    return "Darker cue layers";
-  }
-  if (variant.groupKey === "brighter") {
-    return "Clearer lead parts";
-  }
-  if (variant.groupKey === "wider") {
-    return "Wide layers";
-  }
-  if (variant.groupKey === "dirtier") {
-    return "Edge and grit";
-  }
-  return "Exploration";
 }
 
 async function loadPreset(file) {
@@ -624,9 +494,9 @@ function setGenerationLoadingState(isLoading) {
   variationSettings.sync();
 }
 
-function buildResultSet(seed, settingsVersion = 2) {
+function buildResultSet(seed, settingsVersion = 3) {
   state.variationSeed = seed;
-  const variants = generateVariants(settingsVersion === 2);
+  const variants = generateVariants(settingsVersion === 2, settingsVersion === 3);
   diagnostics.capture(variants, { synth: state.sourceFormat, seed, controls: buildStrategyWeights() }, { sourceFile: state.sourceFile, buildPreset: buildVariantBlob });
   storeResultSet(variants, settingsVersion);
   state.lastGenerationMode = "standard";
@@ -770,6 +640,7 @@ const mutationKnob = new PresetMutatorKnob(elements.mutationKnob, {
 const variationSettings = bindPresetVariation({
   mode: "mutate",
   fields: {
+    preservePitch: elements.preservePitch,
     amount: elements.amountRange, brightness: elements.brightnessRange, motion: elements.motionRange,
     attack: elements.attackRange, width: elements.widthRange, dirt: elements.dirtRange,
   },
@@ -801,3 +672,5 @@ updateSourceUi();
 renderVariants();
 renderResultSetToolbar();
 bindDropZone();
+
+mountWorkspace({ knob: mutationKnob, settings: variationSettings });

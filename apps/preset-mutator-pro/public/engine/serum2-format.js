@@ -1,3 +1,4 @@
+import { directedValue, serumActive, serumMotion, serumZone } from "../../../preset-engine/mutation.js";
 import { registerSemitones, clamp, createRng, hashString, sanitizeFileName } from "./common.js";
 import { PRO_PACK_ROLES } from "./preset-mutate-engine.js";
 import { directionScale, mutationParameterAllowed, normalizeVariationOptions, reimagineBias, restoreLockedSerumComponents, serumComponent } from "./variation-controls.js";
@@ -351,7 +352,7 @@ function zoneBias(strategy, role, zone) {
   return strategyBias + roleBias;
 }
 
-export function generateSerum2PresetVariants({ sourcePreset, strategy, controls = {}, variationSeed = 0, variationOptions = {} }) {
+export function generateSerum2PresetVariants({ accurate = true, sourcePreset, strategy, controls = {}, variationSeed = 0, variationOptions = {} }) {
   const options = normalizeVariationOptions(variationOptions);
   const parameters = serumMutationParameters(sourcePreset.data).filter((parameter) =>
     mutationParameterAllowed(parameter.path.join("."), parameter.zone, options, serumComponent));
@@ -373,6 +374,16 @@ export function generateSerum2PresetVariants({ sourcePreset, strategy, controls 
       if (!Number.isFinite(current)) {
         continue;
       }
+      if (accurate) {
+        if (typeof raw !== "number" || !serumActive(data, parameter.path) || /master level|detune$/.test(parameter.label)) continue;
+        const bounds = { ...parameter, zone: serumZone(parameter.label) };
+        const next = directedValue(current, bounds, role, strategy, rng, directionScale(options));
+        if (next !== current) {
+          setPath(data, parameter.path, next);
+          changedParameters.push(parameter.label);
+        }
+        continue;
+      }
       const span = parameter.high - parameter.low;
       const directed = (zoneBias(strategy, role, parameter.zone) + reimagineBias(index, parameter.zone, options)) * span * 0.1 * role.multiplier * amount * directionScale(options);
       const random = (rng() * 2 - 1) * span * intensity;
@@ -383,6 +394,9 @@ export function generateSerum2PresetVariants({ sourcePreset, strategy, controls 
       }
     }
 
+    if (accurate && !Object.values(options.locks).some(Boolean)) {
+      serumMotion(data, role, amount * directionScale(options), changedParameters);
+    }
     const baseName = summary.name.replace(/\s+\/\s+(Closest|Darker|More Motion)$/i, "").trim();
     const name = `${baseName} / ${role.nameSuffix}`;
     const description = `${role.label} Serum 2 variant generated locally from ${summary.name}.`;

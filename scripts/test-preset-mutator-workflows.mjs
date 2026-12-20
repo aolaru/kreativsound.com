@@ -19,10 +19,15 @@ await context.route("https://api.gumroad.com/v2/licenses/verify", route => route
 }));
 await context.route(/^https:\/\/(?!api\.gumroad\.com)/, route => route.abort());
 const page = await context.newPage();
-page.on("dialog", dialog => dialog.accept());
+let dismissNext = false;
+page.on("dialog", dialog => {
+  const dismiss = dismissNext;
+  dismissNext = false;
+  return dismiss ? dialog.dismiss() : dialog.accept();
+});
 const errors = [];
 page.on("pageerror", error => { errors.push(error.message); console.error(error); });
-page.setDefaultTimeout(20000);
+page.setDefaultTimeout(60000);
 const fixture = await readFile("apps/preset-mutator/public/assets/seeds/vital/raw/KS Shadow Archive.vital");
 const audio = Buffer.alloc(44 + 44100 * 2);
 audio.write("RIFF", 0); audio.writeUInt32LE(audio.length - 8, 4); audio.write("WAVEfmt ", 8);
@@ -45,6 +50,25 @@ async function namedPresets(bytes) {
     [file.name.split("/").at(-1), await file.async("base64")])));
 }
 try {
+  await page.goto(origin + "/preset-mutator/");
+  await page.locator("[data-analytics-decline]").click();
+  await label("Generate 3 Variants").click();
+  await page.waitForFunction(() => document.querySelectorAll(".preset-card").length === 3);
+  const scratchSettings = JSON.parse(await download(label("Save variation settings")));
+  assert.equal(scratchSettings.settingsVersion, 3);
+  const firstScratch = page.locator(".preset-card .download-button").first();
+  const scratchBytes = await download(firstScratch);
+  const release = JSON.parse(scratchBytes).settings.env_1_release ** 4;
+  assert((await page.locator(".preset-card .param-list").first().innerText()).includes(release.toFixed(2) + " s"));
+  const oldScratch = { ...scratchSettings, settingsVersion: 1 };
+  await open(page.locator("[data-variation-file]"), Buffer.from(JSON.stringify(oldScratch)));
+  await page.getByText("Saved variation reopened.").waitFor();
+  assert.deepEqual(JSON.parse(await download(label("Save variation settings"))), oldScratch);
+  assert.notDeepEqual(await download(firstScratch), scratchBytes);
+  await open(page.locator("[data-variation-file]"), Buffer.from(JSON.stringify(scratchSettings)));
+  assert.deepEqual(await download(firstScratch), scratchBytes);
+  console.log("PASS Free Scratch matches displayed release and restores old and current recipes");
+
   await page.goto(origin + "/preset-mutator/audio/");
   await source("audio");
   await page.locator("#analysis-passage").waitFor();
@@ -54,11 +78,13 @@ try {
   await page.waitForFunction(() => document.querySelectorAll(".preset-card").length === 3);
   assert.match(await page.locator("#analysis-metrics").textContent(), /880 Hz/);
   const passageSettings = await download(label("Save variation settings"));
+  assert.equal(JSON.parse(passageSettings).settingsVersion, 3);
   assert.deepEqual(JSON.parse(passageSettings).settings.passage, { start: .55, end: .95 });
   const freeAudio = await download(page.locator(".preset-card .download-button").first());
   await page.goto(origin + "/preset-mutator/audio/");
   await open(page.locator("[data-variation-file]"), passageSettings);
   await page.getByText(/Choose the original audio file/).waitFor();
+  assert(await label("Choose original source").isVisible());
   await source("audio", true);
   await page.getByText("Saved variation reopened.").waitFor();
   assert.equal(await page.getByLabel("Start (seconds)").inputValue(), "0.55");
@@ -66,6 +92,18 @@ try {
   await label("Use whole clip").click();
   const savedPrevious = JSON.parse(await download(label("Save variation settings")));
   assert.deepEqual(savedPrevious.settings.passage, { start: .55, end: .95 });
+  await label("Restore displayed settings").click();
+  assert.equal(await page.getByLabel("Start (seconds)").inputValue(), "0.55");
+  const oldAudio = { ...JSON.parse(passageSettings), settingsVersion: 2 };
+  await open(page.locator("[data-variation-file]"), Buffer.from(JSON.stringify(oldAudio)));
+  await page.getByText("Saved variation reopened.").waitFor();
+  assert.deepEqual(JSON.parse(await download(label("Save variation settings"))), oldAudio);
+  assert.notDeepEqual(await download(page.locator(".preset-card .download-button").first()), freeAudio);
+  await label("Generate New Set").click();
+  await page.waitForFunction(() => document.querySelector("#result-set-label").textContent.includes("2 of 2"));
+  assert.equal(JSON.parse(await download(label("Save variation settings"))).settingsVersion, 3);
+  await label("View Previous Set").click();
+  assert.deepEqual(JSON.parse(await download(label("Save variation settings"))), oldAudio);
   console.log("PASS Free Audio analyzes the selected passage and recreates its preset after source relinking");
 
   await page.goto(origin + "/preset-mutator/mutate/");
@@ -73,17 +111,35 @@ try {
   await label("Generate 3 Variants").click();
   await page.waitForFunction(() => document.querySelectorAll(".preset-card").length === 3);
   const freePresetSettings = await download(label("Save variation settings"));
-  const v2 = JSON.parse(freePresetSettings);
-  assert.equal(v2.settingsVersion, 2);
+  const v3 = JSON.parse(freePresetSettings);
+  assert.equal(v3.settingsVersion, 3);
+  assert.equal(v3.settings.controls.preservePitch, true);
+  const legacyControls = { ...v3.settings.controls };
+  delete legacyControls.preservePitch;
   const freePreset = await download(page.locator(".preset-card .download-button").nth(1));
+  const inspector = page.locator(".preset-card").nth(1);
+  await inspector.locator("summary").click();
+  const cutoff = inspector.locator(".pm-full .pm-reading").filter({ hasText: "filter 1 cutoff" });
+  assert.equal(Number(await cutoff.locator("b").textContent()), Number(JSON.parse(freePreset).settings.filter_1_cutoff.toFixed(4)));
   assert.ok(JSON.parse(freePreset).settings.filter_1_cutoff < JSON.parse(fixture).settings.filter_1_cutoff);
-  await open(page.locator("[data-variation-file]"), Buffer.from(JSON.stringify({ ...v2, settingsVersion: 1 })));
-  await page.getByText("Saved variation reopened.").waitFor();
-  assert.equal(JSON.parse(await download(label("Save variation settings"))).settingsVersion, 1);
-  assert.notDeepEqual(await download(page.locator(".preset-card .download-button").nth(1)), freePreset);
+  for (const settingsVersion of [1, 2]) {
+    const legacy = { ...v3, settingsVersion, settings: { ...v3.settings, controls: legacyControls } };
+    await open(page.locator("[data-variation-file]"), Buffer.from(JSON.stringify(legacy)));
+    await page.getByText("Saved variation reopened.").waitFor();
+    assert.deepEqual(JSON.parse(await download(label("Save variation settings"))), legacy);
+    assert.notDeepEqual(await download(page.locator(".preset-card .download-button").nth(1)), freePreset);
+  }
   await open(page.locator("[data-variation-file]"), freePresetSettings);
   await page.getByText("Saved variation reopened.").waitFor();
   assert.deepEqual(await download(page.locator(".preset-card .download-button").nth(1)), freePreset);
+  await page.locator("#preserve-pitch").uncheck();
+  await label("Generate New Set").click();
+  await page.waitForFunction(() => document.querySelector("#result-set-label").textContent.includes("2 of 2"));
+  const pitchSettings = await download(label("Save variation settings"));
+  assert.equal(JSON.parse(pitchSettings).settings.controls.preservePitch, false);
+  await page.locator("#preserve-pitch").check();
+  await open(page.locator("[data-variation-file]"), pitchSettings);
+  await page.waitForFunction(() => !document.querySelector("#preserve-pitch").checked);
   console.log("PASS Free Preset uses distinct focused roles and reopens original and updated engine versions");
 
   for (const [mode, path] of [["scratch", ""], ["mutate", "mutate/"], ["audio", "audio/"]]) {
@@ -106,6 +162,8 @@ try {
     const batch = await download(label("Save batch settings"));
     const data = JSON.parse(batch);
     assert.equal(data.tool, "preset-mutator-pro");
+    assert.equal(data.settingsVersion, 2);
+    if (mode === "mutate") assert.equal(data.settings.controls.preservePitch, true);
     assert.equal(data.settings.mode, mode);
     assert.equal(data.settings.synth, "vital");
     assert.equal(data.settings.direction, "stay-close");
@@ -133,7 +191,137 @@ try {
     const fullAfter = await namedPresets(await download(page.locator("#download-pack")));
     assert.deepEqual(after, before);
     assert.deepEqual(fullAfter, fullBefore);
+    const oldBatch = { ...data, settingsVersion: 1 };
+    delete oldBatch.settings.controls.preservePitch;
+    await open(page.locator("[data-pro-batch] input[type=file]"), Buffer.from(JSON.stringify(oldBatch)));
+    assert.deepEqual(JSON.parse(await download(label("Save batch settings"))), oldBatch);
+    assert.equal(await page.locator("[data-shortlist]:checked").count(), 2);
+    const oldSelected = await namedPresets(await download(label("Export selected")));
+    assert.notDeepEqual(Object.values(oldSelected), Object.values(before));
     console.log("PASS Pro", mode, "restores all 32 native presets and the two-item shortlist");
+  }
+  for (const edition of ["preset-mutator", "preset-mutator-pro"]) {
+    const pro = edition.endsWith("-pro");
+    const save = label(pro ? "Save batch settings" : "Save variation settings");
+    const input = page.locator(pro ? "[data-pro-batch] input[type=file]" : "[data-variation-file]");
+    const first = page.locator(".preset-card .download-button:visible").first();
+    for (const synth of ["serum2", "pigments"]) {
+      await page.goto(origin + "/" + edition + "/");
+      if (pro) await page.waitForFunction(() => !document.querySelector("[data-pro-batch] [data-open]").disabled);
+      await page.locator(`[data-synth-target="${synth}"]`).click();
+      await (pro ? page.locator("#generate-pack") : label("Generate 3 Variants")).click();
+      const native = await download(first);
+      assert.equal(native.subarray(0, synth === "serum2" ? 8 : 2).toString(), synth === "serum2" ? "XferJson" : "PK");
+      const settings = await download(save);
+      assert.equal(JSON.parse(settings).settings.synth, synth);
+      await open(input, settings);
+      await page.getByText(pro ? "Saved Pro batch reopened." : "Saved variation reopened.").waitFor();
+      assert.deepEqual(await download(first), native);
+
+      await page.goto(origin + "/" + edition + "/mutate/");
+      if (pro) await page.waitForFunction(() => !document.querySelector("[data-pro-batch] [data-open]").disabled);
+      const sourceFile = { name: synth === "serum2" ? "test.SerumPreset" : "test.pgtx", mimeType: "application/octet-stream", buffer: native };
+      await page.locator("#file-input").setInputFiles(sourceFile);
+      await (pro ? page.locator("#generate-pack") : label("Generate 3 Variants")).click();
+      const mutated = await download(first);
+      assert(await page.locator("#preserve-pitch").isHidden());
+      const saved = await download(save);
+      await open(input, saved);
+      await page.getByText(pro ? "Saved Pro batch reopened." : "Saved variation reopened.").waitFor();
+      assert.deepEqual(await download(first), mutated);
+      console.log("PASS", edition, synth, "Scratch and imported Preset downloads survive settings round trips");
+    }
+  }
+  // Workspace controls are presentation state only. Use a short numeric fixture
+  // here so these UI checks don't need a second large native batch export.
+  for (const pro of [false, true]) {
+    const base = origin + "/preset-mutator" + (pro ? "-pro" : "") + "/";
+    await page.goto(base);
+    if (pro) await page.waitForFunction(() => !document.querySelector("[data-pro-batch] [data-open]").disabled);
+    const generate = page.locator(".mutator-suite-action");
+    const amount = page.locator(".pm-number");
+    const knob = page.locator(".preset-knob-control");
+    const restore = label("Restore displayed settings");
+    const save = label(pro ? "Save batch settings" : "Save variation settings");
+    await amount.fill("67");
+    await amount.press("Enter");
+    assert.equal(await knob.getAttribute("aria-valuenow"), "67");
+    await knob.press("ArrowRight");
+    assert.equal(await amount.inputValue(), "68");
+    await label("Center all").click();
+    assert(await page.locator(".control-grid input").evaluateAll(fields => fields.every(field => field.value === "0")));
+    await generate.click();
+    await page.locator(".preset-card").first().waitFor();
+    assert(await restore.isHidden());
+    await label("Subtle").click();
+    assert.equal(await amount.inputValue(), "20");
+    assert(await restore.isVisible());
+    assert.equal(JSON.parse(await download(save)).settings.controls.amount, 68);
+    await restore.click();
+    assert.equal(await amount.inputValue(), "68");
+    assert(await restore.isHidden());
+    if (pro) {
+      const shown = page.locator(".preset-card:visible");
+      assert.equal(await shown.count(), 4);
+      await page.locator("[data-shortlist]:visible").first().check();
+      await page.locator(".pm-group").selectOption("Darker");
+      await page.locator("[data-shortlist]:visible").first().check();
+      await label("★ Shortlist").click();
+      assert.equal(await shown.count(), 2);
+      await label("Grid view").click();
+      assert.equal(await shown.count(), 2);
+      await label("List view").click();
+      await shown.first().locator("summary").click();
+      await shown.first().locator(".preset-diagnostic-button").click();
+      await page.locator("dialog[open]").waitFor();
+      await page.keyboard.press("Escape");
+      const filters = page.getByRole("checkbox", { name: "Filters", exact: true });
+      const locked = await filters.isChecked();
+      await filters.setChecked(!locked);
+      await restore.click();
+      assert.equal(await filters.isChecked(), locked);
+      dismissNext = true;
+      await generate.click();
+      assert(!dismissNext);
+      assert.equal(await page.locator("[data-shortlist]:checked").count(), 2);
+      assert.equal(JSON.parse(await download(save)).settings.selected.length, 2);
+    }
+    await page.goto(base + "mutate/");
+    const uploaded = { name: "test.vital", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({
+      preset_name: "<img src=x onerror=window.badName=true>",
+      settings: { filter_1_on: 1, filter_1_cutoff: 70, env_1_attack: 0.3, env_1_release: 0.6, osc_1_on: 1, osc_1_level: 0.8 },
+    })) };
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator(".upload").press("Enter")]);
+    await chooser.setFiles(uploaded);
+    await generate.click();
+    await page.locator(".preset-card").first().waitFor();
+    assert.equal(await page.locator(".pm-name img").count(), 0);
+    assert(await page.locator(".pm-name").first().evaluate(title => title.textContent.includes("<img")));
+    const replace = label("Replace preset");
+    const [replacement] = await Promise.all([page.waitForEvent("filechooser"), replace.click()]);
+    if (pro) {
+      await page.locator("[data-shortlist]:visible").first().check();
+      dismissNext = true;
+      await replacement.setFiles(uploaded);
+      await page.waitForFunction(() => !document.querySelector("[data-open]").disabled);
+      assert(!dismissNext);
+      assert.equal(await page.locator("[data-shortlist]:checked").count(), 1);
+    } else {
+      await replacement.setFiles(uploaded);
+      await page.locator("#presets-panel").waitFor({ state: "hidden" });
+    }
+    for (const mode of ["", "mutate/", "audio/"]) {
+      await page.goto(base + mode);
+      if (pro) await page.waitForFunction(() => !document.querySelector("[data-pro-batch] [data-open]").disabled);
+      for (const width of [1280, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: 768 });
+        await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth);
+        const box = await generate.boundingBox();
+        assert(box.y + box.height <= 768 && box.y >= 0, base + mode + " generation visibility " + width);
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 768 });
+    console.log("PASS", pro ? "Pro" : "Free", "workspace controls, displayed settings, replacement, and responsive layout");
   }
   assert.deepEqual(errors, []);
 } finally {

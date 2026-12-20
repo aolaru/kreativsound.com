@@ -150,6 +150,9 @@ function writeLegacyPresetMutatorRedirects() {
   writeLegacyServiceWorker();
 }
 
+// Shared, edition-independent parameter conversions and mutation rules.
+fs.cpSync(path.join(rootDir, "apps/preset-engine"), path.join(publicDir, "preset-engine"), { recursive: true });
+
 fs.rmSync(presetMutatorPublicDir, { recursive: true, force: true });
 fs.mkdirSync(path.dirname(presetMutatorPublicDir), { recursive: true });
 fs.cpSync(presetMutatorSourceDir, presetMutatorPublicDir, { recursive: true });

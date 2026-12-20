@@ -1,3 +1,4 @@
+import { mutateVital } from "../../../preset-engine/mutation.js";
 import { buildDiversePack, clamp, cloneJson, createRng, hashString, slugifyFilename } from "./common.js";
 import { velvetPriorityScore } from "./velvet-template-library.js";
 import { directionScale, mutationParameterAllowed, normalizeVariationOptions, reimagineBias } from "./variation-controls.js";
@@ -330,9 +331,9 @@ function controlValue(controls, key, fallback) {
   return String(controls?.[key] ?? Math.round(fallback * 100));
 }
 
-export function generatePresetVariants({ sourcePreset, strategy, controls = {}, generationSeed = 0, variationOptions = {} }) {
+export function generatePresetVariants({ accurate = true, preservePitch = true, sourcePreset, strategy, controls = {}, generationSeed = 0, variationOptions = {} }) {
   const options = normalizeVariationOptions(variationOptions);
-  strategy = { ...strategy, amount: clamp(strategy.amount ?? 0.5) * directionScale(options) };
+  if (!accurate) strategy = { ...strategy, amount: clamp(strategy.amount ?? 0.5) * directionScale(options) };
   const source = sourcePreset;
   if (!source?.data?.settings) {
     return [];
@@ -350,13 +351,8 @@ export function generatePresetVariants({ sourcePreset, strategy, controls = {}, 
   const spaceValue = controlValue(controls, "space", strategy.space);
   const dirtValue = controlValue(controls, "dirt", strategy.dirt);
 
-  return buildDiversePack(roles.length, (index, retry) => {
-    const role = roles[index];
-    const lane = DIVERSITY_LANES[index % DIVERSITY_LANES.length];
-    const variantSeed = generationSeed + retry * 7919;
-    const rng = createRng(hashString(`pro:${source.variationSourceKey ?? source.fileName}:${role.key}:${amountValue}:${toneValue}:${motionValue}:${attackValue}:${spaceValue}:${dirtValue}:${variantSeed}`));
-    const data = cloneJson(source.data);
-    const settings = data.settings;
+  function legacyChanges(settings, rng, role, index, lane) {
+    const changedParameters = [];
     const baseChanges = options.direction === "stay-close" ? 3 : options.direction === "reimagine" ? 20 : 10;
     const changeCount = clamp(Math.round(baseChanges + strategy.amount * 18 + (index % 4) * 2), 3, options.direction === "reimagine" ? 40 : 24);
     const candidateKeys = chooseParameterPool(scalarKeys, strategy, source.data.settings, lane).slice(0, Math.max(changeCount * 2, 12));
@@ -370,7 +366,6 @@ export function generatePresetVariants({ sourcePreset, strategy, controls = {}, 
       chosen.push(item.key);
     }
 
-    const changedParameters = [];
     for (const key of chosen) {
       const config = parameterConfigForKey(key);
       if (!config) {
@@ -388,6 +383,22 @@ export function generatePresetVariants({ sourcePreset, strategy, controls = {}, 
         changedParameters.push(key);
       }
     }
+    return changedParameters;
+  }
+
+  const pack = buildDiversePack(roles.length, (index, retry) => {
+    const role = roles[index];
+    const lane = DIVERSITY_LANES[index % DIVERSITY_LANES.length];
+    const variantSeed = generationSeed + retry * 7919;
+    const rng = createRng(hashString(`pro:${source.variationSourceKey ?? source.fileName}:${role.key}:${amountValue}:${toneValue}:${motionValue}:${attackValue}:${spaceValue}:${dirtValue}:${variantSeed}`));
+    // Candidate scoring only edits scalar settings. Clone embedded sample and
+    // wavetable data once per accepted result instead of once per retry.
+    const data = { ...source.data, settings: { ...source.data.settings } };
+    const settings = data.settings;
+    const changedParameters = accurate ? mutateVital({
+      settings, keys: scalarKeys, configFor: parameterConfigForKey, role, strategy, rng, preservePitch,
+      scale: directionScale(options), locks: options.locks, stayClose: options.direction === "stay-close",
+    }) : legacyChanges(settings, rng, role, index, lane);
 
     const baseName = summary.name.replace(/\s+\/\s+(Closest|Darker|More Motion|Bolder|Wilder|.+\s\d+)$/i, "").trim();
     data.preset_name = `${baseName} / ${role.nameSuffix}`;
@@ -398,6 +409,7 @@ export function generatePresetVariants({ sourcePreset, strategy, controls = {}, 
       groupKey: role.groupKey || "pro",
       groupLabel: role.groupLabel || "Pro Variants",
       groupDescription: role.groupDescription || "Pro mutations generated from the loaded preset.",
+      accurate,
       mutationLane: lane.key,
       name: data.preset_name,
       description: data.comments,
@@ -408,4 +420,5 @@ export function generatePresetVariants({ sourcePreset, strategy, controls = {}, 
       downloadName: `${slugifyFilename(data.preset_name)}.vital`,
     };
   }, options.direction === "stay-close" ? 0.003 : 0.01);
+  return pack.map(candidate => ({ ...candidate, data: cloneJson(candidate.data) }));
 }

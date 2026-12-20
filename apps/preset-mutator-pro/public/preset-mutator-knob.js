@@ -9,6 +9,7 @@ export class PresetMutatorKnob {
     this.max = Number(max);
     this.onChange = onChange;
     this.value = this.clamp(Number(value));
+    this.defaultValue = this.value;
     this.visualValue = this.value;
     this.animationFrame = null;
     this.pointerFrame = null;
@@ -81,7 +82,9 @@ export class PresetMutatorKnob {
   }
 
   bind() {
+    this.control.addEventListener("dblclick", () => this.update(this.defaultValue));
     this.control.addEventListener("pointerdown", (event) => {
+      this.dragSensitivity = event.shiftKey ? 12 : 3.1;
       event.preventDefault();
       this.control.focus({ preventScroll: true });
       this.isDragging = true;
@@ -213,6 +216,7 @@ export class PresetMutatorKnob {
     this.control.setAttribute("aria-valuenow", String(rounded));
     this.control.setAttribute("aria-valuetext", `${rounded}% mutation`);
     this.valueNode.textContent = String(rounded);
+    if (this.numberInput) this.numberInput.value = String(rounded);
 
     if (notify && rounded !== this.lastNotifiedValue) {
       this.lastNotifiedValue = rounded;

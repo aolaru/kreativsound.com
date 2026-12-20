@@ -41,20 +41,22 @@ The file limit is 1 MiB and 4,096 editable notes. Opening a variation replaces t
 
 ## Preset Mutator Free
 
-Preset Mutator settings version 1 records the displayed result set, including when you are viewing an earlier set. Before the first generation, it saves the current controls so you can generate later. Open the file in the corresponding Scratch, Preset, or Audio mode.
+Preset Mutator Free settings version 3 records the displayed result set, including when you are viewing an earlier set. Before the first generation, it saves the current controls so you can generate later. Open the file in the corresponding Scratch, Preset, or Audio mode.
 
 | Key in `settings` | Contents |
 | --- | --- |
 | `mode` | `scratch`, `mutate` (Preset mode), or `audio`. |
 | `synth` | `vital`, `serum2`, or `pigments`. In Preset mode, this matches the source file format. |
 | `seed` | The displayed set’s generation number, or `null` for controls saved before generation. |
-| `controls` | `amount`, `brightness`, `motion`, `attack`, and `width` in all modes. Scratch adds `family`, `mood`, `register`, `intent`, and `texture`. Preset adds `dirt`. Audio adds `inputMode` and `dirt`. |
+| `controls` | `amount`, `brightness`, `motion`, `attack`, and `width` in all modes. Scratch adds `family`, `mood`, `register`, `intent`, and `texture`. Preset adds `dirt` and the boolean `preservePitch`. Audio adds `inputMode` and `dirt`. |
 | `example` | Whether Audio mode used its built-in example. |
 
 Scratch and the built-in Audio example use an empty `sources` array. The other workflows have one reference with role `preset` or `audio`. Opening checks the original file’s contents, and an identical copy can have a different filename with the same extension. The file limit is 64 KiB. Files store controls, including any Scratch intent text you entered, and omit native presets and audio. Keep native exports alongside the settings for use in your synth. Audio analysis can vary with browser and device sample rates.
 
-Free Preset mode writes settings version 2 for the focused Closest, Darker, and More Motion recipes. Version 1 Preset mode files still regenerate with the original recipes. Audio mode uses version 2 when it saves a passage, with `settings.passage.start` and `settings.passage.end` in seconds from the beginning of the source. Version 1 Audio files analyze the whole clip. Scratch keeps the version 1 format.
+Version 3 uses the updated native conversions and directional recipes. Audio optionally stores `settings.passage.start` and `settings.passage.end` in seconds, and uses the set number for variation. Version 1 replays the original recipes in all three modes. Version 2 replays the earlier focused Preset recipes or an Audio passage. Earlier Audio recipes always used the first variation seed. Saving a displayed legacy set keeps its version. Generating a new set uses the current engine.
 
 ## Preset Mutator Pro
 
-Pro uses the tool identifier `preset-mutator-pro` and settings version 1. Save a generated batch in Scratch, Preset, or Audio mode and reopen it in the same mode with Pro active. The settings keep the synth target, generation seed, controls used for that batch, direction, component locks, and shortlisted result positions. Preset and user-supplied Audio modes verify the original source by its contents. Scratch and the built-in Audio example require no source file. Native preset ZIPs are exported separately.
+Pro uses the tool identifier `preset-mutator-pro` and settings version 2. Version 1 batches reopen and save with their original engine and shortlist. Save a generated batch in Scratch, Preset, or Audio mode and reopen it in the same mode with Pro active. The settings keep the synth target, generation seed, controls used for that batch, direction, component locks, and shortlisted result positions. Preset and user-supplied Audio modes verify the original source by its contents. Scratch and the built-in Audio example require no source file. Native preset ZIPs are exported separately.
+
+In both editions, new Preset mode files store `settings.controls.preservePitch`. It defaults to true. For imported Vital presets, turning it off allows octave shifts on secondary oscillators at 50% intensity or higher. Closest, Stay close and oscillator locks keep the original tuning. Serum 2 and Pigments retain their tuning and hide this control. Earlier recipes keep their original pitch behavior. Keep the native files for exact archival copies across browser versions.

@@ -1,3 +1,4 @@
+import { mutateVital } from "../../../preset-engine/mutation.js";
 import { focusedMutation, focusedRoleDescription } from "./focused-mutation.js";
 import { clamp, cloneJson, createRng, hashString, slugifyFilename } from "./common.js";
 
@@ -270,7 +271,7 @@ function developVitalMotion(settings, amount, changedParameters) {
   }
 }
 
-export function generatePresetVariants({ sourcePreset, strategy, controls = {}, variationSeed = 0, focused = false }) {
+export function generatePresetVariants({ accurate = true, preservePitch = true, sourcePreset, strategy, controls = {}, variationSeed = 0, focused = false }) {
   const source = sourcePreset;
   if (!source?.data?.settings) {
     return [];
@@ -286,10 +287,8 @@ export function generatePresetVariants({ sourcePreset, strategy, controls = {}, 
   const spaceValue = controlValue(controls, "space", strategy.space);
   const dirtValue = controlValue(controls, "dirt", strategy.dirt);
 
-  return roles.map((role, index) => {
-    const rng = createRng(hashString(`standard:${source.variationSourceKey ?? source.fileName}:${role.key}:${amountValue}:${toneValue}:${motionValue}:${attackValue}:${spaceValue}:${dirtValue}:${variationSeed}`));
-    const data = cloneJson(source.data);
-    const settings = data.settings;
+  function legacyChanges(settings, rng, role, index) {
+    const changedParameters = [];
     const baseChanges = 8;
     const changeCount = clamp(Math.round(baseChanges + strategy.amount * 16 + (index % 4) * 2), 6, 22);
     const candidateKeys = focused ? [] : chooseParameterPool(scalarKeys, strategy, role).slice(0, Math.max(changeCount * 2, 12));
@@ -303,7 +302,6 @@ export function generatePresetVariants({ sourcePreset, strategy, controls = {}, 
       chosen.push(item.key);
     }
 
-    const changedParameters = [];
     const focusFor = key => {
       if (role.key === "darker") {
         if (/^filter_[12]_cutoff$/.test(key)) return -1;
@@ -332,10 +330,21 @@ export function generatePresetVariants({ sourcePreset, strategy, controls = {}, 
     if (focused && role.key === "more-motion" && strategy.amount > 0) {
       developVitalMotion(settings, strategy.amount, changedParameters);
     }
+    return changedParameters;
+  }
+
+  return roles.map((role, index) => {
+    const rng = createRng(hashString(`standard:${source.variationSourceKey ?? source.fileName}:${role.key}:${amountValue}:${toneValue}:${motionValue}:${attackValue}:${spaceValue}:${dirtValue}:${variationSeed}`));
+    const data = cloneJson(source.data);
+    const settings = data.settings;
+    const changedParameters = accurate ? mutateVital({
+      settings, keys: scalarKeys, configFor: parameterConfigForKey, role, strategy, rng, preservePitch,
+      scale: 1,
+    }) : legacyChanges(settings, rng, role, index);
 
     const baseName = summary.name.replace(/\s+\/\s+(Closest|Darker|More Motion|Bolder|Wilder|.+\s\d+)$/i, "").trim();
     data.preset_name = `${baseName} / ${role.nameSuffix}`;
-    data.comments = focused ? focusedRoleDescription(role.key) : buildVariantDescription(role, strategy);
+    data.comments = accurate || focused ? focusedRoleDescription(role.key) : buildVariantDescription(role, strategy);
 
     return {
       role,

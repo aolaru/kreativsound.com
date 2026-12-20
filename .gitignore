@@ -7,6 +7,7 @@ dist/
 .astro/
 public/sitemap.xml
 public/apps/preset-mutator/
+public/preset-engine/
 public/preset-mutator/
 public/preset-mutator-pro/
 public/tools/wave-mutator/

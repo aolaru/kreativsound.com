@@ -1,3 +1,5 @@
+import { mountWorkspace, renderResults } from "/preset-workspace.js";
+import { generatedParameters } from "../../../preset-engine/generated.js";
 import { mountProBatch, batchSourceIdentity } from "../pro-batch.js";
 import { analyzeAudio, downmix } from "../engine/audio-analysis.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
@@ -268,6 +270,11 @@ function updatePlaybackUI() {
     ? Math.min(duration, createAudioContext().currentTime - state.playbackStartedAt)
     : state.playbackOffset;
   elements.playToggle.textContent = state.isPlaying ? "Stop" : "Play Source";
+  const seek = document.querySelector(".pm-seek");
+  if (seek && duration && !seek.matches(":active")) {
+    seek.max = String(duration);
+    seek.value = String(currentTime);
+  }
   elements.playbackTime.textContent = `${formatTime(currentTime)} / ${formatTime(duration)}`;
 }
 
@@ -413,53 +420,6 @@ function buildProPack(profile, variationOptions, seed) {
   return presets;
 }
 
-function variantRole(index, preset) {
-  if (preset.roleLabel) {
-    return preset.roleLabel;
-  }
-  const roles = ["Closest", "Darker", "More Motion"];
-  return roles[index] || "Variant";
-}
-
-function buildPresetReason(preset, role) {
-  const reasons = [];
-
-  if (role === "Closest") {
-    reasons.push("stays nearest to the measured source profile");
-  } else if (role === "Darker") {
-    reasons.push("pulls the mapping toward a lower filter ceiling");
-  } else if (role === "Brighter") {
-    reasons.push("opens the tone and upper presence a bit more");
-  } else {
-    reasons.push("leans harder into movement and modulation");
-  }
-
-  if (preset.familyKey === "pad") {
-    reasons.push("longer envelope times keep the bloom playable");
-  } else if (preset.familyKey === "pluck") {
-    reasons.push("faster envelope timing preserves transient bite");
-  } else if (preset.familyKey === "bass") {
-    reasons.push("tighter keytracking and drive keep the low-end focused");
-  } else {
-    reasons.push("noise and width keep the texture more atmospheric");
-  }
-
-  return `${reasons[0]}; ${reasons[1]}.`;
-}
-
-function bestUseForPreset(preset) {
-  if (preset.familyKey === "bass") {
-    return "Bass foundations and low tension";
-  }
-  if (preset.familyKey === "pluck") {
-    return "Hooks, accents, and melodic pulses";
-  }
-  if (preset.familyKey === "texture") {
-    return "Atmospheres, transitions, and beds";
-  }
-  return "Pads, intros, and cinematic support";
-}
-
 function seedUrlForPreset(preset) {
   const seedName = preset.templateFile || SEED_BY_FAMILY[preset.familyKey] || SEED_BY_FAMILY.texture;
   const directory = preset.templateFile ? "velvet-ruins" : "raw";
@@ -539,153 +499,13 @@ function renderMetricGrid(target, items) {
 }
 
 function renderPresets(presets) {
-  proBatch.sync();
-  elements.presetList.innerHTML = "";
-  elements.presetsPanel.classList.toggle("has-results", presets.length > 0);
-  elements.presetsPanel.classList.toggle("is-pack", presets.length > 0);
-  if (!presets.length) {
-    const synth = synthTargetDetails(elements.synthSelect.value);
-    const emptyMessage = !state.originalBuffer
-      ? "Load a short source sound to begin."
-      : state.proPreviewUnlocked
-        ? `Source ready. Generate a 32-variant ${synth.name} preset pack.`
-        : `Source ready. Activate Pro to generate a 32-variant ${synth.name} preset pack.`;
-    elements.presetList.innerHTML = `<p class="empty-state">${emptyMessage}</p>`;
-    return;
-  }
-
-  if (presets.length > 0) {
-    const groups = new Map();
-    for (const preset of presets) {
-      const role = variantRole(presets.indexOf(preset), preset);
-      if (!groups.has(role)) {
-        groups.set(role, []);
-      }
-      groups.get(role).push(preset);
-    }
-
-    for (const [role, groupedPresets] of groups.entries()) {
-      const section = document.createElement("section");
-      section.className = "preset-group";
-      const shouldStartOpen = role === "Closest";
-      section.innerHTML = `
-        <button class="preset-group-head" type="button" aria-expanded="${shouldStartOpen}" aria-controls="">
-          <div>
-            <h3>${role} <span class="preset-group-count">${groupedPresets.length}</span></h3>
-            <p>${describePackGroup(role)}</p>
-          </div>
-          <span class="preset-group-toggle-label">${shouldStartOpen ? "Hide variants" : "Show variants"}</span>
-        </button>
-      `;
-
-      const list = document.createElement("div");
-      list.className = "preset-group-list";
-      list.hidden = !shouldStartOpen;
-      const listId = `preset-group-${role.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-      list.id = listId;
-      section.querySelector(".preset-group-head").setAttribute("aria-controls", listId);
-
-      for (const preset of groupedPresets) {
-        list.appendChild(buildPresetCard(preset, role, presets.length));
-      }
-
-      const toggle = section.querySelector(".preset-group-head");
-      const toggleLabel = section.querySelector(".preset-group-toggle-label");
-      toggle.addEventListener("click", () => {
-        const isOpen = toggle.getAttribute("aria-expanded") === "true";
-        toggle.setAttribute("aria-expanded", String(!isOpen));
-        toggleLabel.textContent = isOpen ? "Show variants" : "Hide variants";
-        list.hidden = isOpen;
-      });
-
-      section.appendChild(list);
-      elements.presetList.appendChild(section);
-    }
-    return;
-  }
-
-}
-
-function buildPresetCard(preset, role, totalCount) {
-    const synth = synthTargetDetails(elements.synthSelect.value);
-    const card = document.createElement("article");
-    card.className = "preset-card";
-    const maxRows = 4;
-    const tags = [];
-    const visibleParameters = preset.parameters;
-    const paramRows = visibleParameters
-      .slice(0, maxRows)
-      .map(([label, value]) => `<div class="param-row"><span>${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`)
-      .join("");
-    card.innerHTML = `
-      <div class="preset-head">
-        <div>
-          <p class="preset-role">${role}</p>
-          <p class="preset-family">${escapeHtml(preset.family)}</p>
-          <h3 class="preset-name">${escapeHtml(preset.name)}</h3>
-        </div>
-      </div>
-      <p class="preset-summary">${escapeHtml(preset.summary)}</p>
-      ${tags.length ? `<div class="preset-tags">${tags.map((tag) => `<span class="preset-tag">${tag}</span>`).join("")}</div>` : ""}
-      <div class="preset-quality-score">
-        <span><strong>Direction</strong> ${role}</span>
-        <span><strong>Best use</strong> ${bestUseForPreset(preset)}</span>
-      </div>
-      <p class="preset-quality">Why this result: ${buildPresetReason(preset, role)}</p>
-      <div class="param-list">${paramRows}</div>
-      <div class="preset-actions">
-        <button class="download-button" type="button">
-          <span class="download-badge" aria-hidden="true">${synth.badge}</span>
-          <span>Download ${synth.extension}</span>
-        </button>
-      </div>
-    `;
-    card.querySelector(".download-button").addEventListener("click", () => downloadPreset(preset));
-    proBatch.addSelection(card, preset);
-    diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value });
-    return card;
-  }
-
-function buildPresetTags(preset, role) {
-  const tags = [role.toLowerCase()];
-
-  if (preset.parameterMap.filter_1_cutoff >= 62) {
-    tags.push("brighter");
-  } else if (preset.parameterMap.filter_1_cutoff <= 42) {
-    tags.push("darker");
-  }
-
-  if (preset.parameterMap.chorus_dry_wet >= 0.34 || preset.parameterMap.osc_1_stereo_spread >= 0.55) {
-    tags.push("wider");
-  }
-
-  if (preset.parameterMap.env_1_release >= 0.42) {
-    tags.push("longer tail");
-  } else if (preset.parameterMap.env_1_release <= 0.2) {
-    tags.push("tighter tail");
-  }
-
-  if (preset.parameterMap.distortion_mix >= 0.24 || preset.parameterMap.noise_level >= 0.14) {
-    tags.push("grittier");
-  } else if (preset.parameterMap.distortion_mix <= 0.1 && preset.parameterMap.noise_level <= 0.06) {
-    tags.push("cleaner");
-  }
-
-  return tags.slice(0, 3);
-}
-
-function describePackGroup(role) {
-  const descriptions = {
-    Closest: "Nearest to the measured source profile, with restrained drift.",
-    Darker: "Lower ceiling, heavier body, and more muted upper tone.",
-    Brighter: "More open upper presence and clearer harmonic lift.",
-    Steadier: "Calmer modulation with tighter movement and less drift.",
-    "More Motion": "More animated modulation and a livelier movement profile.",
-    Wider: "Broader stereo image and more spacious width.",
-    Tighter: "More centered, drier, and more controlled variants.",
-    Textured: "Noisier, more grainy directions with extra atmosphere.",
-  };
-  return descriptions[role] || "Alternative directions shaped from the same source profile.";
+  renderResults({
+    batch: proBatch,
+    items: presets, synth: synthTargetDetails(elements.synthSelect.value),
+    parameters: preset => preset.accurate ? generatedParameters(preset, elements.synthSelect.value) : preset.parameters,
+    download: downloadPreset,
+    report: (card, preset) => diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value }),
+  });
 }
 
 async function downloadPreset(preset) {
@@ -791,6 +611,10 @@ async function loadAudioFile(file) {
     const identity = await batchSourceIdentity(arrayBuffer, "audio");
     if (!proBatch.verifySource(identity)) return;
     const decoded = await decoder.decodeAudioData(arrayBuffer);
+    if (!proBatch.confirmReplace()) {
+      updateStatus("Source replacement cancelled.");
+      return;
+    }
     stopPlayback(true);
     state.originalBuffer = decoded;
     state.sourceIdentity = identity;
@@ -863,7 +687,10 @@ function handleWaveformSeek(event) {
     return;
   }
   const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-  const offset = ratio * state.originalBuffer.duration;
+  seekSource(ratio * state.originalBuffer.duration);
+}
+
+function seekSource(offset) {
   playBuffer(state.originalBuffer, offset)
     .then(() => {
       updateStatus(`Playing source audio from ${formatTime(offset)}.`);
@@ -939,7 +766,7 @@ function generatePresetPack(variationOptions, seed = createGenerationSeed(), res
   state.analysis = analyzeAudio(state.originalBuffer);
   state.profile = buildProfile(state.analysis);
   state.lastGenerationMode = "pro";
-  state.presets = buildProPack(state.profile, variationOptions, seed);
+  state.presets = buildProPack(state.profile, { ...variationOptions, accurate: restored?.settingsVersion !== 1 }, seed);
   proBatch.capture(seed, variationOptions, restored);
 
   renderMetricGrid(elements.analysisMetrics, [
@@ -986,6 +813,7 @@ async function handleGeneratePresetPack() {
     updateStatus("Unlock at least one component before generating.");
     return;
   }
+  if (!proBatch.confirmReplace()) return;
 
   setGenerateLoadingState(true);
   updateStatus("Generating 32 Pro variants...");
@@ -1181,3 +1009,5 @@ void restoreLicense().then(() => {
   renderPaidFeatureState();
   setReady(Boolean(state.originalBuffer));
 });
+
+mountWorkspace({ knob: mutationKnob, settings: proBatch, variationControls, seekSource });

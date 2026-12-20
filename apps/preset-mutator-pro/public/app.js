@@ -1,3 +1,5 @@
+import { mountWorkspace, renderResults } from "/preset-workspace.js";
+import { generatedParameters } from "../../preset-engine/generated.js";
 import { mountProBatch } from "./pro-batch.js";
 import { PresetMutatorKnob } from "./preset-mutator-knob.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
@@ -204,63 +206,13 @@ function renderProfile(profile) {
 }
 
 function renderPresets(presets) {
-  proBatch.sync();
-  elements.presetList.innerHTML = "";
-  elements.presetsPanel.classList.toggle("has-results", presets.length > 0);
-  elements.presetsPanel.classList.toggle("is-pack", presets.length > 0);
-  if (!presets.length) {
-    const synth = synthTargetDetails(elements.synthSelect.value);
-    const emptyMessage = state.proUnlocked
-      ? `Choose your direction, then generate a 32-variant ${synth.name} preset pack.`
-      : `Activate Pro, then generate a 32-variant ${synth.name} preset pack from your selected direction.`;
-    elements.presetList.innerHTML = `<p class="empty-state">${emptyMessage}</p>`;
-    return;
-  }
-
-  for (const preset of presets) {
-    const synth = synthTargetDetails(elements.synthSelect.value);
-    const card = document.createElement("article");
-    card.className = "preset-card";
-    card.innerHTML = `
-      <div class="preset-head">
-        <div>
-          <p class="preset-role">${escapeHtml(preset.roleLabel)}</p>
-          <p class="preset-family">${escapeHtml(preset.family)}</p>
-          <h3 class="preset-name">${escapeHtml(preset.name)}</h3>
-        </div>
-      </div>
-      <p class="preset-summary">${escapeHtml(preset.summary)}</p>
-      <div class="preset-quality-score">
-        <span><strong>Direction</strong> ${escapeHtml(preset.roleLabel)}</span>
-        <span><strong>Best use</strong> ${bestUseForPreset(preset)}</span>
-      </div>
-      <p class="preset-quality">Built from the selected intent profile, then biased toward ${preset.roleLabel.toLowerCase()} behavior.</p>
-      <div class="param-list">${preset.parameters.map(([label, value]) => `<div class="param-row"><span>${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`).join("")}</div>
-      <div class="preset-actions">
-        <button class="download-button" type="button">
-          <span class="download-badge" aria-hidden="true">${synth.badge}</span>
-          <span>Download ${synth.extension}</span>
-        </button>
-      </div>
-    `;
-    card.querySelector(".download-button").addEventListener("click", () => downloadPreset(preset));
-    proBatch.addSelection(card, preset);
-    diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value });
-    elements.presetList.appendChild(card);
-  }
-}
-
-function bestUseForPreset(preset) {
-  if (preset.familyKey === "bass") {
-    return "Low-end starts and bass sketches";
-  }
-  if (preset.familyKey === "pluck") {
-    return "Keys, pulses, and melodic hooks";
-  }
-  if (preset.familyKey === "texture") {
-    return "Drones, FX beds, and transitions";
-  }
-  return "Pads, cues, and atmospheric layers";
+  renderResults({
+    batch: proBatch,
+    items: presets, synth: synthTargetDetails(elements.synthSelect.value),
+    parameters: preset => preset.accurate ? generatedParameters(preset, elements.synthSelect.value) : preset.parameters,
+    download: downloadPreset,
+    report: (card, preset) => diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value }),
+  });
 }
 
 function seedUrlForPreset(preset) {
@@ -406,6 +358,7 @@ function generate() {
     updateStatus("Unlock at least one component before generating.");
     return;
   }
+  if (!proBatch.confirmReplace()) return;
   setLoading(true);
   state.lastGenerationMode = "pro";
   updateStatus("Building 32 Pro variants...");
@@ -428,7 +381,7 @@ function generate() {
 function generateBatch(seed, variationOptions, restored) {
   const profile = currentProfile();
   diagnostics.beginGeneration({ synth: elements.synthSelect.value, seed, profile, variationOptions });
-  state.presets = buildScratchProPack(profile, seed, variationOptions);
+  state.presets = buildScratchProPack(profile, seed, { ...variationOptions, accurate: restored?.settingsVersion !== 1 });
   diagnostics.capture(state.presets, { synth: elements.synthSelect.value, seed, profile, variationOptions }, { buildPreset: buildPresetBlob });
   proBatch.capture(seed, variationOptions, restored);
   renderPresets(state.presets);
@@ -640,3 +593,5 @@ refreshProfile();
 renderPresets([]);
 renderUnlockState();
 void restoreLicense().then(renderUnlockState);
+
+mountWorkspace({ knob: mutationKnob, settings: proBatch, variationControls });

@@ -1,3 +1,4 @@
+import { guideProfile, prepareGenerated } from "../../../preset-engine/generated.js";
 import { clamp, familyLabel, formatHz, lerp, noteName, vary } from "./common.js";
 
 export const AUDIO_FREE_VARIANT_LIMIT = 3;
@@ -148,14 +149,18 @@ export function mapAudioProfileToVital(profile, index, options = {}) {
   const roleLabel = options.roleLabel ?? null;
   const variationIndex = index + (options.variationSeed ?? 0) * 31;
   const family = profile.family;
-  const brightness = vary(profile.brightness, 0.08 * amountScale, variationIndex, 1);
-  const body = vary(profile.body, 0.08 * amountScale, variationIndex, 2);
-  const attack = vary(profile.attack, 0.1 * amountScale, variationIndex, 3);
-  const sustain = vary(profile.sustain, 0.08 * amountScale, variationIndex, 4);
-  const movement = vary(profile.movement, 0.12 * amountScale, variationIndex, 5);
-  const noise = vary(profile.noise, 0.08 * amountScale, variationIndex, 6);
-  const width = vary(profile.width, 0.1 * amountScale, variationIndex, 7);
-
+  const values = {
+    brightness: vary(profile.brightness, 0.08 * amountScale, variationIndex, 1),
+    body: vary(profile.body, 0.08 * amountScale, variationIndex, 2),
+    attack: vary(profile.attack, 0.1 * amountScale, variationIndex, 3),
+    sustain: vary(profile.sustain, 0.08 * amountScale, variationIndex, 4),
+    movement: vary(profile.movement, 0.12 * amountScale, variationIndex, 5),
+    noise: vary(profile.noise, 0.08 * amountScale, variationIndex, 6),
+    width: vary(profile.width, 0.1 * amountScale, variationIndex, 7),
+  };
+  const { brightness, body, attack, sustain, movement, noise, width } = profile.accurate
+    ? guideProfile(profile.baseProfile, roleLabel, values, profile.directionScale)
+    : values;
   const oscMode = chooseOscillator(family, brightness, noise);
   const voices = family === "bass" ? Math.round(lerp(1, 3, width)) : Math.round(lerp(2, 8, width));
   const detune = family === "bass" ? lerp(0.02, 0.1, width) : lerp(0.05, 0.28, width);
@@ -188,7 +193,7 @@ export function mapAudioProfileToVital(profile, index, options = {}) {
     pitchHz: profile.pitchHz,
   });
 
-  return {
+  const preset = {
     name,
     roleLabel,
     family: familyLabel(family),
@@ -213,10 +218,10 @@ export function mapAudioProfileToVital(profile, index, options = {}) {
       filter_1_drive: lerp(0.2, 3.2, body * 0.5 + noise * 0.5),
       filter_1_keytrack: family === "bass" ? 0.75 : lerp(0.12, 0.52, brightness),
       filter_1_mix: 1,
-      env_1_attack: clamp(envAttack / 2.5, 0.001, 1),
+      env_1_attack: clamp(envAttack / 2.5, profile.accurate ? 0 : 0.001, 1),
       env_1_decay: clamp(envDecay / 3.4, 0.02, 1),
       env_1_sustain: envSustain,
-      env_1_release: clamp(envRelease / 6.5, 0.03, 1),
+      env_1_release: clamp(envRelease / 6.5, profile.accurate ? 0 : 0.03, 1),
       chorus_dry_wet: chorusMix,
       chorus_mod_depth: clamp(0.12 + width * 0.6, 0, 1),
       chorus_feedback: clamp(0.08 + movement * 0.4, 0, 0.95),
@@ -252,6 +257,7 @@ export function mapAudioProfileToVital(profile, index, options = {}) {
       ["Noise Level", `${Math.round(noiseLevel * 100)}%`],
     ],
   };
+  return profile.accurate ? prepareGenerated(preset) : preset;
 }
 
 export function shapeAudioProfile(baseProfile, recipe, index, variationSeed = 0) {
@@ -275,7 +281,8 @@ export function shapeAudioProfile(baseProfile, recipe, index, variationSeed = 0)
   };
 }
 
-export function buildAudioFreePack(profile, variationSeed = 0) {
+export function buildAudioFreePack(profile, variationSeed = 0, { accurate = true } = {}) {
+  if (accurate) profile = { ...profile, accurate, baseProfile: profile };
   const recipes = [
     { role: "Closest", brightness: -0.01, movement: -0.02, spread: 0.035, amountScale: 0.82 },
     { role: "Darker", brightness: -0.15, body: 0.06, movement: -0.03, spread: 0.04, amountScale: 0.9 },
