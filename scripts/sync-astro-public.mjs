@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -196,6 +197,50 @@ fs.copyFileSync(
   path.join(presetMutatorProSourceDir, "index.html"),
   path.join(presetMutatorProPublicDir, "scratch/index.html")
 );
+// The browser caches each ES module independently. Stamp the complete import
+// graph, entry pages and offline shell together so an upgrade cannot combine
+// a new workspace with the previous batch/settings API or engine.
+function versionPresetWorkspace(directory) {
+  const modules = fs.readdirSync(directory).filter(name => name.endsWith(".js") && name !== "service-worker.js");
+  const files = [
+    ...modules, "audio/app.js", "mutate/app.js", "scratch/app.js",
+    ...fs.readdirSync(path.join(directory, "engine")).filter(name => name.endsWith(".js")).map(name => "engine/" + name),
+    "styles.css", "scratch/styles.css", "mutate/styles.css",
+    "index.html", "scratch/index.html", "mutate/index.html", "audio/index.html", "service-worker.js",
+  ];
+  const shared = ["preset-workspace.js", "preset-workspace.css", "mutator-suite.js", "preset-engine/generated.js", "preset-engine/mutation.js"];
+  const targets = new Set([
+    ...files.map(name => path.join(directory, name)),
+    ...shared.map(name => path.join(publicDir, name)),
+  ]);
+  const hash = createHash("sha256");
+  for (const file of [...targets].sort()) {
+    hash.update(path.relative(publicDir, file)).update("\0").update(fs.readFileSync(file));
+  }
+  const version = hash.digest("hex").slice(0, 12);
+  for (const name of files) {
+    if (name.endsWith(".css")) continue;
+    const file = path.join(directory, name);
+    const source = fs.readFileSync(file, "utf8");
+    const base = "https://local.invalid/" + path.relative(publicDir, file).split(path.sep).join("/");
+    // Match local file references only. The worker registration URL must
+    // remain stable so existing installations can discover updates.
+    let output = source.replace(/(["'])([./][^"'\s?#]+\.(?:js|css))(?:\?v=[\w.-]+)?\1/g,
+      (match, quote, url) => {
+        // Resolve like a browser, including ../ imports that hit the URL root.
+        const target = path.join(publicDir, new URL(url, base).pathname);
+        if (!targets.has(target) || url.endsWith("/service-worker.js")) return match;
+        return quote + url + "?v=" + version + quote;
+      });
+    if (name === "service-worker.js") {
+      output = output.replace(/const CACHE_NAME = "([^"]+)";/, 'const CACHE_NAME = "$1-' + version + '";');
+    }
+    fs.writeFileSync(file, output);
+  }
+}
+
+versionPresetWorkspace(presetMutatorPublicDir);
+versionPresetWorkspace(presetMutatorProPublicDir);
 writeLegacyPresetMutatorRedirects();
 
 fs.rmSync(waveMutatorPublicDir, { recursive: true, force: true });

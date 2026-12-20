@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import re
 import sys
 import threading
 from functools import partial
@@ -108,6 +109,25 @@ def main() -> int:
             "Arturia Pigments (Beta)",
         ]:
             require(scratch_dom, needle, "/preset-mutator/scratch/", errors)
+
+        # Returning browsers may still have the previous unversioned scripts.
+        for edition, settings in [("preset-mutator", "variation-settings"), ("preset-mutator-pro", "pro-batch")]:
+            root = base_url + "/" + edition + "/"
+            worker = fetch_html(root + "service-worker.js")
+            for mode in ["", "mutate/", "audio/"]:
+                page = fetch_html(root + mode)
+                version = re.search(r'app\.js(\?v=[0-9a-f]{12})"', page)
+                if not version:
+                    errors.append(f"{edition}/{mode} missing release version on entry script")
+                    continue
+                suffix = version.group(1)
+                app = fetch_html(root + mode + "app.js" + suffix)
+                require(worker, mode + "app.js" + suffix, edition, errors)
+                for module in [settings + ".js", "preset-mutator-knob.js", "preset-workspace.js", "engine/common.js"]:
+                    require(app, module + suffix, edition + "/" + mode, errors)
+                    require(worker, module + suffix, edition + " offline cache", errors)
+                require(page, "preset-workspace.css" + suffix, edition, errors)
+                require(page, "mutator-suite.js" + suffix, edition, errors)
 
         if errors:
             print("Preset Mutator Free smoke test failed:")
