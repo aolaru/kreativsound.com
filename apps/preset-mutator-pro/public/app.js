@@ -1,7 +1,8 @@
+import { mountProBatch } from "./pro-batch.js";
 import { PresetMutatorKnob } from "./preset-mutator-knob.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
 import { mountProVariationControls } from "./pro-variation-controls.js";
-import { applySynthTheme, createGenerationSeed, ensureJsZip, familyLabel, noteName, sanitizeFileName, synthTargetDetails, escapeHtml } from "./engine/common.js";
+import { addPresetToZip, applySynthTheme, createGenerationSeed, ensureJsZip, familyLabel, noteName, sanitizeFileName, synthTargetDetails, escapeHtml } from "./engine/common.js";
 import {
   buildScratchProfile,
   buildScratchProPack,
@@ -203,6 +204,7 @@ function renderProfile(profile) {
 }
 
 function renderPresets(presets) {
+  proBatch.sync();
   elements.presetList.innerHTML = "";
   elements.presetsPanel.classList.toggle("has-results", presets.length > 0);
   elements.presetsPanel.classList.toggle("is-pack", presets.length > 0);
@@ -242,6 +244,7 @@ function renderPresets(presets) {
       </div>
     `;
     card.querySelector(".download-button").addEventListener("click", () => downloadPreset(preset));
+    proBatch.addSelection(card, preset);
     diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value });
     elements.presetList.appendChild(card);
   }
@@ -348,32 +351,35 @@ async function downloadPreset(preset) {
   }
 }
 
-async function downloadPack() {
+async function downloadPack(selected) {
   if (state.presets.length !== PRO_PACK_COUNT || state.lastGenerationMode !== "pro") {
     return;
   }
 
+  const presets = Array.isArray(selected) ? selected : state.presets;
+  const synth = elements.synthSelect.value;
+  const label = presets.length === PRO_PACK_COUNT ? "32-pack" : "shortlist";
   try {
-    updateStatus("Preparing the 32-pack ZIP...");
+    updateStatus(`Preparing the ${label} ZIP…`);
     const JSZip = await ensureJsZip();
     const zip = new JSZip();
     const folderName = sanitizeFileName(elements.intentText.value.trim() || `scratch-${elements.familySelect.value}-${elements.moodSelect.value}`);
     const folder = zip.folder(folderName);
-    for (const preset of state.presets) {
-      const { fileName, blob } = await buildPresetBlob(preset);
-      folder.file(fileName, blob);
+    for (const preset of presets) {
+      const { fileName, blob } = await buildPresetBlob(preset, synth);
+      addPresetToZip(folder, fileName, blob);
     }
     const zipBlob = await zip.generateAsync({ type: "blob" });
     const url = URL.createObjectURL(zipBlob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${folderName}-32-pack.zip`;
+    link.download = `${folderName}-${label}.zip`;
     link.click();
     URL.revokeObjectURL(url);
-    updateStatus("32-pack ZIP ready.");
+    updateStatus(`${label} ZIP ready.`);
     analyticsEvent("download_pack", {
       generation_mode: "pro",
-      preset_count: state.presets.length,
+      preset_count: presets.length,
       ...currentAnalyticsSelection(),
     });
   } catch (error) {
@@ -384,6 +390,7 @@ async function downloadPack() {
 
 function setLoading(isLoading) {
   state.isGenerating = isLoading;
+  proBatch.sync();
   if (elements.generatePack) {
     elements.generatePack.disabled = isLoading || !state.proUnlocked;
     elements.generatePack.classList.toggle("is-loading", isLoading);
@@ -391,7 +398,7 @@ function setLoading(isLoading) {
 }
 
 function generate() {
-  if (!state.proUnlocked) {
+  if (!state.proUnlocked || state.isGenerating || proBatch.opening) {
     return;
   }
   const variationOptions = variationControls.read();
@@ -404,14 +411,7 @@ function generate() {
   updateStatus("Building 32 Pro variants...");
   window.setTimeout(() => {
     try {
-      const profile = currentProfile();
-      const seed = createGenerationSeed();
-      diagnostics.beginGeneration({ synth: elements.synthSelect.value, seed, profile, variationOptions });
-      state.presets = buildScratchProPack(profile, seed, variationOptions);
-      diagnostics.capture(state.presets, { synth: elements.synthSelect.value, seed, profile, variationOptions }, { buildPreset: buildPresetBlob });
-      renderPresets(state.presets);
-      elements.downloadPack.disabled = false;
-      updateStatus("32 Pro variants ready.");
+      generateBatch(createGenerationSeed(), variationOptions);
       analyticsEvent("generate_pro", {
         preset_count: state.presets.length,
         ...currentAnalyticsSelection(),
@@ -425,7 +425,19 @@ function generate() {
   }, 300);
 }
 
+function generateBatch(seed, variationOptions, restored) {
+  const profile = currentProfile();
+  diagnostics.beginGeneration({ synth: elements.synthSelect.value, seed, profile, variationOptions });
+  state.presets = buildScratchProPack(profile, seed, variationOptions);
+  diagnostics.capture(state.presets, { synth: elements.synthSelect.value, seed, profile, variationOptions }, { buildPreset: buildPresetBlob });
+  proBatch.capture(seed, variationOptions, restored);
+  renderPresets(state.presets);
+  elements.downloadPack.disabled = false;
+  updateStatus("32 Pro variants ready.");
+}
+
 function renderUnlockState() {
+  proBatch.sync();
   elements.paidFeaturePanel.classList.toggle("is-unlocked", state.proUnlocked);
   elements.paidFeatureActions.hidden = state.proUnlocked;
   elements.paidFeatureUnlock.hidden = state.proUnlocked;
@@ -547,7 +559,7 @@ function toggleIntentKeyword(keyword) {
   refreshProfile();
 }
 
-new PresetMutatorKnob(elements.mutationKnob, {
+const mutationKnob = new PresetMutatorKnob(elements.mutationKnob, {
   value: Number(elements.mutationAmount.value),
   min: 0,
   max: 100,
@@ -599,6 +611,28 @@ elements.paidFeatureActions?.addEventListener("click", (event) => {
   analyticsEvent("pro_cta_click", {
     checkout: link.href.includes("paypal.com") ? "paypal" : "gumroad",
   });
+});
+
+const proBatch = mountProBatch({
+  mode: "scratch",
+  fields: {
+    family: elements.familySelect, mood: elements.moodSelect, register: elements.registerSelect,
+    intent: elements.intentText, amount: elements.mutationAmount, brightness: elements.brightnessRange,
+    motion: elements.motionRange, attack: elements.attackRange, width: elements.widthRange, texture: elements.textureRange,
+  },
+  canUse: () => state.proUnlocked,
+  isBusy: () => state.isGenerating,
+  getResults: () => state.presets,
+  getSynth: () => elements.synthSelect.value,
+  apply(settings) {
+    elements.synthSelect.value = settings.synth;
+    variationControls.write(settings);
+    mutationKnob.update(settings.controls.amount, { immediate: true });
+    syncSynthTargetUi();
+    refreshProfile();
+    generateBatch(settings.seed, settings, settings);
+  },
+  exportSelected: downloadPack,
 });
 
 syncSynthTargetUi();

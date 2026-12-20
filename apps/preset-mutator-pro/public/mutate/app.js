@@ -1,7 +1,8 @@
+import { mountProBatch, batchSourceIdentity } from "../pro-batch.js";
 import { PresetMutatorKnob } from "../preset-mutator-knob.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
 import { mountProVariationControls } from "../pro-variation-controls.js";
-import { applySynthTheme, createGenerationSeed, ensureJsZip, slugifyFilename, synthTargetDetails, escapeHtml } from "../engine/common.js";
+import { addPresetToZip, applySynthTheme, createGenerationSeed, ensureJsZip, slugifyFilename, synthTargetDetails, escapeHtml } from "../engine/common.js";
 import {
   buildPresetMutateStrategy,
   generatePresetVariants as createPresetVariants,
@@ -29,6 +30,8 @@ const state = {
   sourcePreset: null,
   sourceFile: null,
   sourceFormat: null,
+  sourceIdentity: null,
+  loadingSource: false,
   generatedVariants: [],
   isGenerating: false,
   suiteUnlocked: false,
@@ -320,7 +323,7 @@ function buildStrategyWeights() {
   });
 }
 
-function generateVariants(variationOptions) {
+function generateVariants(variationOptions, generationSeed) {
   const controls = {
     amount: elements.amountRange.value,
     tone: elements.brightnessRange.value,
@@ -329,7 +332,6 @@ function generateVariants(variationOptions) {
     space: elements.widthRange.value,
     dirt: elements.dirtRange.value,
   };
-  const generationSeed = createGenerationSeed();
   state.diagnosticGenerationSeed = generationSeed;
   diagnostics.beginGeneration({ synth: state.sourceFormat, seed: generationSeed, controls: buildStrategyWeights(), variationOptions }, { sourceFile: state.sourceFile });
   if (state.sourceFormat === "pigments") {
@@ -390,41 +392,37 @@ async function downloadVariant(variant) {
   }
 }
 
-async function downloadVariantPack() {
+async function downloadVariantPack(selected) {
   if (!state.generatedVariants.length) {
     return;
   }
 
+  const variants = Array.isArray(selected) ? selected : state.generatedVariants;
+  const format = state.sourceFormat;
+  const sourceName = state.sourcePreset?.summary?.name || "Preset Mutator Pack";
+  const label = variants.length === PRO_PACK_COUNT ? "32 Preset Pack" : "Shortlist";
   try {
-    elements.status.textContent = "Preparing the 32-pack ZIP...";
+    elements.status.textContent = "Preparing the preset ZIP…";
     const JSZip = await ensureJsZip();
     const zip = new JSZip();
-    for (const variant of state.generatedVariants) {
-      if (state.sourceFormat === "serum2") {
-        const payload = await createSerum2VariantBlob(variant);
-        zip.file(payload.fileName, payload.blob);
-      } else if (state.sourceFormat === "pigments") {
-        const payload = createPigmentsVariantBlob(variant);
-        zip.file(payload.fileName, payload.blob);
-      } else {
-        zip.file(variant.downloadName, JSON.stringify(variant.data, null, 2));
-      }
+    for (const variant of variants) {
+      const payload = await buildVariantBlob(variant, format);
+      addPresetToZip(zip, payload.fileName, payload.blob);
     }
 
     const blob = await zip.generateAsync({ type: "blob" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
-    const sourceName = state.sourcePreset?.summary?.name || "Preset Mutator Pack";
     anchor.href = url;
-    anchor.download = `${slugifyFilename(sourceName)} - 32 Preset Pack.zip`;
+    anchor.download = `${slugifyFilename(sourceName)} - ${label}.zip`;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
     URL.revokeObjectURL(url);
-    elements.status.textContent = "32-pack ZIP ready.";
+    elements.status.textContent = "Preset ZIP ready.";
     analyticsEvent("download_pack", {
       generation_mode: "pro",
-      preset_count: state.generatedVariants.length,
+      preset_count: variants.length,
       ...currentAnalyticsSelection(),
     });
   } catch (error) {
@@ -434,6 +432,7 @@ async function downloadVariantPack() {
 }
 
 function renderVariants() {
+  proBatch.sync();
   if (!state.generatedVariants.length) {
     elements.presetList.innerHTML = `<p class="empty-state">Choose one <strong>.vital</strong>, <strong>.SerumPreset</strong>, or <strong>.pgtx</strong> file, then click <strong>${currentActionLabel()}</strong> to create new playable mutations.</p>`;
     return;
@@ -516,6 +515,7 @@ function renderVariants() {
         </div>
       `;
       card.querySelector(".download-button").addEventListener("click", () => downloadVariant(variant));
+      proBatch.addSelection(card, variant);
       diagnostics.bindResult(card, variant);
       list.appendChild(card);
     }
@@ -553,38 +553,37 @@ function bestUseForVariant(variant) {
 }
 
 async function loadPreset(file) {
-  if (!file) {
-    return;
-  }
-  diagnostics.clear();
+  if (!file || state.loadingSource || state.isGenerating || proBatch.opening) return;
 
   const lowerName = file.name.toLowerCase();
   const isVital = lowerName.endsWith(".vital");
   const isSerum = lowerName.endsWith(".serumpreset");
   const isPigments = lowerName.endsWith(".pgtx");
   if (!isVital && !isSerum && !isPigments) {
-    state.sourcePreset = null;
-    state.sourceFile = null;
-    state.sourceFormat = null;
-    state.generatedVariants = [];
     setUploadMessage("Unsupported file type. Please use a valid .vital, .SerumPreset, or .pgtx file.");
     updateSourceUi();
     renderVariants();
     return;
   }
 
+  state.loadingSource = true;
+  syncBatchAvailability();
   try {
+    const format = isPigments ? "pigments" : isSerum ? "serum2" : "vital";
+    const bytes = await file.arrayBuffer();
+    const identity = await batchSourceIdentity(bytes, "preset");
+    if (!proBatch.verifySource(identity, format)) return;
     let sourcePreset;
     let summary;
     if (isPigments) {
-      sourcePreset = await parsePigmentsBank(await file.arrayBuffer(), file.name);
+      sourcePreset = await parsePigmentsBank(bytes, file.name);
       summary = sourcePreset.summary;
     } else if (isSerum) {
-      const document = await parseSerum2Preset(await file.arrayBuffer());
+      const document = await parseSerum2Preset(bytes);
       summary = summarizeSerum2Preset(document);
       sourcePreset = { ...document, summary, fileName: file.name, format: "serum2" };
     } else {
-      const data = JSON.parse(await file.text());
+      const data = JSON.parse(new TextDecoder().decode(bytes));
       if (!data || typeof data !== "object" || typeof data.settings !== "object" || Array.isArray(data.settings)) {
         throw new Error("Vital preset is missing a valid settings object.");
       }
@@ -595,9 +594,12 @@ async function loadPreset(file) {
       throw new Error("No safe parameters were found in this preset.");
     }
 
+    diagnostics.clear();
+    if (identity) sourcePreset.variationSourceKey = identity.sha256;
     state.sourcePreset = sourcePreset;
+    state.sourceIdentity = identity;
     state.sourceFile = file;
-    state.sourceFormat = isPigments ? "pigments" : isSerum ? "serum2" : "vital";
+    state.sourceFormat = format;
     state.generatedVariants = [];
     state.lastGenerationMode = "pro";
     setUploadMessage("");
@@ -613,22 +615,22 @@ async function loadPreset(file) {
     elements.status.textContent = state.suiteUnlocked
       ? `Loaded ${summary.name}. Generate your 32-variant Pro pack.`
       : `Loaded ${summary.name}. Enter your Gumroad license key to unlock generation.`;
+    proBatch.sourceLoaded();
   } catch (error) {
     diagnostics.recordError("source-import");
-    state.sourcePreset = null;
-    state.sourceFile = null;
-    state.sourceFormat = null;
-    state.generatedVariants = [];
     setUploadMessage(error.message || "Unsupported or unreadable preset file.");
-    updateSourceUi();
-    renderVariants();
+  } finally {
+    state.loadingSource = false;
+    elements.fileInput.value = "";
+    syncBatchAvailability();
   }
 }
 
 function setGenerationLoadingState(isLoading) {
   state.isGenerating = isLoading;
+  proBatch.sync();
   if (elements.generatePack) {
-    elements.generatePack.disabled = isLoading || !state.sourcePreset || !state.suiteUnlocked;
+    elements.generatePack.disabled = isLoading || !state.sourcePreset || !state.suiteUnlocked || state.loadingSource || proBatch.awaitingSource;
     elements.generatePack.classList.toggle("is-loading", isLoading);
   }
   if (elements.downloadPack) {
@@ -637,7 +639,8 @@ function setGenerationLoadingState(isLoading) {
 }
 
 async function handleGenerate() {
-  if (!state.sourcePreset || state.isGenerating || !state.suiteUnlocked) {
+  if (!state.sourcePreset || state.isGenerating || !state.suiteUnlocked || state.loadingSource ||
+      proBatch.awaitingSource || proBatch.opening) {
     return;
   }
   const variationOptions = variationControls.read();
@@ -651,11 +654,7 @@ async function handleGenerate() {
 
   try {
     await new Promise((resolve) => window.setTimeout(resolve, 520));
-    state.generatedVariants = generateVariants(variationOptions);
-    diagnostics.capture(state.generatedVariants, { synth: state.sourceFormat, seed: state.diagnosticGenerationSeed, controls: buildStrategyWeights(), variationOptions }, { sourceFile: state.sourceFile, buildPreset: buildVariantBlob });
-    state.lastGenerationMode = "pro";
-    renderVariants();
-    elements.status.textContent = "32 Pro variants ready. Expand each group and download individual presets or the full ZIP.";
+    generateBatch(createGenerationSeed(), variationOptions);
     analyticsEvent("generate_pro", {
       preset_count: state.generatedVariants.length,
       ...currentAnalyticsSelection(),
@@ -668,6 +667,19 @@ async function handleGenerate() {
   } finally {
     setGenerationLoadingState(false);
   }
+}
+
+function generateBatch(seed, variationOptions, restored) {
+  state.generatedVariants = generateVariants(variationOptions, seed);
+  diagnostics.capture(state.generatedVariants, { synth: state.sourceFormat, seed, controls: buildStrategyWeights(), variationOptions }, { sourceFile: state.sourceFile, buildPreset: buildVariantBlob });
+  state.lastGenerationMode = "pro";
+  proBatch.capture(seed, variationOptions, restored);
+  renderVariants();
+  elements.status.textContent = "32 Pro variants ready. Shortlist your favorites or download the full ZIP.";
+}
+
+function syncBatchAvailability() {
+  setGenerationLoadingState(state.isGenerating);
 }
 
 function bindDropZone() {
@@ -700,6 +712,7 @@ function bindDropZone() {
 }
 
 function renderPaidFeatureState() {
+  proBatch.sync();
   elements.paidFeaturePanel.classList.toggle("is-unlocked", state.suiteUnlocked);
   elements.paidFeatureActions.hidden = state.suiteUnlocked;
   elements.paidFeatureUnlock.hidden = state.suiteUnlocked;
@@ -820,7 +833,7 @@ elements.paidFeatureActions?.addEventListener("click", (event) => {
   });
 });
 
-new PresetMutatorKnob(elements.mutationKnob, {
+const mutationKnob = new PresetMutatorKnob(elements.mutationKnob, {
   value: Number(elements.amountRange.value),
   min: 0,
   max: 100,
@@ -829,6 +842,29 @@ new PresetMutatorKnob(elements.mutationKnob, {
     updateControlLabels();
     renderStrategyMetrics();
   },
+});
+
+const proBatch = mountProBatch({
+  mode: "mutate",
+  fields: {
+    amount: elements.amountRange, brightness: elements.brightnessRange, motion: elements.motionRange,
+    attack: elements.attackRange, width: elements.widthRange, dirt: elements.dirtRange,
+  },
+  sourceInput: elements.fileInput,
+  getSource: () => state.sourceIdentity,
+  canUse: () => state.suiteUnlocked,
+  isBusy: () => state.isGenerating || state.loadingSource,
+  getResults: () => state.generatedVariants,
+  getSynth: () => state.sourceFormat,
+  onPendingChange: syncBatchAvailability,
+  apply(settings) {
+    variationControls.write(settings);
+    mutationKnob.update(settings.controls.amount, { immediate: true });
+    updateControlLabels();
+    renderStrategyMetrics();
+    generateBatch(settings.seed, settings, settings);
+  },
+  exportSelected: downloadVariantPack,
 });
 
 updateControlLabels();

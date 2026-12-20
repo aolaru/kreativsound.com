@@ -329,6 +329,7 @@
           <h2>Generated Preset Variants</h2>
           <p class="muted">Exportable preset variants from curated seeds.</p>
         </div>
+        <div class="pro-batch" data-pro-batch></div>
         <div class="preset-list" id="preset-list">
           <p class="empty-state">Set your direction, choose a synth target, unlock Pro, then generate a 32-variant preset pack.</p>
         </div>
@@ -336,13 +337,13 @@
 
       <footer class="app-footer">
         <p>Kreativ Sound browser tool for Vital, Serum 2, and Arturia Pigments preset generation.</p>
-        <p class="app-version">Preset Mutator Pro v0.6.2 <span aria-hidden="true">&middot;</span> <a href="/preset-mutator-pro/changelog/">Changelog</a></p>
+        <p class="app-version">Preset Mutator Pro v0.7.0 <span aria-hidden="true">&middot;</span> <a href="/preset-mutator-pro/changelog/">Changelog</a></p>
       </footer>
     </main>
 
     <script src="/preset-mutator-pro/vendor/cbor-x.min.js"></script>
     <script src="/preset-mutator-pro/vendor/spark-md5.min.js"></script>
-    <script src="/preset-mutator-pro/app.js" type="module"></script>
+    <script src="/preset-mutator-pro/app.js?v=batch-1" type="module"></script>
     <script>
       const themeToggle = document.getElementById("theme-toggle");
       const themeColorMeta = document.querySelector('meta[name="theme-color"]');

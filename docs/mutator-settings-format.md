@@ -6,7 +6,7 @@ A settings file is UTF-8 JSON with the extension `.mutator.json`. It records the
 | --- | --- |
 | `format` | Always `kreativ-sound-mutator-settings`. |
 | `version` | Integer version of the shared file structure. The first version is `1`. |
-| `tool` | Stable tool identifier. Currently `song-mutator`, `pattern-mutator`, or `preset-mutator`. |
+| `tool` | Stable tool identifier. Currently `song-mutator`, `pattern-mutator`, `preset-mutator`, or `preset-mutator-pro`. |
 | `settingsVersion` | Integer version of the tool’s settings and their rendering behavior. |
 | `settings` | Settings defined by the indicated tool and settings version. |
 | `sources` | An array of external source references. An empty array is available for tools that need no source. Each reference has a tool-defined `role`, a positive byte count as `sizeBytes`, and the lowercase hexadecimal SHA-256 of the entire original file as `sha256`. |
@@ -37,6 +37,8 @@ Pattern Mutator settings version 1 uses an empty `sources` array because the fil
 
 The file limit is 1 MiB and 4,096 editable notes. Opening a variation replaces the current pattern after confirmation when a draft exists. Undo and redo history stays in the browser draft and starts fresh for the reopened variation. A MIDI export remains available separately for use in a DAW.
 
+**Vary the ending** keeps the original phrase until you accept a candidate. Saving or exporting during comparison uses the current committed phrase. Keeping the new ending makes it part of the same version 1 editable clip.
+
 ## Preset Mutator Free
 
 Preset Mutator settings version 1 records the displayed result set, including when you are viewing an earlier set. Before the first generation, it saves the current controls so you can generate later. Open the file in the corresponding Scratch, Preset, or Audio mode.
@@ -50,3 +52,9 @@ Preset Mutator settings version 1 records the displayed result set, including wh
 | `example` | Whether Audio mode used its built-in example. |
 
 Scratch and the built-in Audio example use an empty `sources` array. The other workflows have one reference with role `preset` or `audio`. Opening checks the original file’s contents, and an identical copy can have a different filename with the same extension. The file limit is 64 KiB. Files store controls, including any Scratch intent text you entered, and omit native presets and audio. Keep native exports alongside the settings for use in your synth. Audio analysis can vary with browser and device sample rates.
+
+Free Preset mode writes settings version 2 for the focused Closest, Darker, and More Motion recipes. Version 1 Preset mode files still regenerate with the original recipes. Audio mode uses version 2 when it saves a passage, with `settings.passage.start` and `settings.passage.end` in seconds from the beginning of the source. Version 1 Audio files analyze the whole clip. Scratch keeps the version 1 format.
+
+## Preset Mutator Pro
+
+Pro uses the tool identifier `preset-mutator-pro` and settings version 1. Save a generated batch in Scratch, Preset, or Audio mode and reopen it in the same mode with Pro active. The settings keep the synth target, generation seed, controls used for that batch, direction, component locks, and shortlisted result positions. Preset and user-supplied Audio modes verify the original source by its contents. Scratch and the built-in Audio example require no source file. Native preset ZIPs are exported separately.

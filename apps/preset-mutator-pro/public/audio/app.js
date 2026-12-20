@@ -1,8 +1,9 @@
+import { mountProBatch, batchSourceIdentity } from "../pro-batch.js";
 import { analyzeAudio, downmix } from "../engine/audio-analysis.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
 import { PresetMutatorKnob } from "../preset-mutator-knob.js";
 import { mountProVariationControls } from "../pro-variation-controls.js";
-import { applySynthTheme, clamp, createGenerationSeed, ensureJsZip, familyLabel, formatHz, sanitizeFileName, synthTargetDetails, escapeHtml } from "../engine/common.js";
+import { addPresetToZip, applySynthTheme, clamp, createGenerationSeed, ensureJsZip, familyLabel, formatHz, sanitizeFileName, synthTargetDetails, escapeHtml } from "../engine/common.js";
 import { AUDIO_PRO_PACK_COUNT, buildAudioProfile as createAudioProfile, buildAudioProPack } from "../engine/audio-engine.js";
 import { createVitalPresetBlob, SEED_BY_FAMILY } from "../engine/vital-export.js";
 import { createSerum2PresetBlob } from "../engine/serum2-export.js";
@@ -24,6 +25,8 @@ const state = {
   audioContext: null,
   originalBuffer: null,
   diagnosticSourceFile: null,
+  sourceIdentity: null,
+  loadingSource: false,
   currentSource: null,
   isPlaying: false,
   playbackStartedAt: 0,
@@ -215,34 +218,6 @@ function showUploadMessage(message) {
   elements.uploadMessage.hidden = !message;
 }
 
-function resetLoadedState() {
-  stopPlayback(true);
-  setReady(false);
-  state.originalBuffer = null;
-  state.diagnosticSourceFile = null;
-  diagnostics.clear();
-  state.analysis = null;
-  state.profile = null;
-  state.presets = [];
-  state.lastGenerationMode = "pro";
-  state.sourceName = "";
-  elements.fileName.textContent = "No file loaded";
-  elements.fileDuration.textContent = "0.0s";
-  elements.fileSampleRate.textContent = "-";
-  elements.fileChannels.textContent = "-";
-  renderMetricGrid(elements.analysisMetrics, []);
-  renderMetricGrid(elements.profileMetrics, []);
-  elements.analysisShell.hidden = true;
-  setAnalysisVisible(false);
-  renderPresets([]);
-  elements.waveform.getContext("2d").clearRect(0, 0, elements.waveform.width, elements.waveform.height);
-  elements.waveformPanel.classList.remove("has-waveform");
-  elements.waveformDropCta.hidden = false;
-  elements.waveformEmptyNote.hidden = false;
-  updatePlaybackUI();
-  showUploadMessage("");
-}
-
 function createSyntheticBuffer() {
   const context = createAudioContext();
   const sampleRate = 44100;
@@ -272,9 +247,10 @@ function updateControlLabels() {
 }
 
 function setReady(enabled) {
+  proBatch.sync();
   elements.playToggle.disabled = !enabled;
   if (elements.generatePack) {
-    elements.generatePack.disabled = !enabled || state.isGenerating || !state.proPreviewUnlocked;
+    elements.generatePack.disabled = !enabled || state.isGenerating || !state.proPreviewUnlocked || state.loadingSource || proBatch.awaitingSource;
   }
   if (elements.downloadPack) {
     elements.downloadPack.disabled = state.isGenerating || state.lastGenerationMode !== "pro" || state.presets.length !== PRO_PACK_COUNT;
@@ -283,12 +259,6 @@ function setReady(enabled) {
 
 function setGenerateLoadingState(isLoading) {
   state.isGenerating = isLoading;
-  if (elements.generatePack) {
-    elements.generatePack.disabled = !state.originalBuffer || isLoading || !state.proPreviewUnlocked;
-  }
-  if (elements.downloadPack) {
-    elements.downloadPack.disabled = isLoading || state.lastGenerationMode !== "pro" || state.presets.length !== PRO_PACK_COUNT;
-  }
   setReady(Boolean(state.originalBuffer));
 }
 
@@ -436,8 +406,7 @@ function buildProfile(analysis) {
   });
 }
 
-function buildProPack(profile, variationOptions) {
-  const seed = createGenerationSeed();
+function buildProPack(profile, variationOptions, seed) {
   diagnostics.beginGeneration({ synth: elements.synthSelect.value, seed, profile, analysis: state.analysis, variationOptions }, { sourceFile: state.diagnosticSourceFile });
   const presets = buildAudioProPack(profile, seed, variationOptions);
   diagnostics.capture(presets, { synth: elements.synthSelect.value, seed, profile, analysis: state.analysis, variationOptions }, { sourceFile: state.diagnosticSourceFile, buildPreset: buildPresetBlob });
@@ -570,6 +539,7 @@ function renderMetricGrid(target, items) {
 }
 
 function renderPresets(presets) {
+  proBatch.sync();
   elements.presetList.innerHTML = "";
   elements.presetsPanel.classList.toggle("has-results", presets.length > 0);
   elements.presetsPanel.classList.toggle("is-pack", presets.length > 0);
@@ -671,6 +641,7 @@ function buildPresetCard(preset, role, totalCount) {
       </div>
     `;
     card.querySelector(".download-button").addEventListener("click", () => downloadPreset(preset));
+    proBatch.addSelection(card, preset);
     diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value });
     return card;
   }
@@ -740,34 +711,37 @@ async function downloadPreset(preset) {
   }
 }
 
-async function downloadPresetPack() {
+async function downloadPresetPack(selected) {
   if (state.presets.length !== PRO_PACK_COUNT || state.lastGenerationMode !== "pro") {
     return;
   }
 
+  const presets = Array.isArray(selected) ? selected : state.presets;
+  const synth = elements.synthSelect.value;
+  const label = presets.length === PRO_PACK_COUNT ? "32-pack" : "shortlist";
   try {
-    updateStatus("Preparing the 32-pack ZIP...");
+    updateStatus(`Preparing the ${label} ZIP…`);
     const JSZip = await ensureJsZip();
     const zip = new JSZip();
     const folderName = sanitizeFileName(state.sourceName || "preset-mutator-pack");
     const folder = zip.folder(folderName);
 
-    for (const preset of state.presets) {
-      const { fileName, blob } = await buildPresetBlob(preset);
-      folder.file(fileName, blob);
+    for (const preset of presets) {
+      const { fileName, blob } = await buildPresetBlob(preset, synth);
+      addPresetToZip(folder, fileName, blob);
     }
 
     const zipBlob = await zip.generateAsync({ type: "blob" });
     const url = URL.createObjectURL(zipBlob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${folderName}-32-pack.zip`;
+    link.download = `${folderName}-${label}.zip`;
     link.click();
     URL.revokeObjectURL(url);
-    updateStatus("32-pack ZIP ready.");
+    updateStatus(`${label} ZIP ready.`);
     analyticsEvent("download_pack", {
       generation_mode: "pro",
-      preset_count: state.presets.length,
+      preset_count: presets.length,
       detected_family: state.profile?.family || "unknown",
       ...currentAnalyticsSelection(),
     });
@@ -783,13 +757,13 @@ async function handleFileChange(event) {
     return;
   }
 
-  await loadAudioFile(file, true);
+  await loadAudioFile(file);
 }
 
-async function loadAudioFile(file, resetInput = false) {
-  if (!file) {
-    return;
-  }
+async function loadAudioFile(file) {
+  if (!file || state.loadingSource || state.isGenerating || proBatch.opening) return;
+  state.loadingSource = true;
+  setReady(Boolean(state.originalBuffer));
 
   try {
     const lowerName = file.name.toLowerCase();
@@ -797,10 +771,6 @@ async function loadAudioFile(file, resetInput = false) {
       file.type.startsWith("audio/") ||
       SUPPORTED_AUDIO_EXTENSIONS.some((extension) => lowerName.endsWith(extension));
     if (!isAudioFile) {
-      if (resetInput) {
-        elements.fileInput.value = "";
-      }
-      resetLoadedState();
       const message = "Unsupported file type. Please use a supported audio file under 10 MB.";
       showUploadMessage(message);
       updateStatus(message);
@@ -808,10 +778,6 @@ async function loadAudioFile(file, resetInput = false) {
     }
 
     if (file.size > MAX_UPLOAD_BYTES) {
-      if (resetInput) {
-        elements.fileInput.value = "";
-      }
-      resetLoadedState();
       const message = `File too large. Please use an audio file smaller than ${formatFileSize(MAX_UPLOAD_BYTES)}.`;
       showUploadMessage(message);
       updateStatus(message);
@@ -820,9 +786,14 @@ async function loadAudioFile(file, resetInput = false) {
 
     showUploadMessage("");
     updateStatus("Decoding audio locally...");
-    const context = createAudioContext();
+    const decoder = new OfflineAudioContext(1, 1, 44100);
     const arrayBuffer = await file.arrayBuffer();
-    state.originalBuffer = await context.decodeAudioData(arrayBuffer.slice(0));
+    const identity = await batchSourceIdentity(arrayBuffer, "audio");
+    if (!proBatch.verifySource(identity)) return;
+    const decoded = await decoder.decodeAudioData(arrayBuffer);
+    stopPlayback(true);
+    state.originalBuffer = decoded;
+    state.sourceIdentity = identity;
     state.diagnosticSourceFile = file;
     diagnostics.clear();
     state.analysis = null;
@@ -852,12 +823,16 @@ async function loadAudioFile(file, resetInput = false) {
       channels: state.originalBuffer.numberOfChannels,
       sample_rate_bucket: state.originalBuffer.sampleRate >= 48000 ? "48k_or_higher" : "under_48k",
     });
+    proBatch.sourceLoaded();
   } catch (error) {
-    resetLoadedState();
     diagnostics.recordError("source-import");
     const message = "Unsupported or unreadable audio file. Please use a supported audio file under 10 MB.";
     showUploadMessage(message);
     updateStatus(message);
+  } finally {
+    state.loadingSource = false;
+    elements.fileInput.value = "";
+    setReady(Boolean(state.originalBuffer));
   }
 }
 
@@ -924,12 +899,14 @@ async function handleDropZoneDrop(event) {
     return;
   }
   elements.fileInput.value = "";
-  await loadAudioFile(file, false);
+  await loadAudioFile(file);
 }
 
 function loadSyntheticSource() {
+  stopPlayback(true);
   state.originalBuffer = createSyntheticBuffer();
   state.diagnosticSourceFile = null;
+  state.sourceIdentity = null;
   diagnostics.clear();
   state.analysis = null;
   state.profile = null;
@@ -953,7 +930,7 @@ function loadSyntheticSource() {
   updateStatus("Self-test source ready. Enter your Gumroad license key to unlock generation.");
 }
 
-function generatePresetPack(variationOptions) {
+function generatePresetPack(variationOptions, seed = createGenerationSeed(), restored) {
   if (!state.originalBuffer || !state.proPreviewUnlocked) {
     return;
   }
@@ -962,7 +939,8 @@ function generatePresetPack(variationOptions) {
   state.analysis = analyzeAudio(state.originalBuffer);
   state.profile = buildProfile(state.analysis);
   state.lastGenerationMode = "pro";
-  state.presets = buildProPack(state.profile, variationOptions);
+  state.presets = buildProPack(state.profile, variationOptions, seed);
+  proBatch.capture(seed, variationOptions, restored);
 
   renderMetricGrid(elements.analysisMetrics, [
     ["Pitch Center", state.analysis.pitchHz ? `${Math.round(state.analysis.pitchHz)} Hz` : "Unclear"],
@@ -999,7 +977,8 @@ function generatePresetPack(variationOptions) {
 }
 
 async function handleGeneratePresetPack() {
-  if (!state.originalBuffer || state.isGenerating || !state.proPreviewUnlocked) {
+  if (!state.originalBuffer || state.isGenerating || !state.proPreviewUnlocked || state.loadingSource ||
+      proBatch.awaitingSource || proBatch.opening) {
     return;
   }
   const variationOptions = variationControls.read();
@@ -1111,14 +1090,15 @@ async function restoreLicense() {
 }
 
 elements.fileInput.addEventListener("change", handleFileChange);
-elements.synthSelect.addEventListener("change", () => {
+elements.synthSelect.addEventListener("change", syncSynthTargetUi);
+function syncSynthTargetUi() {
   const synth = synthTargetDetails(elements.synthSelect.value);
   applySynthTheme(elements.synthSelect.value);
   elements.heroTitle.textContent = `Turn audio into ${synth.name} preset variants`;
   elements.heroLede.textContent = `Load one short source sound, shape the mapping, and export playable ${synth.name} variants.`;
   elements.exportFormatProof.textContent = `${synth.name} ${synth.extension} files`;
   renderPresets(state.presets);
-});
+}
 elements.waveformPanel.addEventListener("dragenter", handleDropZoneDrag);
 elements.waveformPanel.addEventListener("dragover", handleDropZoneDrag);
 elements.waveformPanel.addEventListener("dragleave", handleDropZoneLeave);
@@ -1141,7 +1121,7 @@ elements.paidFeatureActions?.addEventListener("click", (event) => {
   });
 });
 
-new PresetMutatorKnob(elements.mutationKnob, {
+const mutationKnob = new PresetMutatorKnob(elements.mutationKnob, {
   value: Number(elements.mutationAmount.value),
   min: 0,
   max: 100,
@@ -1160,6 +1140,32 @@ for (const control of [
 ]) {
   control.addEventListener("input", updateControlLabels);
 }
+
+const proBatch = mountProBatch({
+  mode: "audio",
+  fields: {
+    inputMode: elements.inputMode, amount: elements.mutationAmount, brightness: elements.brightnessBias,
+    motion: elements.movementBias, attack: elements.attackBias, width: elements.widthBias, dirt: elements.dirtBias,
+  },
+  sourceInput: elements.fileInput,
+  getSource: () => state.sourceIdentity,
+  hasExample: () => Boolean(state.originalBuffer && !state.diagnosticSourceFile),
+  canUse: () => state.proPreviewUnlocked,
+  isBusy: () => state.isGenerating || state.loadingSource,
+  getResults: () => state.presets,
+  getSynth: () => elements.synthSelect.value,
+  onPendingChange: () => setReady(Boolean(state.originalBuffer)),
+  apply(settings) {
+    if (settings.example && (!state.originalBuffer || state.diagnosticSourceFile)) loadSyntheticSource();
+    elements.synthSelect.value = settings.synth;
+    variationControls.write(settings);
+    mutationKnob.update(settings.controls.amount, { immediate: true });
+    updateControlLabels();
+    syncSynthTargetUi();
+    generatePresetPack(settings, settings.seed, settings);
+  },
+  exportSelected: downloadPresetPack,
+});
 
 updateControlLabels();
 applySynthTheme(elements.synthSelect.value);

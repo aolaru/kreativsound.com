@@ -373,7 +373,7 @@ export function generatePigmentsPresetVariants({ sourcePreset, strategy, variati
   if (!parameters.length) throw new Error("No supported unlocked Pigments parameters remain. Unlock another component.");
   const sourceName = sourcePreset.summary?.name || "Pigments Preset";
   return PRO_PACK_ROLES.map((role, index) => {
-    const rng = createRng(hashString(`pigments:${sourcePreset.fileName}:${role.key}:${JSON.stringify(strategy)}:${variationSeed}`));
+    const rng = createRng(hashString(`pigments:${sourcePreset.variationSourceKey ?? sourcePreset.fileName}:${role.key}:${JSON.stringify(strategy)}:${variationSeed}`));
     const amount = clamp(strategy.amount ?? 0.45) * role.multiplier * directionScale(options);
     let presetText = sourcePreset.presetText;
     const changedParameters = [];

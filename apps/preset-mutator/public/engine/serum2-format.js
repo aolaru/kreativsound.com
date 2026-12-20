@@ -1,3 +1,4 @@
+import { focusedMutation, focusedRoleDescription } from "./focused-mutation.js";
 import { registerSemitones, clamp, createRng, hashString, sanitizeFileName } from "./common.js";
 import { FREE_VARIANT_ROLES } from "./preset-mutate-engine.js";
 
@@ -323,7 +324,29 @@ function zoneBias(strategy, role, zone) {
   return strategyBias + roleBias;
 }
 
-export function generateSerum2PresetVariants({ sourcePreset, strategy, controls = {}, variationSeed = 0 }) {
+function developSerumMotion(data, amount, changedParameters) {
+  const rates = new Set();
+  for (const [key, route] of Object.entries(data)) {
+    if (!/^ModSlot\d+$/.test(key) || route?.source?.[0] !== 16 || !Number.isInteger(route.source[1])) continue;
+    const params = route.plainParams;
+    const depth = params?.kParamAmount;
+    if (!Number.isFinite(depth) || !depth || Math.abs(depth) > 100) continue;
+    const next = clamp(depth * (1 + amount * .3), -100, 100);
+    if (next !== depth) {
+      params.kParamAmount = next;
+      changedParameters.push(`${key} depth`);
+    }
+    rates.add(`LFO${route.source[1]}`);
+  }
+  for (const key of rates) {
+    const params = data[key]?.plainParams;
+    if (params?.kParamBeatSync !== 0 || !Number.isFinite(params.kParamRate) || params.kParamRate < 0 || params.kParamRate >= 1) continue;
+    params.kParamRate = Math.min(1, params.kParamRate + amount * .12);
+    changedParameters.push(`${key} rate`);
+  }
+}
+
+export function generateSerum2PresetVariants({ sourcePreset, strategy, controls = {}, variationSeed = 0, focused = false }) {
   const summary = sourcePreset.summary || summarizeSerum2Preset(sourcePreset);
   return FREE_VARIANT_ROLES.map((role, index) => {
     const data = cloneData(sourcePreset.data);
@@ -342,16 +365,23 @@ export function generateSerum2PresetVariants({ sourcePreset, strategy, controls 
       const span = parameter.high - parameter.low;
       const directed = zoneBias(strategy, role, parameter.zone) * span * 0.1 * role.multiplier * amount;
       const random = (rng() * 2 - 1) * span * intensity;
-      const next = clamp(current + directed + random, parameter.low, parameter.high);
+      const label = parameter.label;
+      const focus = role.key === "darker" ? (label === "filter cutoff" ? -1 : label === "oscillator B level" ? -.4 : 0)
+        : /detune$|width$|amp decay/.test(label) ? .7 : 0;
+      if (focused && role.key === "closest" && /level$/.test(label)) continue;
+      const next = focused ? focusedMutation({
+        role: role.key, current, ...parameter, amount, focus, bias: zoneBias(strategy, {}, parameter.zone), rng,
+      }) : clamp(current + directed + random, parameter.low, parameter.high);
       if (Math.abs(next - current) > span * 0.002) {
         setPath(data, parameter.path, next);
         changedParameters.push(parameter.label);
       }
     }
+    if (focused && role.key === "more-motion" && amount > 0) developSerumMotion(data, amount, changedParameters);
 
     const baseName = summary.name.replace(/\s+\/\s+(Closest|Darker|More Motion)$/i, "").trim();
     const name = `${baseName} / ${role.nameSuffix}`;
-    const description = `${role.label} Serum 2 variant generated locally from ${summary.name}.`;
+    const description = focused ? focusedRoleDescription(role.key) : `${role.label} Serum 2 variant generated locally from ${summary.name}.`;
     return {
       role,
       groupKey: "variants",

@@ -12,6 +12,9 @@ export type SiteUpdate = {
 };
 
 export const siteUpdates: SiteUpdate[] = [
+  { date: "2026-12-20", kind: "update", title: "Pattern Mutator Free v0.7.0", description: "Vary the final one or two bars and compare both phrases before keeping an ending.", href: "/tools/pattern-mutator/changelog/" },
+  { date: "2026-12-20", kind: "update", title: "Preset Mutator Free v0.8.0", description: "Create more distinct preset variants and choose the passage to analyze in Audio mode.", href: "/preset-mutator/changelog/" },
+  { date: "2026-12-20", kind: "update", title: "Preset Mutator Pro v0.7.0", description: "Save and reopen a generated batch, shortlist favorites, and export only the selected presets.", href: "/preset-mutator-pro/changelog/" },
   { date: "2026-12-16", kind: "new", title: "Kreativ Kollection V2 added to the catalog", description: "Explore 28 products; V1 owners receive V2 free, with access details to follow.", href: "/sounds/kreativ-kollection-v2" },
   { date: "2026-12-15", kind: "update", title: "Preset Mutator Free v0.7.0", description: "Save and reopen preset variations from Scratch, Preset, and Audio.", href: "/preset-mutator/changelog/" },
   { date: "2026-12-15", kind: "update", title: "Pattern Mutator Free v0.6.0", description: "Save and reopen edited patterns with their notes, locks, tempo, and harmony.", href: "/tools/pattern-mutator/changelog/" },

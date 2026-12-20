@@ -2613,3 +2613,7 @@ textarea::placeholder {
     grid-template-columns: 1fr;
   }
 }
+
+.pro-batch { margin: 0 0 1rem; }
+.pro-batch [role="status"]:empty { display: none; }
+.pro-shortlist-choice { display: inline-flex; gap: .35rem; align-items: center; padding: .5rem 0; cursor: pointer; }

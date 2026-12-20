@@ -128,3 +128,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--green); out
   .piano-support-row .legend { display: none; }
   .draft-note { font-size: .68rem; }
 }
+
+.ending-comparison[hidden] { display: none; }
+.ending-comparison button[aria-pressed="true"] { border-color: var(--green); }

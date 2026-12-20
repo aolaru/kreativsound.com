@@ -24,8 +24,12 @@ export function mountProVariationControls() {
     </fieldset>`;
   const directionInputs = [...host.querySelectorAll('[name="variation-direction"]')];
   const lockInputs = [...host.querySelectorAll("[data-component-lock]")];
-  for (const input of directionInputs) input.checked = input.value === options.direction;
-  for (const input of lockInputs) input.checked = options.locks[input.dataset.componentLock];
+  const write = (value) => {
+    const normalized = normalizeVariationOptions(value);
+    for (const input of directionInputs) input.checked = input.value === normalized.direction;
+    for (const input of lockInputs) input.checked = normalized.locks[input.dataset.componentLock];
+  };
+  write(options);
   const read = () => normalizeVariationOptions({
     direction: directionInputs.find((input) => input.checked)?.value,
     locks: Object.fromEntries(lockInputs.map((input) => [input.dataset.componentLock, input.checked])),
@@ -34,5 +38,5 @@ export function mountProVariationControls() {
     options = read();
     try { localStorage.setItem(storageKey, JSON.stringify(options)); } catch {}
   });
-  return { read };
+  return { read, write };
 }

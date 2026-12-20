@@ -1,0 +1,242 @@
+import { COMPONENTS, VARIATION_DIRECTIONS } from "./engine/variation-controls.js";
+
+const FORMAT = "kreativ-sound-mutator-settings";
+const MODES = { scratch: "Scratch", mutate: "Preset", audio: "Audio" };
+const SYNTHS = ["vital", "serum2", "pigments"];
+
+export async function batchSourceIdentity(bytes, role) {
+  if (!globalThis.crypto?.subtle) return null;
+  try {
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    return { role, sizeBytes: bytes.byteLength, sha256: Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join("") };
+  } catch {
+    return null;
+  }
+}
+
+function sameSource(actual, expected) {
+  return actual?.role === expected.role && actual.sizeBytes === expected.sizeBytes && actual.sha256 === expected.sha256;
+}
+
+function readBatch(text, mode, fields) {
+  let file;
+  try { file = JSON.parse(text); }
+  catch { throw new Error("This file is not valid JSON."); }
+  if (file?.format !== FORMAT || file.version !== 1 || file.tool !== "preset-mutator-pro" || file.settingsVersion !== 1) {
+    throw new Error("Choose a supported Preset Mutator Pro settings file.");
+  }
+  const settings = file.settings;
+  if (settings?.mode !== mode) throw new Error(Object.hasOwn(MODES, settings?.mode)
+    ? `Open this batch in Preset Mutator Pro’s ${MODES[settings.mode]} mode.`
+    : "The file has an invalid mode.");
+  const { synth, seed, controls, direction, locks, selected, example } = settings;
+  if (!SYNTHS.includes(synth) || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff ||
+      typeof example !== "boolean" || (example && mode !== "audio") ||
+      !Object.hasOwn(VARIATION_DIRECTIONS, direction) || !locks ||
+      COMPONENTS.some(key => typeof locks[key] !== "boolean") || COMPONENTS.every(key => locks[key]) ||
+      !Array.isArray(selected) || selected.length > 32 || new Set(selected).size !== selected.length ||
+      selected.some(index => !Number.isInteger(index) || index < 0 || index >= 32)) {
+    throw new Error("This file contains invalid batch settings.");
+  }
+  const verified = {};
+  for (const [key, element] of Object.entries(fields)) {
+    const value = controls?.[key];
+    const valid = element.type === "select-one"
+      ? typeof value === "string" && Array.from(element.options).some(option => option.value === value)
+      : element.type === "text"
+        ? typeof value === "string" && value.length <= element.maxLength
+        : Number.isInteger(value) && value >= (element.min === "" || element.min === undefined ? 0 : Number(element.min))
+          && value <= (element.max === "" || element.max === undefined ? 100 : Number(element.max));
+    if (!valid) throw new Error("This file contains invalid batch controls.");
+    verified[key] = value;
+  }
+  const needsSource = mode !== "scratch" && !example;
+  if (!Array.isArray(file.sources) || file.sources.length !== (needsSource ? 1 : 0)) {
+    throw new Error("This file contains an invalid source reference.");
+  }
+  const source = file.sources[0];
+  if (needsSource && (source?.role !== (mode === "mutate" ? "preset" : "audio") ||
+      !Number.isSafeInteger(source.sizeBytes) || source.sizeBytes <= 0 ||
+      typeof source.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(source.sha256))) {
+    throw new Error("This file contains an invalid source reference.");
+  }
+  return { synth, seed, controls: verified, direction, locks: Object.fromEntries(COMPONENTS.map(key => [key, locks[key]])),
+    selected, example, source };
+}
+
+export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, isBusy, getResults, getSynth, hasExample,
+  apply, exportSelected, onPendingChange }) {
+  const panel = document.querySelector("[data-pro-batch]");
+  panel.innerHTML = `
+    <div class="actions">
+      <button type="button" class="button secondary" data-save>Save batch settings</button>
+      <button type="button" class="button secondary" data-open>Open batch settings</button>
+      <input type="file" accept=".json,application/json" hidden>
+      <button type="button" class="button secondary" data-choose-source hidden>Choose original source</button>
+      <button type="button" class="button secondary" data-cancel hidden>Cancel opening</button>
+      <button type="button" class="button secondary" data-export>Export selected</button>
+    </div>
+    <p class="muted" data-count></p>
+    <p class="status" role="status"></p>`;
+  const save = panel.querySelector("[data-save]");
+  const open = panel.querySelector("[data-open]");
+  const cancel = panel.querySelector("[data-cancel]");
+  const chooseSource = panel.querySelector("[data-choose-source]");
+  const exportButton = panel.querySelector("[data-export]");
+  const input = panel.querySelector("input");
+  const count = panel.querySelector("[data-count]");
+  const status = panel.querySelector("[role=status]");
+  let batch = null;
+  let batchResults = getResults();
+  let pending = null;
+  let opening = false;
+  let exporting = false;
+  const selected = new Set();
+
+  function sync() {
+    if (getResults() !== batchResults) {
+      batchResults = getResults();
+      batch = null;
+      selected.clear();
+    }
+    const blocked = opening || exporting || isBusy() || !canUse();
+    open.disabled = blocked;
+    save.disabled = blocked || Boolean(pending) || !batch || (mode !== "scratch" && !batch.example && !getSource());
+    exportButton.disabled = blocked || Boolean(pending) || !batch || !selected.size;
+    cancel.hidden = !pending;
+    cancel.disabled = blocked;
+    chooseSource.hidden = !pending;
+    chooseSource.disabled = blocked;
+    count.hidden = !batch;
+    count.textContent = batch ? `${selected.size} of ${batchResults.length} presets selected` : "";
+    panel.parentElement.querySelectorAll("[data-shortlist]").forEach(box => {
+      box.disabled = blocked || Boolean(pending);
+    });
+  }
+
+  function capture(seed, { direction, locks }, restored) {
+    batchResults = getResults();
+    selected.clear();
+    for (const index of restored?.selected || []) selected.add(index);
+    const controls = restored?.controls ?? Object.fromEntries(Object.entries(fields).map(([key, element]) =>
+      [key, ["select-one", "text"].includes(element.type) ? element.value : Number(element.value)]));
+    batch = { mode, synth: getSynth(), seed, controls, direction, locks: { ...locks }, example: Boolean(hasExample?.()) };
+    sync();
+  }
+
+  function addSelection(card, result) {
+    const index = getResults().indexOf(result);
+    if (index < 0) return;
+    const label = document.createElement("label");
+    label.className = "pro-shortlist-choice";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.dataset.shortlist = "";
+    checkbox.checked = selected.has(index);
+    checkbox.disabled = opening || exporting || isBusy() || !canUse() || Boolean(pending);
+    checkbox.setAttribute("aria-label", `Shortlist ${result.name}`);
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) selected.add(index);
+      else selected.delete(index);
+      sync();
+    });
+    label.append(checkbox, " Shortlist");
+    (card.querySelector(".preset-actions") || card).append(label);
+  }
+
+  function restore(settings) {
+    pending = null;
+    onPendingChange?.();
+    for (const [key, value] of Object.entries(settings.controls)) fields[key].value = String(value);
+    apply(settings);
+    status.textContent = "Saved Pro batch reopened.";
+  }
+
+  save.addEventListener("click", () => {
+    if (save.disabled) return;
+    const source = getSource?.();
+    if (mode !== "scratch" && !batch.example && !source) {
+      status.textContent = "Could not verify the source for saving. Open Pro over HTTPS or localhost.";
+      return;
+    }
+    const file = {
+      format: FORMAT, version: 1, tool: "preset-mutator-pro", settingsVersion: 1,
+      settings: { ...batch, synth: getSynth(), selected: [...selected].sort((a, b) => a - b) },
+      sources: source ? [source] : [],
+    };
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }));
+    link.href = url;
+    link.download = `preset-mutator-pro-${mode}-${file.settings.synth}-${batch.seed}.mutator.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status.textContent = "Batch settings download started.";
+  });
+
+  open.addEventListener("click", () => input.click());
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
+    input.value = "";
+    if (!file || open.disabled) return;
+    opening = true;
+    sync();
+    try {
+      if (file.size > 64 * 1024) throw new Error("Choose a settings file no larger than 64 KiB.");
+      const settings = readBatch(await file.text(), mode, fields);
+      if (isBusy() || !canUse()) throw new Error("Wait for the current operation to finish and try again.");
+      if (settings.source && !globalThis.crypto?.subtle) throw new Error("Open Pro over HTTPS or localhost to verify the source.");
+      if (batch && !window.confirm("Replace the current batch and shortlist with the saved batch?")) {
+        status.textContent = "Opening cancelled.";
+        return;
+      }
+      if (settings.source && (!sameSource(getSource?.(), settings.source) || (mode === "mutate" && getSynth() !== settings.synth))) {
+        pending = settings;
+        onPendingChange?.();
+        status.textContent = "Choose the original source file to reopen this batch.";
+        chooseSource.focus();
+      } else {
+        restore(settings);
+      }
+    } catch (error) {
+      status.textContent = error.message || "Could not reopen the batch.";
+    } finally {
+      opening = false;
+      sync();
+    }
+  });
+
+  cancel.addEventListener("click", () => {
+    pending = null;
+    status.textContent = "Opening cancelled.";
+    onPendingChange?.();
+    sync();
+    open.focus();
+  });
+  chooseSource.addEventListener("click", () => sourceInput.click());
+  exportButton.addEventListener("click", async () => {
+    if (exportButton.disabled) return;
+    exporting = true;
+    sync();
+    try { await exportSelected(getResults().filter((_, index) => selected.has(index))); }
+    catch (error) { status.textContent = error.message || "Could not export the shortlist."; }
+    finally { exporting = false; sync(); }
+  });
+
+  sync();
+  return {
+    sync, capture, addSelection,
+    get opening() { return opening; },
+    get awaitingSource() { return Boolean(pending); },
+    verifySource(source, synth) {
+      if (!pending || (sameSource(source, pending.source) && (mode !== "mutate" || synth === pending.synth))) return true;
+      status.textContent = "This source does not match the saved batch. Choose the original source or cancel opening.";
+      return false;
+    },
+    sourceLoaded() {
+      if (!pending || !canUse()) return;
+      try { restore(pending); }
+      catch (error) { status.textContent = error.message || "Could not reopen the batch."; }
+      sync();
+    },
+  };
+}

@@ -427,7 +427,13 @@ async function checkSerum2Engine() {
   assert(variants.every((variant) => variant.downloadName.endsWith(".SerumPreset")), "Serum 2 engine: mutation downloads should use .SerumPreset");
   assert(variants.every((variant) => variant.changedParameters.length >= 8), "Serum 2 engine: mutation variants should change useful parameters");
 
-  for (const variant of variants) {
+  const focused = generateSerum2PresetVariants({ sourcePreset, strategy, variationSeed: 1, focused: true });
+  assert(focused[1].data.VoiceFilter0.plainParams.kParamFreq < sourcePreset.data.VoiceFilter0.plainParams.kParamFreq,
+    "Serum 2 focused Darker variant should lower the cutoff");
+  assert(focused[2].data.LFO0.plainParams.kParamRate > sourcePreset.data.LFO0.plainParams.kParamRate &&
+    focused[2].data.ModSlot0.plainParams.kParamAmount > sourcePreset.data.ModSlot0.plainParams.kParamAmount,
+    "Serum 2 focused More Motion should change both active modulation depth and free-running rate");
+  for (const variant of [...variants, ...focused]) {
     const variantBytes = buildSerum2Container({ metadata: variant.metadata, data: variant.data }, codecs);
     const parsedVariant = parseSerum2Container(variantBytes, codecs);
     assert(parsedVariant.metadata.presetName === variant.name, `Serum 2 engine: ${variant.name} failed binary round trip`);
@@ -464,7 +470,14 @@ async function checkPigmentsEngine() {
   assert(variants.every((variant) => variant.changedParameters.length >= 16), "Pigments engine: mutation variants should change useful parameters");
   assert(variants.every((variant) => variant.changedParameters.some((key) => /FM|ClusterDW|Waveshaper_Drive/.test(key))), "Pigments engine: dirt controls should reach safe harmonic drive parameters");
 
-  for (const variant of variants) {
+  const focused = generatePigmentsPresetVariants({ sourcePreset: roundTrip, strategy, variationSeed: 2, focused: true });
+  assert(focused[1].changedParameters.includes("Filter1_Cutoff") &&
+    focused[1].changedParameters.some(key => key.endsWith("_Tilt")),
+    "Pigments focused Darker variant should change both filter and oscillator");
+  assert(focused[2].changedParameters.includes("LFO1_RateUnSynced") &&
+    focused[2].changedParameters.some(key => key.endsWith("FormDepth")),
+    "Pigments focused More Motion should change both rate and depth");
+  for (const variant of [...variants, ...focused]) {
     const variantBytes = buildPigmentsBank(variant.presetText, variant.name);
     const parsedVariant = await parsePigmentsBank(variantBytes, `${variant.name}.pgtx`);
     assert(parsedVariant.summary.name === variant.name, `Pigments engine: ${variant.name} failed .pgtx round trip`);

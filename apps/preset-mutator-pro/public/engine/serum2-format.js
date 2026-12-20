@@ -359,7 +359,7 @@ export function generateSerum2PresetVariants({ sourcePreset, strategy, controls 
   const summary = sourcePreset.summary || summarizeSerum2Preset(sourcePreset);
   return PRO_PACK_ROLES.map((role, index) => {
     const data = cloneData(sourcePreset.data);
-    const rng = createRng(hashString(`serum2:${sourcePreset.fileName}:${role.key}:${JSON.stringify(controls)}:${variationSeed}`));
+    const rng = createRng(hashString(`serum2:${sourcePreset.variationSourceKey ?? sourcePreset.fileName}:${role.key}:${JSON.stringify(controls)}:${variationSeed}`));
     const changedParameters = [];
     const amount = clamp(strategy.amount ?? 0.5);
     const intensity = amount * 0.24 * role.multiplier * directionScale(options);

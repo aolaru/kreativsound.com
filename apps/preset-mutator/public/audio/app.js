@@ -1,6 +1,6 @@
 import { analyzeAudio, downmix } from "../engine/audio-analysis.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
-import { bindPresetVariation, presetSourceIdentity } from "../variation-settings.js?v=1";
+import { bindPresetVariation, presetSourceIdentity } from "../variation-settings.js?v=2";
 import { PresetMutatorKnob } from "../preset-mutator-knob.js";
 import { applySynthTheme, clamp, familyLabel, formatHz, synthTargetDetails, escapeHtml } from "../engine/common.js";
 import { buildAudioFreePack, buildAudioProfile as createAudioProfile } from "../engine/audio-engine.js";
@@ -78,6 +78,10 @@ const elements = {
   latestSetButton: document.querySelector("#latest-set-button"),
   exportFormatProof: document.querySelector("#export-format-proof"),
   resultsFormatNote: document.querySelector("#results-format-note"),
+  passage: document.querySelector("#analysis-passage"),
+  passageStart: document.querySelector("#passage-start"),
+  passageEnd: document.querySelector("#passage-end"),
+  wholeAudio: document.querySelector("#whole-audio"),
 };
 
 window.mutatorSuite?.confirmBeforeLeaving(() => (state.originalBuffer || state.isGenerating)
@@ -236,6 +240,9 @@ function updateControlLabels() {
 function setReady(enabled) {
   elements.playToggle.disabled = !enabled;
   elements.analyzeGenerate.disabled = !enabled || state.isGenerating || state.loadingSource || state.awaitingVariationSource;
+  elements.passage.hidden = !enabled;
+  elements.passage.disabled = elements.analyzeGenerate.disabled;
+  updatePassageValidity();
 }
 
 function setGenerateLoadingState(isLoading) {
@@ -361,6 +368,14 @@ function drawWaveform(buffer, playheadRatio = null) {
   }
 
   context.stroke();
+
+  const passage = currentPassage();
+  if (passage) {
+    const start = passage.start / buffer.duration * width;
+    const end = passage.end / buffer.duration * width;
+    context.fillStyle = "rgba(199,255,104,0.17)";
+    context.fillRect(start, 0, end - start, height);
+  }
 
   if (playheadRatio !== null) {
     const x = Math.max(0, Math.min(width, playheadRatio * width));
@@ -680,8 +695,9 @@ function clearResultSets() {
   renderResultSetToolbar();
 }
 
-function storeResultSet(presets) {
-  state.resultSets.push({ seed: state.variationSeed, presets, controls: variationSettings.readControls() });
+function storeResultSet(presets, passage) {
+  state.resultSets.push({ seed: state.variationSeed, presets, passage,
+    settingsVersion: passage ? 2 : 1, controls: variationSettings.readControls() });
   if (state.resultSets.length > 3) {
     state.resultSets.shift();
   }
@@ -796,6 +812,7 @@ async function loadAudioFile(file, resetInput = false) {
     const decoded = await context.decodeAudioData(arrayBuffer);
     stopPlayback(true);
     state.originalBuffer = decoded;
+    setPassage(null);
     state.diagnosticSourceFile = file;
     state.sourceIdentity = identity;
     diagnostics.clear();
@@ -917,6 +934,7 @@ function loadSyntheticSource() {
 function setupSyntheticSource() {
   stopPlayback(true);
   state.originalBuffer = createSyntheticBuffer();
+  setPassage(null);
   state.diagnosticSourceFile = null;
   state.sourceIdentity = null;
   diagnostics.clear();
@@ -945,6 +963,47 @@ function setupSyntheticSource() {
   variationSettings.sync();
 }
 
+function currentPassage() {
+  if (!state.originalBuffer || (!elements.passageStart.value && !elements.passageEnd.value)) return null;
+  const start = elements.passageStart.valueAsNumber;
+  const end = elements.passageEnd.valueAsNumber;
+  const roundedEnd = Number(state.originalBuffer.duration.toFixed(3));
+  if (!(start >= 0) || !(end > start) || end > Math.max(roundedEnd, state.originalBuffer.duration) ||
+      start >= state.originalBuffer.duration) return null;
+  return { start, end: Math.min(end, state.originalBuffer.duration) };
+}
+
+function updatePassageValidity() {
+  const entered = elements.passageStart.value || elements.passageEnd.value;
+  const invalid = Boolean(entered && !currentPassage());
+  elements.passageStart.setAttribute("aria-invalid", String(invalid));
+  elements.passageEnd.setAttribute("aria-invalid", String(invalid));
+  elements.passageStart.setCustomValidity(invalid ? "Enter a start and end within the clip." : "");
+  elements.passageEnd.setCustomValidity(invalid ? "Enter a start and end within the clip." : "");
+}
+
+function setPassage(passage) {
+  elements.passageStart.value = passage?.start ?? "";
+  elements.passageEnd.value = passage?.end ?? "";
+  elements.passageStart.placeholder = "0";
+  elements.passageEnd.placeholder = state.originalBuffer.duration.toFixed(2);
+  updatePassageValidity();
+}
+
+function analysisBuffer(passage) {
+  const buffer = state.originalBuffer;
+  if (!passage) return buffer;
+  const { sampleRate, numberOfChannels } = buffer;
+  const start = Math.round(passage.start * sampleRate);
+  const end = Math.min(buffer.length, Math.round(passage.end * sampleRate));
+  if (end - start < 32) throw new Error("Choose a longer audio passage.");
+  const clip = new AudioBuffer({ numberOfChannels, sampleRate, length: end - start });
+  for (let channel = 0; channel < numberOfChannels; channel++) {
+    clip.copyToChannel(buffer.getChannelData(channel).subarray(start, end), channel);
+  }
+  return clip;
+}
+
 function generatePresets(seed = state.variationSeed + 1, track = true) {
   if (!state.originalBuffer) {
     return;
@@ -952,14 +1011,18 @@ function generatePresets(seed = state.variationSeed + 1, track = true) {
 
   const synth = synthTargetDetails(elements.synthSelect.value);
   updateStatus(`Shaping 3 guided ${synth.name} variants...`);
-  state.analysis = analyzeAudio(state.originalBuffer);
+  const passage = currentPassage();
+  if (!passage && (elements.passageStart.value || elements.passageEnd.value)) {
+    throw new Error("Enter a start and end within the source clip.");
+  }
+  state.analysis = analyzeAudio(analysisBuffer(passage));
   state.profile = buildProfile(state.analysis);
   state.lastGenerationMode = "standard";
   state.variationSeed = seed;
   diagnostics.beginGeneration({ synth: elements.synthSelect.value, seed: state.variationSeed, profile: state.profile, analysis: state.analysis }, { sourceFile: state.diagnosticSourceFile });
   const presets = buildFreePack(state.profile, state.variationSeed);
   diagnostics.capture(presets, { synth: elements.synthSelect.value, seed: state.variationSeed, profile: state.profile, analysis: state.analysis }, { sourceFile: state.diagnosticSourceFile, buildPreset: buildPresetBlob });
-  storeResultSet(presets);
+  storeResultSet(presets, passage);
 
   renderMetricGrid(elements.analysisMetrics, [
     ["Pitch Center", state.analysis.pitchHz ? `${Math.round(state.analysis.pitchHz)} Hz` : "Unclear"],
@@ -1087,14 +1150,20 @@ const variationSettings = bindPresetVariation({
   getSet: () => state.resultSets[state.activeSetIndex],
   getSource: () => state.sourceIdentity,
   hasExample: () => Boolean(state.originalBuffer && !state.diagnosticSourceFile),
+  getPassage: currentPassage,
   isBusy: () => state.isGenerating || state.loadingSource,
   onPendingChange(pending) {
     state.awaitingVariationSource = pending;
     setReady(Boolean(state.originalBuffer));
   },
-  apply({ synth, seed, controls, example }) {
+  apply({ synth, seed, controls, example, passage }) {
     if (example && (!state.originalBuffer || state.diagnosticSourceFile)) setupSyntheticSource();
     stopPlayback(true);
+    if (passage && (passage.start >= state.originalBuffer.duration || passage.end > state.originalBuffer.duration + .001)) {
+      throw new Error("The saved passage falls outside the decoded audio.");
+    }
+    setPassage(passage);
+    drawWaveform(state.originalBuffer);
     variationSettings.setControls(controls);
     mutationKnob.update(controls.amount, { immediate: true });
     updateControlLabels();
@@ -1110,6 +1179,17 @@ const variationSettings = bindPresetVariation({
     if (seed !== null) generatePresets(seed, false);
     else updateStatus("Settings opened. Generate 3 variants when ready.");
   },
+});
+
+for (const input of [elements.passageStart, elements.passageEnd]) {
+  input.addEventListener("change", () => {
+    updatePassageValidity();
+    if (state.originalBuffer) drawWaveform(state.originalBuffer);
+  });
+}
+elements.wholeAudio.addEventListener("click", () => {
+  setPassage(null);
+  drawWaveform(state.originalBuffer);
 });
 
 for (const control of [

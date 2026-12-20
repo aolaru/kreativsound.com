@@ -14,3 +14,8 @@
 .preset-variation [hidden] { display: none; }
 .preset-variation p { margin: .4rem 0 0; }
 .preset-variation [role="status"]:empty { display: none; }
+
+#analysis-passage { margin: .8rem 0; border: 1px solid var(--panel-border); border-radius: .6rem; }
+#analysis-passage .waveform-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+#analysis-passage label { display: grid; gap: .25rem; }
+#analysis-passage input { max-width: 8rem; }

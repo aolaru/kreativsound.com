@@ -1,8 +1,8 @@
 import {
   PPQ, BAR_TICKS, SNAP_TICKS, ROOTS,
   clamp, randomInt, pitchLabel, nearestScalePitch, createHarmony, createPattern, mutatePattern,
-  regeneratePatternBar, performanceNotes, pitchViewport, buildMidi,
-} from "./engine.js?v=0.6.0";
+  regeneratePatternBar, varyPatternEnding, performanceNotes, pitchViewport, buildMidi,
+} from "./engine.js?v=phrase-1";
 import { DRAFT_KEY, parseDraft, MAX_PATTERN_NOTES } from "./draft.js?v=0.6.0";
 import { createPatternVariation, parsePatternVariation, MAX_VARIATION_BYTES } from "./variation-settings.js?v=1";
 
@@ -28,6 +28,8 @@ const elements = Object.fromEntries(Object.entries({
   noteVelocity: "note-velocity", noteVelocityValue: "note-velocity-value", deleteNote: "delete-note",
   undo: "undo", redo: "redo", resetPattern: "reset-pattern", auditionSound: "audition-sound", loopAudition: "loop-audition",
   regenerateBar: "regenerate-bar", regenerateBarButton: "regenerate-bar-button",
+  endingBars: "ending-bars", varyEnding: "vary-ending", endingPreview: "ending-preview",
+  endingOriginal: "ending-original", endingCandidate: "ending-candidate", endingAccept: "ending-accept", endingDiscard: "ending-discard",
   viewPage: "view-page", visibleBars: "visible-bars", previousPage: "previous-page", nextPage: "next-page",
   viewSummary: "view-summary", followPlayback: "follow-playback", selectedNote: "selected-note",
   mutationAmount: "mutation-amount", mutationValue: "mutation-value", draftStatus: "draft-status",
@@ -42,6 +44,7 @@ const state = {
   view: { minPitch: 48, pitchSpan: 12, start: 0, visibleTicks: BAR_TICKS * 4 },
   locks: { rhythm: false, notes: false, expression: false },
   draftTimer: null, draftUnavailable: false, openingVariation: false,
+  ending: null, previewEnding: false, auditionRequest: 0,
 };
 
 ROOTS.forEach((root, index) => {
@@ -97,6 +100,7 @@ function restoreSnapshot(snapshot) {
 }
 function rememberPattern() {
   stopAudition();
+  clearEnding();
   if (state.edit) cancelEdit();
   state.history.push(snapshotPattern());
   if (state.history.length > 50) state.history.shift();
@@ -104,8 +108,8 @@ function rememberPattern() {
 }
 function updateEditorControls() {
   const note = noteById();
-  elements.noteVelocity.disabled = !note;
-  elements.deleteNote.disabled = !note;
+  elements.noteVelocity.disabled = !note || state.previewEnding;
+  elements.deleteNote.disabled = !note || state.previewEnding;
   elements.noteVelocity.value = String(note?.velocity ?? 92);
   elements.noteVelocityValue.value = note ? String(note.velocity) : "—";
   elements.selectedNote.textContent = note
@@ -122,6 +126,14 @@ function updatePatternControls() {
   elements.resetPattern.disabled = !state.settings;
   elements.mutate.disabled = !hasPattern || allLocked;
   elements.regenerateBarButton.disabled = !state.settings || allLocked;
+  const availableBars = (state.settings?.bars || 0) - 1;
+  elements.endingBars.disabled = !hasPattern || availableBars < 2;
+  if (availableBars < 2) elements.endingBars.value = "1";
+  elements.varyEnding.disabled = !hasPattern || availableBars < 1 || allLocked || Number(elements.mutationAmount.value) === 0;
+  elements.endingPreview.querySelectorAll("button").forEach(button => { button.disabled = state.openingVariation; });
+  elements.endingPreview.hidden = !state.ending;
+  elements.endingOriginal.setAttribute("aria-pressed", String(!state.previewEnding));
+  elements.endingCandidate.setAttribute("aria-pressed", String(state.previewEnding));
   elements.undo.disabled = state.history.length === 0;
   elements.redo.disabled = state.future.length === 0;
 }
@@ -188,6 +200,7 @@ function positionNote(item, note) {
 }
 
 function renderPattern() {
+  const pattern = state.previewEnding ? state.ending : state.pattern;
   updateViewOptions();
   elements.pianoRoll.replaceChildren();
   elements.pitchLabels.replaceChildren();
@@ -195,7 +208,7 @@ function renderPattern() {
   const { start, visibleTicks } = state.view;
   // One stable pitch axis for the entire clip, including during note movement.
   if (!state.edit) {
-    Object.assign(state.view, pitchViewport(state.pattern, patternSettings(), state.view));
+    Object.assign(state.view, pitchViewport(pattern, patternSettings(), state.view));
   }
   elements.pianoRoll.style.setProperty("--pitch-rows", state.view.pitchSpan);
   elements.pianoRoll.style.setProperty("--steps", visibleTicks / SNAP_TICKS);
@@ -227,7 +240,7 @@ function renderPattern() {
     placeholder.textContent = "Generate an idea to start editing.";
     elements.pianoRoll.append(placeholder);
   }
-  const visible = state.pattern.filter((note) => note.start < start + visibleTicks && note.start + note.duration > start);
+  const visible = pattern.filter((note) => note.start < start + visibleTicks && note.start + note.duration > start);
   visible.forEach((note) => {
     const item = document.createElement("div");
     item.className = "note" + (note.chord ? " chord" : "") + (note.id === state.selectedId ? " is-selected" : "");
@@ -254,6 +267,7 @@ function undo() {
   const previous = state.history.pop();
   if (!previous) return;
   stopAudition();
+  clearEnding();
   if (state.edit) cancelEdit();
   state.future.push(snapshotPattern());
   restoreSnapshot(previous);
@@ -264,6 +278,7 @@ function redo() {
   const next = state.future.pop();
   if (!next) return;
   stopAudition();
+  clearEnding();
   if (state.edit) cancelEdit();
   state.history.push(snapshotPattern());
   restoreSnapshot(next);
@@ -316,6 +331,50 @@ function regenerateBar() {
   state.viewPage = Math.floor(bar / pageBars);
   refreshAfterEdit("Refreshed bar " + (bar + 1) + " within its original harmony; every other bar is unchanged.");
 }
+
+function clearEnding() {
+  state.ending = null;
+  state.previewEnding = false;
+}
+
+function previewPhraseEnding() {
+  if (elements.varyEnding.disabled) return;
+  stopAudition();
+  const bars = Number(elements.endingBars.value);
+  const candidate = varyPatternEnding(state.pattern, state.settings, state.harmony, state.locks, Number(elements.mutationAmount.value), bars);
+  if (!candidate) {
+    setStatus("The ending could not change with these locks and intensity. Try again or adjust the controls.");
+    return;
+  }
+  state.ending = candidate;
+  state.previewEnding = true;
+  state.viewPage = Math.floor((state.settings.bars - bars) / Number(elements.visibleBars.value));
+  renderPattern();
+  setStatus("New ending ready. Compare the full phrases, then keep or discard the ending.", true);
+}
+
+function auditionEnding(candidate) {
+  if (!state.ending) return;
+  state.previewEnding = candidate;
+  renderPattern();
+  audition();
+}
+
+function finishEnding(keep) {
+  if (!state.ending) return;
+  const candidate = state.ending;
+  stopAudition();
+  clearEnding();
+  if (keep) {
+    rememberPattern();
+    state.pattern = candidate;
+    refreshAfterEdit("Kept the new ending. Undo restores the original.");
+  } else {
+    renderPattern();
+    setStatus("Ending discarded. Your original phrase is ready.");
+  }
+  elements.varyEnding.focus();
+}
 function patternFileName(s) {
   const root = ROOTS[s.root].toLowerCase().replace("#", "-sharp");
   return `pattern-mutator-${s.role}-${root}-${s.scale}-${s.bars}bars`;
@@ -339,6 +398,7 @@ function downloadMidi() {
 }
 
 function stopAudition() {
+  state.auditionRequest++;
   state.playback = null;
   state.activeNodes.forEach(({ oscillator, gain }) => { try { oscillator.stop(); } catch {} gain.disconnect(); });
   state.activeNodes = [];
@@ -376,7 +436,8 @@ function auditionPass(startAt = state.audio.currentTime + .05) {
     pad: { type: "triangle", attack: .12, level: .05, release: .28 },
   }[elements.auditionSound.value];
   state.playback = { startAt, secondsPerTick, totalTicks: totalTicks() };
-  performanceNotes(state.pattern, s).forEach((note) => {
+  const notes = state.previewEnding ? state.ending : state.pattern;
+  performanceNotes(notes, s).forEach((note) => {
     const oscillator = context.createOscillator(), gain = context.createGain();
     oscillator.type = note.chord && elements.auditionSound.value === "soft" ? "triangle" : voice.type;
     oscillator.frequency.value = 440 * Math.pow(2, (note.pitch - 69) / 12);
@@ -401,20 +462,24 @@ function auditionPass(startAt = state.audio.currentTime + .05) {
   const delay = Math.max(0, (endAt - context.currentTime) * 1000);
   state.auditionTimer = window.setTimeout(() => {
     if (!state.playback) return;
-    if (elements.loopAudition.checked && state.pattern.length) auditionPass(endAt);
+    if (state.ending || (elements.loopAudition.checked && state.pattern.length)) auditionPass(endAt);
     else state.auditionTimer = window.setTimeout(stopAudition, 40);
   }, Math.max(0, delay - 30));
   updatePlayhead();
 }
 async function audition() {
   stopAudition();
+  const request = state.auditionRequest;
   try {
     state.audio ||= new AudioContext();
     await state.audio.resume();
+    if (request !== state.auditionRequest) return;
     auditionPass();
     state.playheadTimer = window.setInterval(updatePlayhead, 30);
     elements.stop.disabled = false;
-    setStatus("Playing all " + patternSettings().bars + " bars" + (elements.loopAudition.checked ? " on loop." : "."));
+    setStatus(state.ending
+      ? (state.previewEnding ? "Looping the phrase with the new ending." : "Looping the original phrase.")
+      : "Playing all " + patternSettings().bars + " bars" + (elements.loopAudition.checked ? " on loop." : "."));
   } catch {
     stopAudition();
     setStatus("Playback could not start. Try Play again.");
@@ -458,6 +523,7 @@ function selectNote(id) {
   scheduleDraft();
 }
 function deleteSelectedNote() {
+  if (state.previewEnding) return;
   const note = noteById();
   if (!note) return;
   rememberPattern();
@@ -473,7 +539,8 @@ function cancelEdit() {
   renderPattern();
 }
 function handlePianoPointerDown(event) {
-  if (!state.settings || event.button !== 0) return;
+  if (!state.settings || state.previewEnding || event.button !== 0) return;
+  if (state.ending) { clearEnding(); updatePatternControls(); }
   const noteElement = event.target.closest(".note");
   elements.pianoRoll.focus({ preventScroll: true });
   stopAudition();
@@ -559,6 +626,12 @@ elements.generate.addEventListener("click", () => generate());
 elements.surprise.addEventListener("click", surprise);
 elements.mutate.addEventListener("click", mutate);
 elements.regenerateBarButton.addEventListener("click", regenerateBar);
+elements.varyEnding.addEventListener("click", previewPhraseEnding);
+elements.endingOriginal.addEventListener("click", () => auditionEnding(false));
+elements.endingCandidate.addEventListener("click", () => auditionEnding(true));
+elements.endingAccept.addEventListener("click", () => finishEnding(true));
+elements.endingDiscard.addEventListener("click", () => finishEnding(false));
+elements.mutationAmount.addEventListener("input", updatePatternControls);
 elements.download.addEventListener("click", downloadMidi);
 elements.saveVariation.addEventListener("click", saveVariation);
 elements.openVariation.addEventListener("click", () => elements.variationFile.click());
@@ -597,15 +670,17 @@ elements.pianoRoll.addEventListener("pointercancel", cancelEdit);
 window.addEventListener("keydown", (event) => {
   if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
   if (event.key === "Escape" && state.edit) { cancelEdit(); return; }
+  if (event.key === "Escape" && state.ending) { finishEnding(false); return; }
   if (document.activeElement !== elements.pianoRoll) return;
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
     event.preventDefault(); if (event.shiftKey) redo(); else undo();
   } else if (event.key === "Backspace" || event.key === "Delete") {
-    event.preventDefault(); deleteSelectedNote();
+    if (!state.previewEnding) { event.preventDefault(); deleteSelectedNote(); }
   }
 });
 elements.lockButtons.forEach((button) => button.addEventListener("click", () => {
   const key = button.dataset.lock;
+  if (state.ending) finishEnding(false);
   state.locks[key] = !state.locks[key];
   button.setAttribute("aria-pressed", String(state.locks[key]));
   updatePatternControls();
@@ -678,6 +753,7 @@ async function openVariation(file) {
 
     stopAudition();
     if (state.edit) cancelEdit();
+    clearEnding();
     state.history = [];
     state.future = [];
     state.velocityHistoryPushed = false;

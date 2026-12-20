@@ -22,6 +22,8 @@ All notable changes to this website are documented in this file.
 
 ### Added
 
+- Added phrase-ending comparison to Pattern Mutator Free, audio passage selection to Preset Mutator Free, and batch settings and shortlist export to Preset Mutator Pro.
+
 - Added an optional extended effects tail to Song Mutator WAV exports.
 
 - Added loopable section previews and optional level-matched A/B playback to Song Mutator.

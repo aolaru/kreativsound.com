@@ -1,6 +1,6 @@
 import { PresetMutatorKnob } from "../preset-mutator-knob.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
-import { bindPresetVariation, presetSourceIdentity } from "../variation-settings.js?v=1";
+import { bindPresetVariation, presetSourceIdentity } from "../variation-settings.js?v=2";
 import { applySynthTheme, synthTargetDetails, escapeHtml } from "../engine/common.js";
 import {
   buildPresetMutateStrategy,
@@ -307,11 +307,12 @@ function buildStrategyWeights() {
   });
 }
 
-function generateVariants() {
+function generateVariants(focused) {
   diagnostics.beginGeneration({ synth: state.sourceFormat, seed: state.variationSeed, controls: buildStrategyWeights() }, { sourceFile: state.sourceFile });
   if (state.sourceFormat === "pigments") {
     return generatePigmentsPresetVariants({
       sourcePreset: state.sourcePreset,
+      focused,
       strategy: buildStrategyWeights(),
       variationSeed: state.variationSeed,
     });
@@ -319,6 +320,7 @@ function generateVariants() {
   if (state.sourceFormat === "serum2") {
     return generateSerum2PresetVariants({
       sourcePreset: state.sourcePreset,
+      focused,
       strategy: buildStrategyWeights(),
       variationSeed: state.variationSeed,
       controls: {
@@ -333,6 +335,7 @@ function generateVariants() {
   }
   return createPresetVariants({
     sourcePreset: state.sourcePreset,
+    focused,
     strategy: buildStrategyWeights(),
     variationSeed: state.variationSeed,
     controls: {
@@ -500,8 +503,8 @@ function clearResultSets() {
   renderResultSetToolbar();
 }
 
-function storeResultSet(variants) {
-  state.resultSets.push({ seed: state.variationSeed, variants, controls: variationSettings.readControls() });
+function storeResultSet(variants, settingsVersion) {
+  state.resultSets.push({ seed: state.variationSeed, variants, settingsVersion, controls: variationSettings.readControls() });
   if (state.resultSets.length > 3) {
     state.resultSets.shift();
   }
@@ -621,11 +624,11 @@ function setGenerationLoadingState(isLoading) {
   variationSettings.sync();
 }
 
-function buildResultSet(seed) {
+function buildResultSet(seed, settingsVersion = 2) {
   state.variationSeed = seed;
-  const variants = generateVariants();
+  const variants = generateVariants(settingsVersion === 2);
   diagnostics.capture(variants, { synth: state.sourceFormat, seed, controls: buildStrategyWeights() }, { sourceFile: state.sourceFile, buildPreset: buildVariantBlob });
-  storeResultSet(variants);
+  storeResultSet(variants, settingsVersion);
   state.lastGenerationMode = "standard";
   renderVariants();
   elements.status.textContent = "3 variants ready. Download the one that feels closest.";
@@ -778,7 +781,7 @@ const variationSettings = bindPresetVariation({
     state.awaitingVariationSource = pending;
     updateSourceUi();
   },
-  apply({ seed, controls }) {
+  apply({ seed, controls, settingsVersion }) {
     variationSettings.setControls(controls);
     mutationKnob.update(controls.amount, { immediate: true });
     updateControlLabels();
@@ -787,7 +790,7 @@ const variationSettings = bindPresetVariation({
     clearResultSets();
     diagnostics.clear();
     renderVariants();
-    if (seed !== null) buildResultSet(seed);
+    if (seed !== null) buildResultSet(seed, settingsVersion);
     else elements.status.textContent = "Settings opened. Generate 3 variants when ready.";
   },
 });

@@ -9,10 +9,10 @@
     <meta name="theme-color" content="#15131b" />
     <link rel="canonical" href="https://kreativsound.com/tools/pattern-mutator/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=0.6.0" />
+    <link rel="stylesheet" href="./styles.css?v=phrase-1" />
     <link rel="stylesheet" href="/mutator-suite.css?v=2" />
     <script defer src="/mutator-suite.js?v=1"></script>
-    <script type="module" src="./app.js?v=0.6.0"></script>
+    <script type="module" src="./app.js?v=phrase-1"></script>
   </head>
   <body>
     <main class="app-shell">
@@ -209,7 +209,17 @@
             <select id="regenerate-bar" disabled></select>
           </label>
           <button id="regenerate-bar-button" class="quiet-button" type="button" disabled>Regenerate bar</button>
+          <label class="bar-refresh" for="ending-bars">Ending length
+            <select id="ending-bars"><option value="1">Last bar</option><option value="2">Last two bars</option></select>
+          </label>
+          <button id="vary-ending" class="quiet-button" type="button" disabled>Vary the ending</button>
           <button id="download" class="export-button" type="button" disabled>Download MIDI <span>.mid</span></button>
+        </div>
+        <div id="ending-preview" class="mutation-actions ending-comparison" role="group" aria-label="Compare phrase endings" hidden>
+          <button id="ending-original" class="quiet-button" type="button" aria-pressed="false">Play original phrase</button>
+          <button id="ending-candidate" class="quiet-button" type="button" aria-pressed="true">Play new ending</button>
+          <button id="ending-accept" class="primary-button" type="button">Keep ending</button>
+          <button id="ending-discard" class="quiet-button" type="button">Discard ending</button>
         </div>
         <p id="status" class="mutator-suite-status status" role="status">Ready when you are.</p>
         <aside id="preset-handoff" class="mutator-suite-handoff" aria-labelledby="preset-handoff-title" hidden>
@@ -225,7 +235,7 @@
 
       <footer class="app-footer">
         <p>Kreativ Sound browser tool for controlled MIDI pattern generation.</p>
-        <p class="app-version">Pattern Mutator Free v0.6.0 <span aria-hidden="true">·</span> <a href="/tools/pattern-mutator/changelog/">Changelog</a> <span aria-hidden="true">·</span> <a href="/tools/" data-suite-navigation>Mutator Suite</a></p>
+        <p class="app-version">Pattern Mutator Free v0.7.0 <span aria-hidden="true">·</span> <a href="/tools/pattern-mutator/changelog/">Changelog</a> <span aria-hidden="true">·</span> <a href="/tools/" data-suite-navigation>Mutator Suite</a></p>
       </footer>
     </main>
   </body>

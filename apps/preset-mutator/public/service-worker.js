@@ -1,4 +1,4 @@
-const CACHE_NAME = "preset-mutator-shell-v23";
+const CACHE_NAME = "preset-mutator-shell-v24";
 const CACHE_PREFIX = "preset-mutator-shell-";
 const SHELL_ASSETS = [
   "/mutator-suite.css?v=1",
@@ -15,8 +15,10 @@ const SHELL_ASSETS = [
   "./styles.css",
   "./app.js?v=settings-1",
   "./preset-mutator-knob.js",
+  "./variation-settings.js?v=2",
   "./variation-settings.js?v=1",
   "./variation-settings.css?v=1",
+  "./variation-settings.css?v=2",
   "./scratch/",
   "./scratch/index.html",
   "./scratch/styles.css",
@@ -24,16 +26,17 @@ const SHELL_ASSETS = [
   "./mutate/",
   "./mutate/index.html",
   "./mutate/styles.css",
-  "./mutate/app.js?v=settings-1",
+  "./mutate/app.js?v=results-2",
   "./audio/",
   "./audio/index.html",
-  "./audio/app.js?v=settings-1",
+  "./audio/app.js?v=results-2",
   "./changelog/",
   "./changelog/index.html",
   "./engine/common.js",
   "./engine/scratch-engine.js",
   "./engine/audio-engine.js",
   "./engine/preset-mutate-engine.js",
+  "./engine/focused-mutation.js",
   "./engine/serum2-format.js",
   "./engine/serum2-export.js",
   "./engine/pigments-format.js",

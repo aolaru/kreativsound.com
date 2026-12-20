@@ -354,7 +354,7 @@ export function generatePresetVariants({ sourcePreset, strategy, controls = {}, 
     const role = roles[index];
     const lane = DIVERSITY_LANES[index % DIVERSITY_LANES.length];
     const variantSeed = generationSeed + retry * 7919;
-    const rng = createRng(hashString(`pro:${source.fileName}:${role.key}:${amountValue}:${toneValue}:${motionValue}:${attackValue}:${spaceValue}:${dirtValue}:${variantSeed}`));
+    const rng = createRng(hashString(`pro:${source.variationSourceKey ?? source.fileName}:${role.key}:${amountValue}:${toneValue}:${motionValue}:${attackValue}:${spaceValue}:${dirtValue}:${variantSeed}`));
     const data = cloneJson(source.data);
     const settings = data.settings;
     const baseChanges = options.direction === "stay-close" ? 3 : options.direction === "reimagine" ? 20 : 10;

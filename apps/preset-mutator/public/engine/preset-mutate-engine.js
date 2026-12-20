@@ -1,3 +1,4 @@
+import { focusedMutation, focusedRoleDescription } from "./focused-mutation.js";
 import { clamp, cloneJson, createRng, hashString, slugifyFilename } from "./common.js";
 
 export const FREE_VARIANT_ROLES = [
@@ -247,7 +248,29 @@ function controlValue(controls, key, fallback) {
   return String(controls?.[key] ?? Math.round(fallback * 100));
 }
 
-export function generatePresetVariants({ sourcePreset, strategy, controls = {}, variationSeed = 0 }) {
+function developVitalMotion(settings, amount, changedParameters) {
+  const rates = new Set();
+  for (const [index, route] of (Array.isArray(settings.modulations) ? settings.modulations : []).entries()) {
+    if (!/^lfo_[1-8]$/.test(route?.source) || !route.destination || settings[`modulation_${index + 1}_bypass`]) continue;
+    const depth = `modulation_${index + 1}_amount`;
+    const value = settings[depth];
+    if (!Number.isFinite(value) || !value || Math.abs(value) > 1) continue;
+    const next = clamp(value * (1 + amount * .3), -1, 1);
+    if (next !== value) {
+      settings[depth] = next;
+      changedParameters.push(depth);
+    }
+    if (settings[`${route.source}_sync`] === 0) rates.add(`${route.source}_frequency`);
+  }
+  for (const rate of rates) {
+    const value = settings[rate];
+    if (!Number.isFinite(value) || value < -5 || value >= 6) continue;
+    settings[rate] = Math.min(6, value + amount * .6);
+    changedParameters.push(rate);
+  }
+}
+
+export function generatePresetVariants({ sourcePreset, strategy, controls = {}, variationSeed = 0, focused = false }) {
   const source = sourcePreset;
   if (!source?.data?.settings) {
     return [];
@@ -269,7 +292,7 @@ export function generatePresetVariants({ sourcePreset, strategy, controls = {}, 
     const settings = data.settings;
     const baseChanges = 8;
     const changeCount = clamp(Math.round(baseChanges + strategy.amount * 16 + (index % 4) * 2), 6, 22);
-    const candidateKeys = chooseParameterPool(scalarKeys, strategy, role).slice(0, Math.max(changeCount * 2, 12));
+    const candidateKeys = focused ? [] : chooseParameterPool(scalarKeys, strategy, role).slice(0, Math.max(changeCount * 2, 12));
     const chosen = [];
 
     while (chosen.length < Math.min(changeCount, candidateKeys.length)) {
@@ -281,21 +304,38 @@ export function generatePresetVariants({ sourcePreset, strategy, controls = {}, 
     }
 
     const changedParameters = [];
-    for (const key of chosen) {
+    const focusFor = key => {
+      if (role.key === "darker") {
+        if (/^filter_[12]_cutoff$/.test(key)) return -1;
+        if (/^osc_[123]_level$|^noise_level$/.test(key)) return -.35;
+        return 0;
+      }
+      return /^(chorus|flanger|phaser|delay)_(dry_wet|mod_depth|feedback)$|^osc_[123]_frame_spread$/.test(key) ? .65 : 0;
+    };
+    const selected = focused ? scalarKeys.filter(key =>
+      !/_(transpose|tune|pan|level|sustain)$/.test(key) || role.key === "darker" && focusFor(key)) : chosen;
+    for (const key of selected) {
       const config = parameterConfigForKey(key);
       if (!config) {
         continue;
       }
-      const nextValue = mutateValue(key, settings[key], config, rng, strategy, role.multiplier, role);
+      const value = settings[key];
+      const nextValue = focused ? focusedMutation({
+        role: role.key, amount: strategy.amount, current: value, ...config, focus: focusFor(key), rng,
+        bias: strategy[config.zone] || 0,
+      }) : mutateValue(key, value, config, rng, strategy, role.multiplier, role);
       if (Number(nextValue) !== Number(settings[key])) {
         settings[key] = nextValue;
         changedParameters.push(key);
       }
     }
+    if (focused && role.key === "more-motion" && strategy.amount > 0) {
+      developVitalMotion(settings, strategy.amount, changedParameters);
+    }
 
     const baseName = summary.name.replace(/\s+\/\s+(Closest|Darker|More Motion|Bolder|Wilder|.+\s\d+)$/i, "").trim();
     data.preset_name = `${baseName} / ${role.nameSuffix}`;
-    data.comments = buildVariantDescription(role, strategy);
+    data.comments = focused ? focusedRoleDescription(role.key) : buildVariantDescription(role, strategy);
 
     return {
       role,

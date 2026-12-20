@@ -27,7 +27,7 @@ function readVariation(text, mode, fields) {
   if (file?.format !== FORMAT) throw new Error("Choose a Mutator Suite settings file.");
   if (file.version !== 1) throw new Error("This version of the Mutator Suite settings format is unsupported.");
   if (file.tool !== "preset-mutator") throw new Error("This settings file is for a different Mutator tool.");
-  if (file.settingsVersion !== 1) throw new Error("This version of Preset Mutator settings is unsupported.");
+  if (![1, 2].includes(file.settingsVersion)) throw new Error("This version of Preset Mutator settings is unsupported.");
   const { settings, sources } = file;
   if (typeof settings?.mode !== "string" || !Object.hasOwn(MODE_LABELS, settings.mode)) {
     throw new Error("The file is missing a valid Preset Mutator mode.");
@@ -37,6 +37,11 @@ function readVariation(text, mode, fields) {
   if (!SYNTHS.includes(synth) || !(seed === null || (Number.isSafeInteger(seed) && seed >= 1 && seed <= 2 ** 32)) ||
       typeof example !== "boolean" || (example && mode !== "audio") || !controls || typeof controls !== "object") {
     throw new Error("This file contains invalid variation settings.");
+  }
+  const { passage } = settings;
+  if (file.settingsVersion === 2 && (mode === "scratch" || (mode === "audio" &&
+      (!Number.isFinite(passage?.start) || !Number.isFinite(passage?.end) || passage.start < 0 || passage.end <= passage.start)))) {
+    throw new Error("This file contains an invalid audio passage.");
   }
   const verified = {};
   for (const [key, element] of Object.entries(fields)) {
@@ -65,10 +70,12 @@ function readVariation(text, mode, fields) {
       typeof source.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(source.sha256))) {
     throw new Error("This file contains an invalid source reference.");
   }
-  return { synth, seed, controls: verified, example, source };
+  return { synth, seed, controls: verified, example, source, settingsVersion: file.settingsVersion,
+    passage: file.settingsVersion === 2 && mode === "audio" ? { start: passage.start, end: passage.end } : null };
 }
 
-export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource, hasExample, isBusy, apply, onPendingChange }) {
+export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource, hasExample, isBusy, apply, onPendingChange,
+  getPassage }) {
   const panel = document.querySelector("[data-preset-variation]");
   const save = panel.querySelector("[data-save-variation]");
   const open = panel.querySelector("[data-open-variation]");
@@ -96,11 +103,14 @@ export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource,
     if (save.disabled) return;
     const set = getSet();
     const source = getSource();
+    const passage = set ? set.passage : getPassage?.();
     const file = {
-      format: FORMAT, version: 1, tool: "preset-mutator", settingsVersion: 1,
+      format: FORMAT, version: 1, tool: "preset-mutator",
+      settingsVersion: set?.settingsVersion ?? (passage || mode === "mutate" ? 2 : 1),
       settings: {
         mode, synth: getSynth(), seed: set?.seed ?? null, controls: set?.controls ?? readControls(),
         example: Boolean(hasExample?.()),
+        ...(passage ? { passage } : {}),
       },
       sources: source ? [source] : [],
     };

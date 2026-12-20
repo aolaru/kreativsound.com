@@ -192,6 +192,15 @@ export function countBucket(count) {
   return "large";
 }
 
+export function addPresetToZip(folder, fileName, blob) {
+  const dot = fileName.lastIndexOf(".");
+  const stem = dot > 0 ? fileName.slice(0, dot) : fileName;
+  const extension = dot > 0 ? fileName.slice(dot) : "";
+  let name = fileName;
+  for (let suffix = 2; folder.file(name); suffix++) name = `${stem}-${suffix}${extension}`;
+  folder.file(name, blob);
+}
+
 export function ensureJsZip() {
   if (window.JSZip) {
     return Promise.resolve(window.JSZip);

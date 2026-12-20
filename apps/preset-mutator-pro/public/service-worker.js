@@ -1,4 +1,4 @@
-const CACHE_NAME = "preset-mutator-pro-shell-v17";
+const CACHE_NAME = "preset-mutator-pro-shell-v18";
 const CACHE_PREFIX = "preset-mutator-pro-shell-";
 const SHELL_ASSETS = [
   "/mutator-suite.css?v=1",
@@ -9,6 +9,7 @@ const SHELL_ASSETS = [
   "/preset-mutator-diagnostics.css",
   "/vendor/jszip.min.js",
   "./pro-variation-controls.js",
+  "./pro-batch.js",
   "./engine/variation-controls.js",
   "/preset-mutator-url.js?v=20261101",
   "./mutate/styles.css",
@@ -33,15 +34,15 @@ const SHELL_ASSETS = [
   "./index.html",
   "./changelog/index.html",
   "./styles.css",
-  "./app.js",
+  "./app.js?v=batch-1",
   "./preset-mutator-knob.js",
   "./scratch/index.html",
   "./scratch/styles.css",
   "./scratch/app.js",
   "./mutate/index.html",
-  "./mutate/app.js",
+  "./mutate/app.js?v=batch-1",
   "./audio/index.html",
-  "./audio/app.js",
+  "./audio/app.js?v=batch-1",
   "./engine/common.js",
   "./engine/license.js",
   "./engine/offline-license.js",

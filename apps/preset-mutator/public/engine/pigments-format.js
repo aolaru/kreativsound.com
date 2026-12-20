@@ -1,3 +1,4 @@
+import { focusedMutation, focusedRoleDescription } from "./focused-mutation.js";
 import { registerSemitones, clamp, createRng, hashString, slugifyFilename } from "./common.js";
 
 const textEncoder = new TextEncoder();
@@ -366,7 +367,7 @@ function strategyValue(strategy, zone) {
   return 0;
 }
 
-export function generatePigmentsPresetVariants({ sourcePreset, strategy, variationSeed = 0 }) {
+export function generatePigmentsPresetVariants({ sourcePreset, strategy, variationSeed = 0, focused = false }) {
   const sourceName = sourcePreset.summary?.name || "Pigments Preset";
   return MUTATION_ROLES.map((role, index) => {
     const rng = createRng(hashString(`pigments:${sourcePreset.variationSourceKey ?? sourcePreset.fileName}:${role.key}:${JSON.stringify(strategy)}:${variationSeed}`));
@@ -387,7 +388,12 @@ export function generatePigmentsPresetVariants({ sourcePreset, strategy, variati
       const randomOffset = (rng() * 2 - 1) * span * amount * 0.12;
       const directedOffset = span * strategyValue(strategy, config.zone) * amount * 0.1;
       const biasedOffset = span * roleBias * amount * 0.08;
-      presetText = setPigmentsParameter(presetText, key, clamp(current + randomOffset + directedOffset + biasedOffset, config.low, config.high));
+      const focus = role.key === "darker" ? (/^Filter1_Cutoff$/.test(key) ? -1 : /_Tilt$/.test(key) ? -.65 : 0)
+        : /LFO1_RateUnSynced|FormDepth|Chorus_Depth|Chorus_Feedback/.test(key) ? .75 : 0;
+      const next = focused ? focusedMutation({
+        role: role.key, current, ...config, amount, focus, bias: strategyValue(strategy, config.zone), rng,
+      }) : clamp(current + randomOffset + directedOffset + biasedOffset, config.low, config.high);
+      if (!focused || next !== current) presetText = setPigmentsParameter(presetText, key, next);
       if (readPigmentsParameter(presetText, key) !== current) changedParameters.push(key);
     }
     const name = `${sourceName} ${role.suffix}`.slice(0, 64);
@@ -400,7 +406,7 @@ export function generatePigmentsPresetVariants({ sourcePreset, strategy, variati
       groupKey: "free",
       groupLabel: "Free Variants",
       groupDescription: "Three bounded Pigments variations generated locally from the source preset.",
-      description: `${role.label} Pigments variation with ${changedParameters.length} bounded parameter changes.`,
+      description: focused ? focusedRoleDescription(role.key) : `${role.label} Pigments variation with ${changedParameters.length} bounded parameter changes.`,
       presetText,
       changedParameters,
       changedCount: changedParameters.length,

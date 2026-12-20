@@ -155,6 +155,36 @@ try {
   }
   console.log("PASS Regenerating bar 2 keeps the original harmony and leaves every neighboring note unchanged");
 
+  const phrase = await draft(page);
+  await page.locator('[data-lock="rhythm"]').click();
+  await range(page, "mutation-amount", 100);
+  await page.locator("#ending-bars").selectOption("2");
+  await seed(page, 2345);
+  await page.locator("#vary-ending").click();
+  await page.locator("#ending-preview").waitFor();
+  assert.deepEqual((await draft(page)).current.pattern, phrase.current.pattern);
+  await page.locator("#ending-original").click();
+  await page.getByText("Looping the original phrase.").waitFor();
+  await page.locator("#ending-candidate").click();
+  await page.getByText("Looping the phrase with the new ending.").waitFor();
+  await page.locator("#ending-accept").click();
+  const kept = await draft(page);
+  assert.deepEqual(kept.current.pattern.filter(note => note.start < 3840), phrase.current.pattern.filter(note => note.start < 3840));
+  assert.deepEqual(kept.current.harmony, phrase.current.harmony);
+  assert.notDeepEqual(kept.current.pattern, phrase.current.pattern);
+  for (const note of kept.current.pattern) {
+    assert.equal(note.start, phrase.current.pattern.find(original => original.id === note.id).start);
+  }
+  const endingDownload = page.waitForEvent("download");
+  await page.locator("#download").click();
+  assert.deepEqual(midiNotes(await readFile(await (await endingDownload).path())),
+    kept.current.pattern.map(({ start, pitch, velocity, duration }) => ({ start, pitch, velocity, duration })));
+  await page.locator("#undo").click();
+  assert.deepEqual((await draft(page)).current.pattern, phrase.current.pattern);
+  await page.locator('[data-lock="rhythm"]').click();
+  await page.locator("#visible-bars").selectOption("4");
+  console.log("PASS Phrase ending preview loops both versions, preserves the hook and locked rhythm, and supports MIDI export and undo");
+
   await page.locator(".note").first().click();
   await range(page, "note-velocity", 77);
   await page.locator("#visible-bars").selectOption("1");

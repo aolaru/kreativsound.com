@@ -209,6 +209,30 @@ export function regeneratePatternBar(pattern, settings, harmony, barIndex, locks
   return [...outside, ...replacement].sort((a, b) => a.start - b.start || a.pitch - b.pitch);
 }
 
+export function varyPatternEnding(pattern, settings, harmony, locks, amount, bars) {
+  const start = (settings.bars - bars) * BAR_TICKS;
+  const hook = pattern.filter(note => note.start < start);
+  const ending = pattern.filter(note => note.start >= start);
+  if (!ending.length || !amount || Object.values(locks).every(Boolean)) return null;
+
+  let best = null;
+  let bestScore = -Infinity;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const candidate = mutatePattern(ending, settings, locks, amount, { obstacles: hook, harmony });
+    const changed = candidate.some((note, i) => ["start", "pitch", "velocity", "duration"].some(key => note[key] !== ending[i][key]));
+    if (!changed) continue;
+    const score = candidate.reduce((sum, note) => {
+      const bar = Math.floor(note.start / BAR_TICKS);
+      const chord = harmony?.voicings[bar] || [];
+      const chordTone = chord.some(pitch => pitch % 12 === note.pitch % 12);
+      const strongBeat = note.start % PPQ === 0;
+      return sum + (chordTone ? (strongBeat ? 3 : 1) : 0);
+    }, 0);
+    if (score > bestScore) { best = candidate; bestScore = score; }
+  }
+  return best && [...hook, ...best].sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+}
+
 export function pitchViewport(pattern, settings, previous = null) {
   const [low, high] = REGISTER_RANGES[settings.register];
   if (!pattern.length && previous && previous.minPitch >= low && previous.minPitch + previous.pitchSpan - 1 <= high) {
