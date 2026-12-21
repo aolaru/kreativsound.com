@@ -2,6 +2,11 @@ import { burnshaperOffer } from "./plugin-offers.ts";
 import { newPresetCopy } from "./new-preset-content.ts";
 import { recentPresetCopy } from "./recent-preset-content.ts";
 
+export type ProductIncludedGroup = {
+  title: string;
+  items: Array<{ name: string; detail: string; url?: string }>;
+};
+
 export type ProductLandingCopy = {
   subtitle: string;
   shortMeta: string;
@@ -9,6 +14,7 @@ export type ProductLandingCopy = {
   finalCtaTitle?: string;
   finalCtaText?: string;
   includedProducts?: string[];
+  additionalIncludedGroups?: ProductIncludedGroup[];
   longDescription: string[];
   specifications: Array<{ label: string; value: string }>;
   requirements: string[];
@@ -277,11 +283,11 @@ export const landingCopyOverrides = {
     ]
   },
   "kreativ-kollection-v2": {
-    subtitle: "28 products for atmospheric, cinematic and experimental music production.",
+    subtitle: "28 paid products plus 2 free bonuses for atmospheric, cinematic and experimental music production.",
     shortMeta: "14 preset banks • 12 WAV libraries • 2 creative tools • €59",
     ctaLine: "€59. Applicable taxes are added and calculated at checkout.",
     finalCtaTitle: "Explore Kreativ Kollection V2.",
-    finalCtaText: "Get 28 products for €59. Applicable taxes are calculated at checkout.",
+    finalCtaText: "Get 28 paid products plus 2 free bonuses for €59. Applicable taxes are calculated at checkout.",
     includedProducts: [
       "juno-nocturnes-jun-6-v-presets",
       "operators-fm8-presets",
@@ -310,6 +316,22 @@ export const landingCopyOverrides = {
       "rust-legacy",
       "haze-legacy"
     ],
+    additionalIncludedGroups: [
+      {
+        title: "Creative Tools",
+        items: [
+          { name: "KS BurnShaper", detail: "Multiband distortion effect for macOS and Windows", url: "/plugins/burnshaper" },
+          { name: "Preset Mutator Pro", detail: "Browser-based preset generator for Vital, Serum 2 and Pigments", url: "/tools/preset-mutator/" }
+        ]
+      },
+      {
+        title: "Free Bonuses",
+        items: [
+          { name: "KS Ghostform", detail: "Free evolving drone and string synthesizer plug-in, also available separately", url: "/plugins/ghostform" },
+          { name: "SURGICAL CZ", detail: "132 free CZ-inspired presets for Surge XT, also available separately. Requires Surge XT.", url: "/sounds/surgical-cz-surge-xt-presets" }
+        ]
+      }
+    ],
     longDescription: [
       "Kreativ Kollection V2 brings together 14 preset banks, 12 WAV sound libraries and two creative tools for atmospheric, cinematic and experimental music production.",
       "The seven WAV sound packs contain 147 stereo WAV files; the five Legacy loop packs add 579 WAV files. Formats vary between libraries. BPM and key information for the Legacy loops has not been comprehensively verified.",
@@ -317,7 +339,8 @@ export const landingCopyOverrides = {
     ],
     specifications: [
       { label: "Product type", value: "Preset banks, WAV libraries and creative tools" },
-      { label: "Included", value: "28 products: 14 preset banks, 12 WAV libraries and 2 creative tools" },
+      { label: "Included", value: "28 paid products: 14 preset banks, 12 WAV libraries and 2 creative tools, plus 2 free bonuses" },
+      { label: "Free bonuses", value: "KS Ghostform and SURGICAL CZ, also available separately for free" },
       { label: "WAV files", value: "147 stereo WAV files across seven libraries, plus 579 WAV files across five Legacy loop packs" },
       { label: "Tools", value: "KS BurnShaper and Preset Mutator Pro" },
       { label: "Price", value: "€59; applicable taxes are added and calculated at checkout" },

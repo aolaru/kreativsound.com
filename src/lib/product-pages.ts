@@ -1,11 +1,6 @@
 import { products, type Product, type ProductCategory, type ProductStatus } from "./products";
-import { landingCopyOverrides, type ProductLandingCopy } from "./product-content";
+import { landingCopyOverrides, type ProductIncludedGroup, type ProductLandingCopy } from "./product-content";
 import { productInstallations, type ProductInstallation } from "./product-installation";
-
-export type ProductIncludedGroup = {
-  title: string;
-  items: Array<{ name: string; detail: string; url?: string }>;
-};
 
 export type ProductLiteComparison = {
   title: string;
@@ -641,7 +636,7 @@ export const productPages: ProductPage[] = products
       requirements: copy?.requirements || defaultRequirements(product),
       installation: productInstallations[slug],
       longDescription: copy?.longDescription || defaultLongDescription(product, name, description),
-      includedGroups: buildIncludedGroups(copy?.includedProducts),
+      includedGroups: [...buildIncludedGroups(copy?.includedProducts), ...(copy?.additionalIncludedGroups ?? [])],
       relatedProducts: buildRelatedProducts(product),
       liteComparison: liteComparisons[slug],
       finalCtaTitle: copy?.finalCtaTitle,
