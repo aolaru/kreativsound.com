@@ -23,7 +23,7 @@ export type ProductLandingCopy = {
 export const landingCopyOverrides = {
   "legacy-loops-collection": {
     "subtitle": "Five Legacy loop packs with 579 WAV files for electronic and experimental production.",
-    "shortMeta": "579 WAV files • 44.1 kHz WAV • €9",
+    "shortMeta": "579 WAV files • 44.1 kHz WAV • $9",
     "ctaLine": "Available as a digital download on Gumroad.",
     "includedProducts": ["acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"],
     "longDescription": [
@@ -56,11 +56,11 @@ export const landingCopyOverrides = {
   },
   "acid-legacy": {
     "subtitle": "111 WAV files of 303-style bassline loops and resonant electronic phrases.",
-    "shortMeta": "111 WAV files • 44.1 kHz WAV • €3",
+    "shortMeta": "111 WAV files • 44.1 kHz WAV • $3",
     "ctaLine": "Available as a digital download on Gumroad.",
     "longDescription": [
       "111 WAV files organised into source folders, with artwork, a readme, and a licence.",
-      "Also available in the five-pack Legacy Loops Collection for €9.",
+      "Also available in the five-pack Legacy Loops Collection for $9.",
       "BPM and key information has not been comprehensively verified and is not supplied in the filenames. Audition and adjust playback, stretching, and project tempo as needed.",
       "Royalty-free use in finished commercial and non-commercial productions under the included single-user licence. The sample files may not be shared, resold, or redistributed as a sound library."
     ],
@@ -88,11 +88,11 @@ export const landingCopyOverrides = {
   },
   "circuit-legacy": {
     "subtitle": "144 WAV files of electronic drum grooves and rhythmic loops.",
-    "shortMeta": "144 WAV files • 44.1 kHz WAV • €3",
+    "shortMeta": "144 WAV files • 44.1 kHz WAV • $3",
     "ctaLine": "Available as a digital download on Gumroad.",
     "longDescription": [
       "144 WAV files organised into source folders, with artwork, a readme, and a licence.",
-      "Also available in the five-pack Legacy Loops Collection for €9.",
+      "Also available in the five-pack Legacy Loops Collection for $9.",
       "BPM and key information has not been comprehensively verified and is not supplied in the filenames. Audition and adjust playback, stretching, and project tempo as needed.",
       "Royalty-free use in finished commercial and non-commercial productions under the included single-user licence. The sample files may not be shared, resold, or redistributed as a sound library."
     ],
@@ -120,11 +120,11 @@ export const landingCopyOverrides = {
   },
   "pulse-legacy": {
     "subtitle": "186 WAV files of synth sequences, arpeggios, and rhythmic phrases.",
-    "shortMeta": "186 WAV files • 44.1 kHz WAV • €3",
+    "shortMeta": "186 WAV files • 44.1 kHz WAV • $3",
     "ctaLine": "Available as a digital download on Gumroad.",
     "longDescription": [
       "186 WAV files organised into source folders, with artwork, a readme, and a licence.",
-      "Also available in the five-pack Legacy Loops Collection for €9.",
+      "Also available in the five-pack Legacy Loops Collection for $9.",
       "BPM and key information has not been comprehensively verified and is not supplied in the filenames. Audition and adjust playback, stretching, and project tempo as needed.",
       "Royalty-free use in finished commercial and non-commercial productions under the included single-user licence. The sample files may not be shared, resold, or redistributed as a sound library."
     ],
@@ -152,11 +152,11 @@ export const landingCopyOverrides = {
   },
   "rust-legacy": {
     "subtitle": "81 WAV files of lo-fi and experimental loops with rough texture.",
-    "shortMeta": "81 WAV files • 44.1 kHz WAV • €3",
+    "shortMeta": "81 WAV files • 44.1 kHz WAV • $3",
     "ctaLine": "Available as a digital download on Gumroad.",
     "longDescription": [
       "81 WAV files organised into source folders, with artwork, a readme, and a licence.",
-      "Also available in the five-pack Legacy Loops Collection for €9.",
+      "Also available in the five-pack Legacy Loops Collection for $9.",
       "BPM and key information has not been comprehensively verified and is not supplied in the filenames. Audition and adjust playback, stretching, and project tempo as needed.",
       "Royalty-free use in finished commercial and non-commercial productions under the included single-user licence. The sample files may not be shared, resold, or redistributed as a sound library."
     ],
@@ -184,11 +184,11 @@ export const landingCopyOverrides = {
   },
   "haze-legacy": {
     "subtitle": "57 WAV files of atmospheric loops, ambient textures, and sound effects.",
-    "shortMeta": "57 WAV files • 44.1 kHz WAV • €3",
+    "shortMeta": "57 WAV files • 44.1 kHz WAV • $3",
     "ctaLine": "Available as a digital download on Gumroad.",
     "longDescription": [
       "57 WAV files organised into source folders, with artwork, a readme, and a licence.",
-      "Also available in the five-pack Legacy Loops Collection for €9.",
+      "Also available in the five-pack Legacy Loops Collection for $9.",
       "BPM and key information has not been comprehensively verified and is not supplied in the filenames. Audition and adjust playback, stretching, and project tempo as needed.",
       "Royalty-free use in finished commercial and non-commercial productions under the included single-user licence. The sample files may not be shared, resold, or redistributed as a sound library."
     ],
@@ -284,10 +284,10 @@ export const landingCopyOverrides = {
   },
   "kreativ-kollection-v2": {
     subtitle: "28 paid products plus 2 free bonuses for atmospheric, cinematic and experimental music production.",
-    shortMeta: "14 preset banks • 12 WAV libraries • 2 creative tools • €59",
-    ctaLine: "€59. Applicable taxes are added and calculated at checkout.",
+    shortMeta: "14 preset banks • 12 WAV libraries • 2 creative tools • $59",
+    ctaLine: "$59. Applicable taxes are added and calculated at checkout.",
     finalCtaTitle: "Explore Kreativ Kollection V2.",
-    finalCtaText: "Get 28 paid products plus 2 free bonuses for €59. Applicable taxes are calculated at checkout.",
+    finalCtaText: "Get 28 paid products plus 2 free bonuses for $59. Applicable taxes are calculated at checkout.",
     includedProducts: [
       "juno-nocturnes-jun-6-v-presets",
       "operators-fm8-presets",
@@ -343,7 +343,7 @@ export const landingCopyOverrides = {
       { label: "Free bonuses", value: "KS Ghostform and SURGICAL CZ, also available separately for free" },
       { label: "WAV files", value: "147 stereo WAV files across seven libraries, plus 579 WAV files across five Legacy loop packs" },
       { label: "Tools", value: "KS BurnShaper and Preset Mutator Pro" },
-      { label: "Price", value: "€59; applicable taxes are added and calculated at checkout" },
+      { label: "Price", value: "$59; applicable taxes are added and calculated at checkout" },
       { label: "Delivery", value: "Access the individual products through your Gumroad purchase" },
       { label: "License", value: "Personal and commercial production use; individual tools have their own license terms" },
       { label: "Refunds", value: "30-day money-back guarantee under the bundle checkout terms" }
@@ -382,7 +382,7 @@ export const landingCopyOverrides = {
   },
   "callisto-drift-jup-8-v4-presets": {
     subtitle: "128 Arturia Jup-8 V4 presets for dark ambient, cinematic scoring, and experimental electronic production.",
-    shortMeta: "128 presets • Jup-8 V4 .jup4x bank • €9",
+    shortMeta: "128 presets • Jup-8 V4 .jup4x bank • $9",
     ctaLine: "Get the complete 128-preset bank, or try 32 sounds free in Callisto Drift Lite.",
     longDescription: [
       "Callisto Drift explores the colder edge of the Jupiter sound: slow atmospheres, fractured sequences, pressure-heavy basses, and expressive leads.",
@@ -398,7 +398,7 @@ export const landingCopyOverrides = {
       { label: "Categories", value: "47 pads, 43 sequences, 15 basses, 16 leads, 5 FX, 1 key, 1 synthetic choir" },
       { label: "Performance", value: "Velocity, modulation wheel, and preset-specific effects" },
       { label: "Included", value: "PDF preset catalogue, README, release notes, and licence" },
-      { label: "Checkout", value: "Gumroad • €9" }
+      { label: "Checkout", value: "Gumroad • $9" }
     ],
     requirements: [
       "Arturia Jup-8 V4 is required and is not included. Tested with Jup-8 V4 4.6.4.6366.",
@@ -412,7 +412,7 @@ export const landingCopyOverrides = {
     longDescription: [
       "Callisto Drift Lite introduces the full bank's cold pads, dark sequences, pressure-heavy basses, and expressive leads in a compact free selection.",
       "It includes 12 pads (6 wild experimental designs), 8 sequences, 4 basses, 4 leads, 2 FX, 1 key, and 1 synthetic choir, with velocity and modulation-wheel programming.",
-      "The download includes a native .jup4x bank and complete PDF preset catalogue. The €9 full edition expands the same palette to 128 presets."
+      "The download includes a native .jup4x bank and complete PDF preset catalogue. The $9 full edition expands the same palette to 128 presets."
     ],
     specifications: [
       { label: "Product type", value: "Free preset bank" },

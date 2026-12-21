@@ -208,7 +208,7 @@ async function checkPages() {
     assert(html.includes(releaseVersion), `${page.name}: release version should be ${releaseVersion}`);
     assert(!html.includes("Generate 3 Free Variants"), `${page.name}: old free-mode action copy is still visible`);
     assert(html.includes("Preset Mutator Pro"), `${page.name}: Pro upgrade should be visible`);
-    assert(html.includes("Get Preset Mutator Pro for €19"), `${page.name}: Pro Gumroad CTA is missing`);
+    assert(html.includes("Get Preset Mutator Pro for $19"), `${page.name}: Pro Gumroad CTA is missing`);
     assert(html.includes("https://kreativ.gumroad.com/l/preset-mutator"), `${page.name}: Pro Gumroad URL is missing`);
     assert(html.includes("Already purchased? Open Preset Mutator Pro"), `${page.name}: Pro access label is missing`);
     assert(html.includes('href="/preset-mutator-pro/"'), `${page.name}: direct Pro app URL is missing`);

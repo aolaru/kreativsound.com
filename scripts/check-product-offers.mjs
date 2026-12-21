@@ -37,7 +37,7 @@ for (const [slug, definition] of Object.entries(timedOffers)) {
     assert.equal(malformed.textContent, "invalid JSON");
     for (const offer of JSON.parse(schema.textContent).offers) {
       assert.equal(offer.price, String(expected.priceAmount), `${slug}: update all structured-data offers`);
-      assert.equal(offer.priceCurrency, "EUR");
+      assert.equal(offer.priceCurrency, expected.priceCurrency);
       assert.equal(offer.priceValidUntil, expected.priceValidUntil, `${slug}: remove expired priceValidUntil`);
     }
     if (next !== undefined) assert(next > time, "Only schedule upcoming expiries");

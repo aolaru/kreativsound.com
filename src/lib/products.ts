@@ -40,9 +40,9 @@ export type Product = {
 };
 
 const standardSoundPackPrice = {
-  price: "9 EUR",
+  price: "9 USD",
   priceAmount: 9,
-  priceCurrency: "EUR"
+  priceCurrency: "USD"
 } satisfies Pick<Product, "price" | "priceAmount" | "priceCurrency">;
 
 export const products: Product[] = [
@@ -94,9 +94,9 @@ export const products: Product[] = [
     format: "Preset banks, WAV libraries and creative tools",
     count: "28 products",
     useCase: "14 preset banks, 12 WAV libraries and two creative tools for atmospheric and experimental production",
-    price: "59 EUR",
+    price: "59 USD",
     priceAmount: 59,
-    priceCurrency: "EUR"
+    priceCurrency: "USD"
   },
   {
     title: "Legacy Loops Collection - Five WAV Packs",
@@ -109,9 +109,9 @@ export const products: Product[] = [
     format: "44.1 kHz PCM WAV",
     count: "579 WAV files",
     useCase: "Five loop packs for acid basslines, electronic drums, synth sequences, lo-fi textures, and atmospheric layers",
-    price: "9 EUR",
+    price: "9 USD",
     priceAmount: 9,
-    priceCurrency: "EUR"
+    priceCurrency: "USD"
   },
   {
     title: "Acid Legacy - 303-Style Bassline Loops",
@@ -124,9 +124,9 @@ export const products: Product[] = [
     format: "44.1 kHz PCM WAV",
     count: "111 WAV files",
     useCase: "303-style bassline loops and resonant electronic phrases",
-    price: "3 EUR",
+    price: "3 USD",
     priceAmount: 3,
-    priceCurrency: "EUR"
+    priceCurrency: "USD"
   },
   {
     title: "Circuit Legacy - Electronic Drum Loops",
@@ -139,9 +139,9 @@ export const products: Product[] = [
     format: "44.1 kHz PCM WAV",
     count: "144 WAV files",
     useCase: "Electronic drum grooves and rhythmic loops",
-    price: "3 EUR",
+    price: "3 USD",
     priceAmount: 3,
-    priceCurrency: "EUR"
+    priceCurrency: "USD"
   },
   {
     title: "Pulse Legacy - Synth Sequences & Arpeggios",
@@ -154,9 +154,9 @@ export const products: Product[] = [
     format: "44.1 kHz PCM WAV",
     count: "186 WAV files",
     useCase: "Synth sequences, arpeggios, and rhythmic phrases",
-    price: "3 EUR",
+    price: "3 USD",
     priceAmount: 3,
-    priceCurrency: "EUR"
+    priceCurrency: "USD"
   },
   {
     title: "Rust Legacy - Lo-Fi & Experimental Loops",
@@ -169,9 +169,9 @@ export const products: Product[] = [
     format: "44.1 kHz PCM WAV",
     count: "81 WAV files",
     useCase: "Lo-fi and experimental loops with rough texture",
-    price: "3 EUR",
+    price: "3 USD",
     priceAmount: 3,
-    priceCurrency: "EUR"
+    priceCurrency: "USD"
   },
   {
     title: "Haze Legacy - Atmospheric Loops",
@@ -184,9 +184,9 @@ export const products: Product[] = [
     format: "44.1 kHz PCM WAV",
     count: "57 WAV files",
     useCase: "Atmospheric loops, ambient textures, and sound effects",
-    price: "3 EUR",
+    price: "3 USD",
     priceAmount: 3,
-    priceCurrency: "EUR"
+    priceCurrency: "USD"
   },
   {
     title: "Preset Mutator Free - Synth Preset Generator",

@@ -10,7 +10,7 @@ featured: false
 draft: false
 ---
 <p>The Kreativ Sound catalog now reflects BIOFORMS 2's expanded Synplant 2 bank and its free Lite edition. October 25 is the website-update date, not a claim about the original Gumroad release date.</p>
-<p>BIOFORMS 2 costs €9 and contains 128 presets across BASS, DRONE, FX, KEYS, MULTI, PAD, and VOX. Version 2 adds 93 cinematic, abstract, and wild variations alongside the core sounds, with consistent category naming and refined note response across the new material.</p>
+<p>BIOFORMS 2 costs $9 and contains 128 presets across BASS, DRONE, FX, KEYS, MULTI, PAD, and VOX. Version 2 adds 93 cinematic, abstract, and wild variations alongside the core sounds, with consistent category naming and refined note response across the new material.</p>
 <h2>Try BIOFORMS Lite free</h2>
 <p>At publication, BIOFORMS Lite contained 32 presets. The current Lite download contains 16 presets: 2 basses, 2 drones, 2 FX, 2 keys, 2 multis, 3 pads, and 3 vocal textures. Enter 0 on Gumroad to download free; contributions are optional. All 16 current Lite sounds are in Full, so owning both gives you 128 unique presets, not 144.</p>
 <h2>Requirements and installation</h2>

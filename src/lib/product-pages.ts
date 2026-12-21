@@ -164,7 +164,7 @@ const productPageOverrides: Record<string, ProductPageOverride> = {
   },
   "callisto-drift-jup-8-v4-presets": {
     headline: "Callisto Drift",
-    description: "128 Arturia Jup-8 V4 presets for dark ambient, cinematic scoring, and experimental electronic production. Includes a .jup4x bank and PDF catalogue for €9.",
+    description: "128 Arturia Jup-8 V4 presets for dark ambient, cinematic scoring, and experimental electronic production. Includes a .jup4x bank and PDF catalogue for $9.",
     kicker: "New Jup-8 V4 preset bank"
   },
   "callisto-drift-lite-jup-8-v4-presets": {
@@ -215,7 +215,7 @@ const liteComparisons: Record<string, ProductLiteComparison> = {
     rows: [
       { label: "impOSCar 3", lite: "16 XML patches", full: "134 XML patches" },
       { label: "impOSCar 2", lite: "16 related FXP presets", full: "132 FXP files, including four approximate backports" },
-      { label: "Price", lite: "Free; optional contribution", full: "€9" }
+      { label: "Price", lite: "Free; optional contribution", full: "$9" }
     ],
     upgradeUrl: "https://kreativ.gumroad.com/l/brutus-imposcar-presets", upgradeLabel: "Get BRUTUS Full",
     secondaryUrl: "/sounds/brutus-imposcar-presets", secondaryLabel: "View full details",
@@ -226,7 +226,7 @@ const liteComparisons: Record<string, ProductLiteComparison> = {
     rows: [
       { label: "Presets", lite: "16 selected presets", full: "122 presets, including the Lite selection" },
       { label: "Format", lite: "Sylenth1 FXB bank", full: "Sylenth1 FXB bank" },
-      { label: "Price", lite: "Free; optional contribution", full: "€9" }
+      { label: "Price", lite: "Free; optional contribution", full: "$9" }
     ],
     upgradeUrl: "https://kreativ.gumroad.com/l/strange-signals-sylenth1-presets", upgradeLabel: "Get STRANGE SIGNALS Full",
     secondaryUrl: "/sounds/strange-signals-sylenth1-presets", secondaryLabel: "View full details",
@@ -240,7 +240,7 @@ const liteComparisons: Record<string, ProductLiteComparison> = {
     rows: [
       { label: "Included", lite: "16 selected presets", full: "128 unique presets, including all Lite sounds" },
       { label: "Categories", lite: "2 basses, 2 drones, 2 FX, 2 keys, 2 multis, 3 pads, 3 vocals", full: "15 basses, 15 drones, 22 FX, 14 keys, 29 multis, 22 pads, 11 vocals" },
-      { label: "Price", lite: "Free; optional contributions", full: "€9" }
+      { label: "Price", lite: "Free; optional contributions", full: "$9" }
     ],
     upgradeUrl: "https://kreativ.gumroad.com/l/bioforms-synplant-2-presets",
     upgradeLabel: "Get BIOFORMS 2 Full",
@@ -256,7 +256,7 @@ const liteComparisons: Record<string, ProductLiteComparison> = {
     rows: [
       { label: "Included", lite: "32 presets", full: "128 unique presets, including all Lite sounds" },
       { label: "Requirements", lite: "Serum 2; tested with 2.1.5", full: "Serum 2; tested with 2.1.5" },
-      { label: "Price", lite: "Free; optional contributions", full: "€9" }
+      { label: "Price", lite: "Free; optional contributions", full: "$9" }
     ],
     upgradeUrl: "https://kreativ.gumroad.com/l/obsidian-serum-2-presets",
     upgradeLabel: "Get OBSIDIAN Full",
@@ -272,7 +272,7 @@ const liteComparisons: Record<string, ProductLiteComparison> = {
     rows: [
       { label: "Included", lite: "32 presets per edition", full: "256 presets per edition" },
       { label: "Versions", lite: "Mini V2, V3, and V4 banks", full: "Mini V2, V3, and V4 banks" },
-      { label: "Price", lite: "Free; optional contributions", full: "€9" }
+      { label: "Price", lite: "Free; optional contributions", full: "$9" }
     ],
     upgradeUrl: "https://kreativ.gumroad.com/l/analog-drift-mini-v-presets",
     upgradeLabel: "Get ANALOG DRIFT Full",
@@ -289,7 +289,7 @@ const liteComparisons: Record<string, ProductLiteComparison> = {
       { label: "Included", lite: "32 presets", full: "128 presets" },
       { label: "Pads / sequences", lite: "12 pads (6 wild), 8 sequences", full: "47 pads (16 wild), 43 sequences" },
       { label: "Other sounds", lite: "4 basses, 4 leads, 2 FX, 1 key, 1 choir", full: "15 basses, 16 leads, 5 FX, 1 key, 1 choir" },
-      { label: "Price", lite: "Free", full: "€9" }
+      { label: "Price", lite: "Free", full: "$9" }
     ],
     upgradeUrl: "https://kreativ.gumroad.com/l/callisto-drift-jup-8-v4-presets",
     upgradeLabel: "Get full Callisto Drift",

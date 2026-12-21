@@ -40,7 +40,7 @@ draft: false
 
 <div class="article-cta">
   <a class="button primary" href="/preset-mutator/">Open Preset Mutator Free</a>
-  <a class="button secondary" href="https://kreativ.gumroad.com/l/preset-mutator" target="_blank" rel="noopener noreferrer">Get PRO for €19</a>
+  <a class="button secondary" href="https://kreativ.gumroad.com/l/preset-mutator" target="_blank" rel="noopener noreferrer">Get PRO for $19</a>
   <a class="button secondary" href="/preset-mutator/changelog/">Read Free changelog</a>
   <a class="button secondary" href="/preset-mutator-pro/changelog/">Read PRO changelog</a>
 </div>

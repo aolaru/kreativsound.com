@@ -22,7 +22,7 @@ export function pilotFacts(product: ProductPage) {
     requirements: product.requirements,
     price: product.price || (product.status === "free" ? "Free" : null),
     priceAmount: product.priceAmount ?? (product.status === "free" ? 0 : null),
-    priceCurrency: product.priceCurrency || (product.status === "free" ? "EUR" : null)
+    priceCurrency: product.priceCurrency || (product.status === "free" ? "USD" : null)
   };
 }
 
@@ -34,7 +34,7 @@ export const presetMutatorPro = {
   description: "Local-first browser tool for creating 32-variant preset ZIP packs for Vital, Serum 2 beta, and Arturia Pigments beta.",
   url: "https://kreativsound.com/tools/preset-mutator/",
   type: "Browser sound-design tool",
-  price: { display: "19 EUR", amount: 19, currency: "EUR", validUntil: null },
+  price: { display: "19 USD", amount: 19, currency: "USD", validUntil: null },
   specifications: { Formats: "Vital (.vital), Serum 2 beta (.SerumPreset), Arturia Pigments beta (.pgtx)", Output: "32-variant ZIP packs", Processing: "Local browser processing", Activation: "Gumroad license key verified online" },
   requirements: ["A modern web browser and the matching instrument are required.", "A purchased Gumroad license key is verified online."],
   checkoutUrl: "https://kreativ.gumroad.com/l/preset-mutator",
