@@ -13,6 +13,7 @@ export type SiteUpdate = {
 
 export const siteUpdates: SiteUpdate[] = [
   { date: "2026-12-20", kind: "update", title: "Preset Mutator Pro v0.8.0", description: "Preserve pitch across batches, steer tone and motion more consistently, and export corrected Vital envelope times and effect mixes.", href: "/preset-mutator-pro/changelog/" },
+  { date: "2026-12-20", kind: "update", title: "Preset Mutator Free v0.9.1", description: "Updated the Pro purchase price display to USD.", href: "/preset-mutator/changelog/" },
   { date: "2026-12-20", kind: "update", title: "Preset Mutator Free v0.9.0", description: "Keep oscillator pitch by default, get more predictable attack and motion, and export Vital envelopes with corrected timing.", href: "/preset-mutator/changelog/" },
   { date: "2026-12-20", kind: "update", title: "Pattern Mutator Free v0.7.0", description: "Vary the final one or two bars and compare both phrases before keeping an ending.", href: "/tools/pattern-mutator/changelog/" },
   { date: "2026-12-20", kind: "update", title: "Preset Mutator Free v0.8.0", description: "Create more distinct preset variants and choose the passage to analyze in Audio mode.", href: "/preset-mutator/changelog/" },

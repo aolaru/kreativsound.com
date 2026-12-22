@@ -1,7 +1,7 @@
 {
   "presetMutatorFree": {
     "name": "Preset Mutator Free",
-    "version": "0.9.0",
+    "version": "0.9.1",
     "date": "2026-12-20",
     "status": "Free",
     "changelog": "/preset-mutator/changelog/"
@@ -10,7 +10,7 @@
     "name": "Preset Mutator Pro",
     "version": "0.8.0",
     "date": "2026-12-20",
-    "status": "Pro · €19",
+    "status": "Pro · $19",
     "changelog": "/preset-mutator-pro/changelog/"
   },
   "waveMutator": {
