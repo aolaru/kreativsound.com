@@ -55,11 +55,11 @@ const regularOffer = getBurnshaperOffer(new Date("2026-11-17T12:00:00Z"));
 if (introOffer.priceAmount !== 9 || introOffer.priceValidUntil !== "2026-11-15") {
   errors.push("BurnShaper: introductory offer must be €9 with a dated expiry.");
 }
-if (regularOffer.priceAmount !== 19 || regularOffer.priceValidUntil !== undefined) {
-  errors.push("BurnShaper: builds after the introductory offer must use $19.");
+if (regularOffer.priceAmount !== 19.95 || regularOffer.priceValidUntil !== undefined) {
+  errors.push("BurnShaper: builds after the introductory offer must use $19.95.");
 }
 for (const [getOffer, expiry, before, after] of [
-  [getBurnshaperOffer, "2026-11-16T00:00:00Z", 9, 19]
+  [getBurnshaperOffer, "2026-11-16T00:00:00Z", 9, 19.95]
 ]) {
   const boundary = Date.parse(expiry);
   const introductory = getOffer(new Date(boundary - 1));
@@ -84,7 +84,7 @@ if (bundlePresetCount !== 14 || bundleWavCount !== 12 || bundleProducts.length !
   errors.push("Kollection V2 must list its 14 preset banks and 12 WAV libraries; its two creative tools are listed separately.");
 }
 const collection = products.find((product) => product.detailsUrl === "/sounds/kreativ-kollection-v2");
-if (!collection || collection.priceAmount !== 59 || collection.priceCurrency !== "USD" || collection.url !== "https://kreativ.gumroad.com/l/kreativ-kollection") {
+if (!collection || collection.priceAmount !== 59.95 || collection.priceCurrency !== "USD" || collection.url !== "https://kreativ.gumroad.com/l/kreativ-kollection") {
   errors.push("Kollection V2 must match the current Gumroad price and product link.");
 }
 
@@ -136,7 +136,7 @@ for (const product of products) {
     errors.push(`${product.title}: missing demo asset ${product.demo.src}`);
   }
   if (paidSoundCategories.has(product.category)) {
-    const expectedPrice = ["acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"].includes(slugFromDetailsUrl(product.detailsUrl)) ? 3 : 9;
+    const expectedPrice = ["acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"].includes(slugFromDetailsUrl(product.detailsUrl)) ? 3.95 : 9.95;
     const expectedCurrency = "USD";
     if (product.price !== `${expectedPrice} ${expectedCurrency}`) errors.push(`${product.title}: paid sound pack price should be ${expectedPrice} ${expectedCurrency}.`);
     if (product.priceAmount !== expectedPrice) errors.push(`${product.title}: paid sound pack priceAmount should be ${expectedPrice}.`);

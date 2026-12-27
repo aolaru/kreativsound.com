@@ -3,10 +3,10 @@ export const timedOffers = {
     expiresAt: "2026-11-16T00:00:00Z",
     priceValidUntil: "2026-11-15",
     introductoryAmount: 9,
-    regularAmount: 19,
+    regularAmount: 19.95,
     introductoryPrice: "9 EUR introductory",
     introductoryNote: "€9 introductory price through November 15, 2026; €19 from November 16 at 00:00 GMT. The discount is applied automatically on Gumroad.",
-    regularNote: "$19 on Gumroad. The introductory offer has ended."
+    regularNote: "$19.95 on Gumroad. The introductory offer has ended."
   }
 };
 

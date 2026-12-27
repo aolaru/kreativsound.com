@@ -40,8 +40,8 @@ export type Product = {
 };
 
 const standardSoundPackPrice = {
-  price: "9 USD",
-  priceAmount: 9,
+  price: "9.95 USD",
+  priceAmount: 9.95,
   priceCurrency: "USD"
 } satisfies Pick<Product, "price" | "priceAmount" | "priceCurrency">;
 
@@ -94,8 +94,8 @@ export const products: Product[] = [
     format: "Preset banks, WAV libraries and creative tools",
     count: "28 products",
     useCase: "14 preset banks, 12 WAV libraries and two creative tools for atmospheric and experimental production",
-    price: "59 USD",
-    priceAmount: 59,
+    price: "59.95 USD",
+    priceAmount: 59.95,
     priceCurrency: "USD"
   },
   {
@@ -109,8 +109,8 @@ export const products: Product[] = [
     format: "44.1 kHz PCM WAV",
     count: "579 WAV files",
     useCase: "Five loop packs for acid basslines, electronic drums, synth sequences, lo-fi textures, and atmospheric layers",
-    price: "9 USD",
-    priceAmount: 9,
+    price: "9.95 USD",
+    priceAmount: 9.95,
     priceCurrency: "USD"
   },
   {
@@ -124,8 +124,8 @@ export const products: Product[] = [
     format: "44.1 kHz PCM WAV",
     count: "111 WAV files",
     useCase: "303-style bassline loops and resonant electronic phrases",
-    price: "3 USD",
-    priceAmount: 3,
+    price: "3.95 USD",
+    priceAmount: 3.95,
     priceCurrency: "USD"
   },
   {
@@ -139,8 +139,8 @@ export const products: Product[] = [
     format: "44.1 kHz PCM WAV",
     count: "144 WAV files",
     useCase: "Electronic drum grooves and rhythmic loops",
-    price: "3 USD",
-    priceAmount: 3,
+    price: "3.95 USD",
+    priceAmount: 3.95,
     priceCurrency: "USD"
   },
   {
@@ -154,8 +154,8 @@ export const products: Product[] = [
     format: "44.1 kHz PCM WAV",
     count: "186 WAV files",
     useCase: "Synth sequences, arpeggios, and rhythmic phrases",
-    price: "3 USD",
-    priceAmount: 3,
+    price: "3.95 USD",
+    priceAmount: 3.95,
     priceCurrency: "USD"
   },
   {
@@ -169,8 +169,8 @@ export const products: Product[] = [
     format: "44.1 kHz PCM WAV",
     count: "81 WAV files",
     useCase: "Lo-fi and experimental loops with rough texture",
-    price: "3 USD",
-    priceAmount: 3,
+    price: "3.95 USD",
+    priceAmount: 3.95,
     priceCurrency: "USD"
   },
   {
@@ -184,8 +184,8 @@ export const products: Product[] = [
     format: "44.1 kHz PCM WAV",
     count: "57 WAV files",
     useCase: "Atmospheric loops, ambient textures, and sound effects",
-    price: "3 USD",
-    priceAmount: 3,
+    price: "3.95 USD",
+    priceAmount: 3.95,
     priceCurrency: "USD"
   },
   {
