@@ -80,7 +80,7 @@ def main() -> int:
         expected_pilot = {"ghostform", "burnshaper", "preset-mutator", "preset-mutator-pro", "kreativ-kollection-v2", "legacy-loops-collection", "acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"}
         if set(catalog_products) != expected_pilot:
             errors.append("product catalog: unexpected or missing pilot products")
-        for slug, amount in {"ghostform": 0, "burnshaper": 19, "preset-mutator": 0, "preset-mutator-pro": 19, "kreativ-kollection-v2": 59, "legacy-loops-collection": 9, "acid-legacy": 3, "circuit-legacy": 3, "pulse-legacy": 3, "rust-legacy": 3, "haze-legacy": 3}.items():
+        for slug, amount in {"ghostform": 0, "burnshaper": 19.95, "preset-mutator": 0, "preset-mutator-pro": 19.95, "kreativ-kollection-v2": 59.95, "legacy-loops-collection": 9.95, "acid-legacy": 3.95, "circuit-legacy": 3.95, "pulse-legacy": 3.95, "rust-legacy": 3.95, "haze-legacy": 3.95}.items():
             item = catalog_products.get(slug, {})
             if item.get("price", {}).get("amount") != amount:
                 errors.append(f"product catalog: {slug} has an unexpected price")
