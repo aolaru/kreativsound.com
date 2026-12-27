@@ -90,11 +90,28 @@ function normalizeQuery(value) {
   return (value || "").trim().toLowerCase();
 }
 
+function searchAlias(value) {
+  return value.replace(/\bcollection\b/g, "kollection");
+}
+
+function oneTypoApart(a, b) {
+  if (a.length < 5 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, differences = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++differences > 1) return false;
+    if (a.length >= b.length) i++;
+    if (b.length >= a.length) j++;
+  }
+  return differences + Number(i < a.length || j < b.length) <= 1;
+}
+
 function scoreSearchEntry(entry, query) {
-  const title = normalizeQuery(entry.title);
+  const title = searchAlias(normalizeQuery(entry.title));
   const description = normalizeQuery(entry.description);
   const type = normalizeQuery(entry.type);
   const keywords = normalizeQuery(entry.keywords);
+  query = searchAlias(query);
   const words = query.split(/\s+/).filter(Boolean);
   if (!title && !description && !type) return -1;
   if (title === query) return 100;
@@ -105,6 +122,7 @@ function scoreSearchEntry(entry, query) {
   if (type.includes(query)) return 40;
   if (description.includes(query)) return 30;
   if (words.length > 1 && words.every((word) => title.includes(word) || description.includes(word) || type.includes(word) || keywords.includes(word))) return 20;
+  if (words.length === 1 && title.split(/[^a-z0-9]+/).some((word) => oneTypoApart(words[0], word))) return 10;
   return -1;
 }
 

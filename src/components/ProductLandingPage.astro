@@ -9,6 +9,7 @@ import { pilotFacts } from "../lib/product-facts";
 import ObsidianReleaseNotes from "./ObsidianReleaseNotes.astro";
 import type { ProductPage } from "../lib/product-pages";
 import TimedOfferText from "./TimedOfferText.astro";
+import { loopDemoVideos } from "../lib/product-demo-videos";
 import { timedOffers } from "../lib/plugin-offers.ts";
 
 type PurchaseAction = {
@@ -277,6 +278,18 @@ const breadcrumbSchema = {
       </div>
     </section>
   ) : null}
+
+  {product.slug === "legacy-loops-collection" && (
+    <section class="product-landing-section" aria-labelledby="legacy-demos-title">
+      <h2 id="legacy-demos-title">Hear the five packs</h2>
+      <p>Each demo features nine selected loops.</p>
+      <ul>
+        {Object.entries(loopDemoVideos).map(([slug, id]) => (
+          <li><a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noopener noreferrer">{slug.replace("-legacy", "").replace(/^./, (letter) => letter.toUpperCase())} Legacy demo</a></li>
+        ))}
+      </ul>
+    </section>
+  )}
 
   {displaySpecifications.length ? (
     <section class="product-landing-section" aria-labelledby="product-specifications-title">

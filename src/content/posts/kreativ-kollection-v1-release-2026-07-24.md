@@ -9,7 +9,7 @@ published: "2026-07-24"
 featured: true
 draft: false
 ---
-<p><strong>Update:</strong> V1 has been replaced by Kreativ Kollection V2. V1 owners receive V2 free; access details are being prepared.</p>
+<p><strong>Update:</strong> V1 has been replaced by Kreativ Kollection V2. V1 owners receive V2 free; reply to your original Gumroad receipt or email info@kreativsound.com with your order reference so we can verify your purchase and arrange your update.</p>
 
 <p>Kreativ Sound released <a href="/sounds/kreativ-kollection-v1">Kreativ Kollection V1</a>, a 16-product bundle built for ambient, cinematic, industrial, experimental, and dark electronic production.</p>
 

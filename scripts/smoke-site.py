@@ -78,8 +78,12 @@ def main() -> int:
         catalog = json.loads(fetch_html(base_url + "/product-catalog.json"))
         catalog_products = {product["id"]: product for product in catalog["products"]}
         expected_pilot = {"ghostform", "burnshaper", "preset-mutator", "preset-mutator-pro", "kreativ-kollection-v2", "legacy-loops-collection", "acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"}
-        if set(catalog_products) != expected_pilot:
-            errors.append("product catalog: unexpected or missing pilot products")
+        if not expected_pilot.issubset(catalog_products):
+            errors.append("product catalog: missing pilot products")
+        if "obsidian-serum-2-presets" not in catalog_products:
+            errors.append("product catalog: missing expanded catalog products")
+        if len(catalog_products.get("legacy-loops-collection", {}).get("demoUrls", [])) != 5:
+            errors.append("product catalog: Legacy collection should link to all five demos")
         for slug, amount in {"ghostform": 0, "burnshaper": 19.95, "preset-mutator": 0, "preset-mutator-pro": 19.95, "kreativ-kollection-v2": 59.95, "legacy-loops-collection": 9.95, "acid-legacy": 3.95, "circuit-legacy": 3.95, "pulse-legacy": 3.95, "rust-legacy": 3.95, "haze-legacy": 3.95}.items():
             item = catalog_products.get(slug, {})
             if item.get("price", {}).get("amount") != amount:
@@ -157,7 +161,7 @@ def main() -> int:
             "/sounds/obsidian-lite-serum-2-presets": ["OBSIDIAN Lite", "32 presets", "128 unique sounds, not 160", "Enter 0", "Serum 2.1.5", "Installation", "Get OBSIDIAN Full"],
             "/sounds/analog-drift-mini-v-presets": ["ANALOG DRIFT", "256 presets per edition", ".minibank", ".minix", ".min4x", "licensed V2 installation remains unverified", "Native menu import", "Installation"],
             "/sounds/analog-drift-lite-mini-v-presets": ["ANALOG DRIFT Lite", "32 presets per edition", "8 basses, 8 sequences, 8 pads, and 8 effects", "Free", "Get ANALOG DRIFT Full", "Installation"],
-            "/sounds/kreativ-kollection-v2": ["Get the bundle on Gumroad", "59.95 USD", "28 products", "Kreativ Kollection V2", "JUNO NOCTURNES", "14 preset banks", "12 WAV", "579 WAV", "applicable taxes, calculated at checkout", "Synth instruments are not included", "Vital Free", "Model 72 (20)", "Model 80 (24)", "Model 84 (20)", "V1 owners and future updates", "access details once delivery has been verified", "KS BurnShaper", "Preset Mutator Pro", "Refunds and Support", "terms displayed at checkout", "Description", "What's Included", "Product Specifications", "Requirements"],
+            "/sounds/kreativ-kollection-v2": ["Get the bundle on Gumroad", "59.95 USD", "28 products", "Kreativ Kollection V2", "JUNO NOCTURNES", "14 preset banks", "12 WAV", "579 WAV", "applicable taxes, calculated at checkout", "Synth instruments are not included", "Vital Free", "Model 72 (20)", "Model 80 (24)", "Model 84 (20)", "V1 owners and future updates", "verify your purchase and arrange your V2 update", "KS BurnShaper", "Preset Mutator Pro", "Refunds and Support", "terms displayed at checkout", "Description", "What's Included", "Product Specifications", "Requirements"],
             "/sounds/juno-nocturnes-jun-6-v-presets": ["Buy on Gumroad", "Try Lite free", "JUNO NOCTURNES", "96 presets", "Arturia JUN-6 V", "Product Specifications", "Requirements", "Related sounds", "View full catalog"],
             "/sounds/callisto-drift-jup-8-v4-presets": ["Buy on Gumroad", "Try Lite free", "128 presets", "9.95 USD", ".jup4x", "4.6.4.6366", "PDF preset catalogue", "https://kreativ.gumroad.com/l/callisto-drift-jup-8-v4-presets"],
             "/sounds/callisto-drift-lite-jup-8-v4-presets": ["Download Free", "32 presets", "Lite vs Full", "Get full Callisto Drift", ".jup4x", "4.6.4.6366", "https://kreativ.gumroad.com/l/callisto-drift-lite-jup-8-v4-presets"],

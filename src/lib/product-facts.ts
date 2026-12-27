@@ -35,7 +35,7 @@ export const presetMutatorPro = {
   url: "https://kreativsound.com/tools/preset-mutator/",
   type: "Browser sound-design tool",
   price: { display: "19.95 USD", amount: 19.95, currency: "USD", validUntil: null },
-  specifications: { Formats: "Vital (.vital), Serum 2 beta (.SerumPreset), Arturia Pigments beta (.pgtx)", Output: "32-variant ZIP packs", Processing: "Local browser processing", Activation: "Gumroad license key verified online" },
+  specifications: { Formats: "Vital (.vital), Serum 2 beta (.SerumPreset), Arturia Pigments beta (.pgtx)", Output: "Up to 32 variants; save and reopen batches, shortlist favorites, and export selected or full ZIP packs", Processing: "Local browser processing", Activation: "Gumroad license key verified online" },
   requirements: ["A modern web browser and the matching instrument are required.", "A purchased Gumroad license key is verified online."],
   checkoutUrl: "https://kreativ.gumroad.com/l/preset-mutator",
   toolUrl: "https://kreativsound.com/preset-mutator-pro/",

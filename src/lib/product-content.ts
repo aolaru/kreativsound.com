@@ -28,6 +28,7 @@ export const landingCopyOverrides = {
     "includedProducts": ["acid-legacy", "circuit-legacy", "pulse-legacy", "rust-legacy", "haze-legacy"],
     "longDescription": [
       "Five complete packs: Acid (111), Circuit (144), Pulse (186), Rust (81), and Haze (57).",
+      "Get all five packs for $9.95 instead of $19.75 individually, saving $9.80.",
       "Five separate ZIP downloads. The same complete packs are also sold individually; no exclusive audio is included.",
       "BPM and key information has not been comprehensively verified and is not supplied in the filenames. Audition and adjust playback, stretching, and project tempo as needed.",
       "Royalty-free use in finished commercial and non-commercial productions under the included single-user licence. The sample files may not be shared, resold, or redistributed as a sound library."
@@ -335,7 +336,7 @@ export const landingCopyOverrides = {
     longDescription: [
       "Kreativ Kollection V2 brings together 14 preset banks, 12 WAV sound libraries and two creative tools for atmospheric, cinematic and experimental music production.",
       "The seven WAV sound packs contain 147 stereo WAV files; the five Legacy loop packs add 579 WAV files. Formats vary between libraries. BPM and key information for the Legacy loops has not been comprehensively verified.",
-      "Already own Kreativ Kollection V1? Your V2 update is free. We are preparing the update and will share access details once delivery has been verified."
+      "Already own Kreativ Kollection V1? Your V2 update is free. Reply to your original Gumroad receipt or email info@kreativsound.com with your order reference so we can verify your purchase and arrange your V2 update."
     ],
     specifications: [
       { label: "Product type", value: "Preset banks, WAV libraries and creative tools" },

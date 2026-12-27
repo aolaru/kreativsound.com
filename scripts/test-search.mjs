@@ -34,6 +34,10 @@ const results = await vm.runInContext('getRankedResults("vital")', ranked.contex
 assert.deepEqual(Array.from(results.slice(0, 2), (entry) => entry.title), ["VELVET RUINS 2", "VELVET RUINS Lite"]);
 const collectionResults = await vm.runInContext('getRankedResults("kreativ kollection")', ranked.context);
 assert.equal(collectionResults[0].url, "/sounds/kreativ-kollection-v2", "The current bundle should rank ahead of its historical announcement");
+const aliasResults = await vm.runInContext('getRankedResults("kreativ collection")', ranked.context);
+assert.equal(aliasResults[0].url, "/sounds/kreativ-kollection-v2");
+const typoResults = await vm.runInContext('getRankedResults("obsidan")', ranked.context);
+assert(typoResults.some((entry) => entry.title === "OBSIDIAN"), "One-character misspellings should find OBSIDIAN");
 const archiveResults = await vm.runInContext('getRankedResults("kreativ kollection v1")', ranked.context);
 assert(archiveResults.some((entry) => entry.url.includes("kreativ-kollection-v1-release")), "V1's announcement should remain discoverable");
 
