@@ -12,6 +12,8 @@ export type SiteUpdate = {
 };
 
 export const siteUpdates: SiteUpdate[] = [
+  { date: "2026-12-29", kind: "update", title: "Preset Mutator Free v0.9.4", description: "Create and reopen Surge XT variations in Scratch using four original Kreativ Sound starting patches.", href: "/preset-mutator/changelog/" },
+  { date: "2026-12-29", kind: "update", title: "Preset Mutator Pro v0.8.2", description: "Build and reopen 32-preset Surge XT Scratch batches from four original starting patches, with component locks and ZIP export.", href: "/preset-mutator-pro/changelog/" },
   { date: "2026-12-29", kind: "update", title: "Preset Mutator Free v0.9.3", description: "Create three Surge XT patch variations, choose grouped Scratch traits, and drag to select and loop Audio passages.", href: "/preset-mutator/changelog/" },
   { date: "2026-12-29", kind: "update", title: "Preset Mutator Pro v0.8.1", description: "Create 32 Surge XT variations with locks and ZIP export, choose Scratch traits, and loop selected Audio passages.", href: "/preset-mutator-pro/changelog/" },
   { date: "2026-12-20", kind: "update", title: "Preset Mutator Pro v0.8.0", description: "Preserve pitch across batches, steer tone and motion more consistently, and export corrected Vital envelope times and effect mixes.", href: "/preset-mutator-pro/changelog/" },

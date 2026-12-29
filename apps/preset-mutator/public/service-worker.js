@@ -8,6 +8,7 @@ const SHELL_ASSETS = [
   "/preset-engine/generated.js",
   "/preset-engine/mutation.js",
   "/preset-engine/surge-format.js",
+  "/preset-engine/surge-scratch.js",
   "/mutator-suite.css?v=1",
   "/mutator-suite.js?v=1",
   "/kreativ-sound-logo-128.svg",

@@ -24,6 +24,8 @@ All notable changes to this website are documented in this file.
 
 ### Added
 
+- Added Surge XT Scratch support to Preset Mutator Free and Pro, with four original Kreativ Sound starting patches, native FXP export, and reusable variation settings.
+
 - Added phrase-ending comparison to Pattern Mutator Free, audio passage selection to Preset Mutator Free, and batch settings and shortlist export to Preset Mutator Pro.
 
 - Added an optional extended effects tail to Song Mutator WAV exports.

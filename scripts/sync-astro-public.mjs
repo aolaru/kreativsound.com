@@ -212,7 +212,7 @@ function versionPresetWorkspace(directory) {
     "preset-workspace.js", "preset-workspace.css", "preset-waveform.js", "mutator-suite.js",
     "preset-mutator-diagnostics.js", "preset-mutator-diagnostic-core.js",
     "preset-engine/character.js", "preset-engine/generated.js", "preset-engine/mutation.js",
-    "preset-engine/surge-format.js",
+    "preset-engine/surge-format.js", "preset-engine/surge-scratch.js",
   ];
   const targets = new Set([
     ...files.map(name => path.join(directory, name)),
@@ -234,6 +234,9 @@ function versionPresetWorkspace(directory) {
       (match, quote, url) => {
         // Resolve like a browser, including ../ imports that hit the URL root.
         const target = path.join(publicDir, new URL(url, base).pathname);
+        // The shared diagnostics module imports this URL with its own version.
+        // Cache that exact URL so the module graph can load offline.
+        if (url === "/preset-mutator-diagnostic-core.js") return match;
         if (!targets.has(target) || url.endsWith("/service-worker.js")) return match;
         return quote + url + "?v=" + version + quote;
       });

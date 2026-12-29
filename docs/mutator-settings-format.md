@@ -46,7 +46,7 @@ Preset Mutator Free settings version 3 records the displayed result set, includi
 | Key in `settings` | Contents |
 | --- | --- |
 | `mode` | `scratch`, `mutate` (Preset mode), or `audio`. |
-| `synth` | `vital`, `serum2`, or `pigments`. Preset mode also accepts `surge-xt` for native Surge XT `.fxp` patches. |
+| `synth` | `vital`, `serum2`, or `pigments`. Scratch and Preset modes also accept `surge-xt` for native Surge XT `.fxp` patches. |
 | `seed` | The displayed set’s generation number, or `null` for controls saved before generation. |
 | `controls` | `amount`, `brightness`, `motion`, `attack`, and `width` in all modes. Scratch adds `family`, `mood`, `register`, `intent`, and `texture`. Preset adds `dirt` and the boolean `preservePitch`. Audio adds `inputMode` and `dirt`. |
 | `example` | Whether Audio mode used its built-in example. |
@@ -63,4 +63,4 @@ Pro Audio batches generated from a selection use version 3. This requires `setti
 
 In both editions, new Preset mode files store `settings.controls.preservePitch`. It defaults to true. For imported Vital presets, turning it off allows octave shifts on secondary oscillators at 50% intensity or higher. Closest, Stay close and oscillator locks keep the original tuning. Serum 2 and Pigments retain their tuning and hide this control. Earlier recipes keep their original pitch behavior. Keep the native files for exact archival copies across browser versions.
 
-Surge XT settings use Free version 3 or Pro version 2. Open them in Preset mode and relink the original FXP. Surge XT variations always preserve tuning. The `preservePitch` control still applies only to Vital.
+Surge XT settings use Free version 3 or Pro version 2. Scratch uses built-in Kreativ Sound starting patches and needs no source file. In Preset mode, relink the original FXP to recreate the variations with their tuning preserved. The `preservePitch` control still applies only to Vital.

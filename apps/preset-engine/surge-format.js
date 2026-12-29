@@ -207,10 +207,58 @@ export function writeSurgeVariant({ source, name, changedParameters, data }) {
   if (view.getUint32(4)) view.setUint32(4, view.getUint32(4) + delta);
   view.setUint32(56, view.getUint32(56) + delta);
   view.setUint32(64, xml.length, true);
+  writeProgramName(bytes, name);
+  return bytes;
+}
+
+function writeProgramName(bytes, name) {
   // Fill the VST name field without splitting a UTF-8 code point.
   const vstName = bytes.subarray(28, 56);
   vstName.fill(0);
   encoder.encodeInto(name, vstName.subarray(0, 27));
+}
+
+// Scratch writes fresh sub3 programs. Wavetables are indexed by scene and
+// oscillator in the same order used by the native Preset reader.
+export function writeSurgeProgram({ name, family, summary, parameters, wavetable }) {
+  // The Surge XT 1.3.4 loader expects tempoOnSave for revision 23 and newer.
+  const document = new DOMParser().parseFromString(
+    '<patch revision="24"><meta/><parameters/><tempoOnSave v="120"/></patch>', "application/xml");
+  const meta = document.querySelector("meta");
+  meta.setAttribute("name", name);
+  meta.setAttribute("author", "Kreativ Sound");
+  meta.setAttribute("category", "Preset Mutator/" + family);
+  meta.setAttribute("comment", summary);
+  const container = document.querySelector("parameters");
+  for (const [key, { value, type, attributes = {}, modulation }] of Object.entries(parameters)) {
+    const element = document.createElement(key);
+    element.setAttribute("type", type);
+    element.setAttribute("value", value);
+    for (const [attribute, setting] of Object.entries(attributes)) element.setAttribute(attribute, setting);
+    if (modulation) {
+      const route = document.createElement("modrouting");
+      route.setAttribute("source", modulation.source);
+      route.setAttribute("depth", modulation.depth);
+      element.append(route);
+    }
+    container.append(element);
+  }
+  const xml = encoder.encode(new XMLSerializer().serializeToString(document));
+  const bytes = new Uint8Array(XML_OFFSET + xml.length + (wavetable?.length ?? 0));
+  const header = new DataView(bytes.buffer);
+  for (const [offset, tag] of [[0, "CcnK"], [8, "FPCh"], [16, "cjs3"], [CHUNK_OFFSET, "sub3"]]) {
+    bytes.set(encoder.encode(tag), offset);
+  }
+  header.setUint32(4, bytes.length - 8);
+  for (const offset of [12, 20, 24]) header.setUint32(offset, 1);
+  header.setUint32(56, bytes.length - CHUNK_OFFSET);
+  header.setUint32(64, xml.length, true);
+  bytes.set(xml, XML_OFFSET);
+  if (wavetable) {
+    header.setUint32(68, wavetable.length, true);
+    bytes.set(wavetable, XML_OFFSET + xml.length);
+  }
+  writeProgramName(bytes, name);
   return bytes;
 }
 

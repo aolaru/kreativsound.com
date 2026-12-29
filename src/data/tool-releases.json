@@ -1,14 +1,14 @@
 {
   "presetMutatorFree": {
     "name": "Preset Mutator Free",
-    "version": "0.9.3",
+    "version": "0.9.4",
     "date": "2026-12-29",
     "status": "Free",
     "changelog": "/preset-mutator/changelog/"
   },
   "presetMutatorPro": {
     "name": "Preset Mutator Pro",
-    "version": "0.8.1",
+    "version": "0.8.2",
     "date": "2026-12-29",
     "status": "Pro · $19.95",
     "changelog": "/preset-mutator-pro/changelog/"

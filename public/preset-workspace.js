@@ -119,7 +119,7 @@ function mountSliders() {
 
 // A result snapshot belongs to the displayed set. Reading it never advances a
 // seed or reruns generation, even for files from earlier settings versions.
-function trackSettings({ knob, settings, variationControls, setPassage }) {
+function trackSettings({ knob, settings, variationControls, setPassage, synthSelect, displayedSynth }) {
   const paint = mountSliders();
   const notice = node("div", "pm-changes");
   const message = node("span", "", "Edits apply to the next set. Save keeps the displayed settings.");
@@ -134,6 +134,10 @@ function trackSettings({ knob, settings, variationControls, setPassage }) {
     }
     variationControls?.write(snapshot);
     setPassage?.(snapshot.passage);
+    if (synthSelect && synthSelect.value !== displayedSynth()) {
+      synthSelect.value = displayedSynth();
+      synthSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    }
     knob.update(snapshot.controls.amount, { immediate: true });
     settings.fields.brightness.dispatchEvent(new Event("input", { bubbles: true }));
     knob.control.focus({ preventScroll: true });
@@ -155,7 +159,8 @@ function trackSettings({ knob, settings, variationControls, setPassage }) {
       lastSet = snapshot;
     }
     const live = variationControls?.read();
-    const changed = snapshot && (Object.entries(settings.fields).some(([key, field]) =>
+    const changed = snapshot && ((synthSelect && synthSelect.value !== displayedSynth()) ||
+      Object.entries(settings.fields).some(([key, field]) =>
       field.type === "checkbox" ? field.checked !== (snapshot.controls[key] ?? true)
         : field.value !== String(snapshot.controls[key])) ||
       (live && (live.direction !== snapshot.direction ||

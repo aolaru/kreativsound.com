@@ -1,3 +1,6 @@
+import { directionScale } from "./engine/variation-controls.js";
+import { buildSurgeScratchPack, surgeScratchOctave, surgeScratchReadings } from "../../preset-engine/surge-scratch.js";
+import { writeSurgeProgram } from "../../preset-engine/surge-format.js";
 import { scratchCharacter, editCharacter } from "../../preset-engine/character.js";
 import { mountCharacter, mountWorkspace, renderResults } from "/preset-workspace.js";
 import { generatedParameters } from "../../preset-engine/generated.js";
@@ -5,7 +8,7 @@ import { mountProBatch } from "./pro-batch.js";
 import { PresetMutatorKnob } from "./preset-mutator-knob.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
 import { mountProVariationControls } from "./pro-variation-controls.js";
-import { addPresetToZip, applySynthTheme, createGenerationSeed, ensureJsZip, familyLabel, noteName, sanitizeFileName, synthTargetDetails, escapeHtml } from "./engine/common.js";
+import { addPresetToZip, applySynthTheme, createGenerationSeed, ensureJsZip, familyLabel, noteName, sanitizeFileName, synthTargetDetails, escapeHtml, createRng, hashString } from "./engine/common.js";
 import {
   buildScratchProfile,
   buildScratchProPack,
@@ -189,7 +192,8 @@ function renderProfile(profile) {
   const rows = [
     ["Type", familyLabel(profile.family)],
     ["Mood", elements.moodSelect.options[elements.moodSelect.selectedIndex].text],
-    ["Register", noteName(profile.pitchHz)],
+    ["Register", elements.synthSelect.value === "surge-xt"
+      ? profile.register + " (" + surgeScratchOctave(profile) * 12 + " st)" : noteName(profile.pitchHz)],
     ["Mutation", `${Math.round(profile.mutationAmount * 100)}%`],
     ["Brightness", `${Math.round(profile.brightness * 100)}%`],
     ["Motion", `${Math.round(profile.movement * 100)}%`],
@@ -205,13 +209,24 @@ function renderProfile(profile) {
   `).join("");
 }
 
+// Existing generated models can be exported to Vital, Serum 2 or Pigments.
+// A Surge set is native and keeps its output target in the results and recipe.
+function displayedSynth() {
+  const target = elements.synthSelect.value;
+  if (!state.presets.length) return target;
+  if (state.presets[0].synth === "surge-xt") return "surge-xt";
+  return target === "surge-xt" ? state.presets[0].synth : target;
+}
+
 function renderPresets(presets) {
+  const synth = displayedSynth();
   renderResults({
     batch: proBatch,
-    items: presets, synth: synthTargetDetails(elements.synthSelect.value),
-    parameters: preset => preset.accurate ? generatedParameters(preset, elements.synthSelect.value) : preset.parameters,
+    items: presets, synth: synthTargetDetails(synth),
+    parameters: preset => preset.synth === "surge-xt" ? surgeScratchReadings(preset)
+      : preset.accurate ? generatedParameters(preset, synth) : preset.parameters,
     download: downloadPreset,
-    report: (card, preset) => diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value }),
+    report: (card, preset) => diagnostics.bindResult(card, preset, { synth }),
   });
 }
 
@@ -270,7 +285,10 @@ async function loadPigmentsSeedPreset() {
   return bytes.slice();
 }
 
-async function buildPresetBlob(preset, synth = elements.synthSelect.value) {
+async function buildPresetBlob(preset, synth = displayedSynth()) {
+  if (preset.synth === "surge-xt") {
+    return { fileName: preset.downloadName, blob: new Blob([writeSurgeProgram(preset)], { type: "application/octet-stream" }) };
+  }
   if (synth === "serum2") {
     return createSerum2PresetBlob(await loadSerumSeedPreset(), preset);
   }
@@ -309,13 +327,14 @@ async function downloadPack(selected) {
   }
 
   const presets = Array.isArray(selected) ? selected : state.presets;
-  const synth = elements.synthSelect.value;
+  const synth = displayedSynth();
   const label = presets.length === PRO_PACK_COUNT ? "32-pack" : "shortlist";
+  const { intent, family, mood } = proBatch.getSet().controls;
   try {
     updateStatus(`Preparing the ${label} ZIP…`);
     const JSZip = await ensureJsZip();
     const zip = new JSZip();
-    const folderName = sanitizeFileName(elements.intentText.value.trim() || `scratch-${elements.familySelect.value}-${elements.moodSelect.value}`);
+    const folderName = sanitizeFileName(intent.trim() || `scratch-${family}-${mood}`);
     const folder = zip.folder(folderName);
     for (const preset of presets) {
       const { fileName, blob } = await buildPresetBlob(preset, synth);
@@ -381,7 +400,13 @@ function generate() {
 function generateBatch(seed, variationOptions, restored) {
   const profile = currentProfile();
   diagnostics.beginGeneration({ synth: elements.synthSelect.value, seed, profile, variationOptions });
-  state.presets = buildScratchProPack(profile, seed, { ...variationOptions, accurate: restored?.settingsVersion !== 1 });
+  const synth = elements.synthSelect.value;
+  state.presets = synth === "surge-xt"
+    ? buildSurgeScratchPack(profile, seed, {
+      count: PRO_PACK_COUNT, rngFor: key => createRng(hashString(key)), nameFile: sanitizeFileName,
+      scale: directionScale(variationOptions), locks: variationOptions.locks,
+    })
+    : buildScratchProPack(profile, seed, { ...variationOptions, accurate: restored?.settingsVersion !== 1 }).map(preset => ({ ...preset, synth }));
   diagnostics.capture(state.presets, { synth: elements.synthSelect.value, seed, profile, variationOptions }, { buildPreset: buildPresetBlob });
   proBatch.capture(seed, variationOptions, restored);
   renderPresets(state.presets);
@@ -474,6 +499,7 @@ function syncSynthTargetUi(announce = false) {
   elements.heroLede.textContent = `Choose a direction, shape the feel, and export playable ${synth.name} starting points.`;
   elements.exportFormatProof.textContent = `${synth.name} ${synth.extension} files`;
   elements.downloadFormatHint.textContent = `Generate 32 presets and export the complete ${synth.name} ZIP pack.`;
+  renderProfile(currentProfile());
   renderPresets(state.presets);
   if (announce) {
     updateStatus(synth.beta ? `${synth.name} beta target selected.` : "Vital target selected.");
@@ -543,7 +569,7 @@ const proBatch = mountProBatch({
   canUse: () => state.proUnlocked,
   isBusy: () => state.isGenerating,
   getResults: () => state.presets,
-  getSynth: () => elements.synthSelect.value,
+  getSynth: displayedSynth,
   apply(settings) {
     elements.synthSelect.value = settings.synth;
     variationControls.write(settings);
@@ -561,4 +587,6 @@ renderPresets([]);
 renderUnlockState();
 void restoreLicense().then(renderUnlockState);
 
-mountWorkspace({ knob: mutationKnob, settings: proBatch, variationControls });
+mountWorkspace({ knob: mutationKnob, settings: proBatch, variationControls,
+  synthSelect: elements.synthSelect, displayedSynth,
+});

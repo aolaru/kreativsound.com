@@ -36,7 +36,7 @@ function readBatch(text, mode, fields) {
     throw new Error("This file contains an invalid audio passage.");
   }
   const supportsSynth = SYNTHS.includes(synth) ||
-    (synth === "surge-xt" && mode === "mutate" && file.settingsVersion === 2);
+    (synth === "surge-xt" && (mode === "mutate" || mode === "scratch") && file.settingsVersion === 2);
   if (!supportsSynth || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff ||
       typeof example !== "boolean" || (example && mode !== "audio") ||
       !Object.hasOwn(VARIATION_DIRECTIONS, direction) || !locks ||

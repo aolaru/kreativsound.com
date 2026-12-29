@@ -35,7 +35,7 @@ function readVariation(text, mode, fields) {
   if (settings.mode !== mode) throw new Error(`Open this file in Preset Mutator’s ${MODE_LABELS[settings.mode]} mode.`);
   const { synth, seed, controls, example } = settings;
   const supportsSynth = SYNTHS.includes(synth) ||
-    (synth === "surge-xt" && mode === "mutate" && file.settingsVersion === 3);
+    (synth === "surge-xt" && (mode === "mutate" || mode === "scratch") && file.settingsVersion === 3);
   if (!supportsSynth || !(seed === null || (Number.isSafeInteger(seed) && seed >= 1 && seed <= 2 ** 32)) ||
       typeof example !== "boolean" || (example && mode !== "audio") || !controls || typeof controls !== "object") {
     throw new Error("This file contains invalid variation settings.");

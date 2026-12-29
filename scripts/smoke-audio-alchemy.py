@@ -114,6 +114,7 @@ def main() -> int:
         for edition, settings in [("preset-mutator", "variation-settings"), ("preset-mutator-pro", "pro-batch")]:
             root = base_url + "/" + edition + "/"
             worker = fetch_html(root + "service-worker.js")
+            require(worker, "/preset-mutator-diagnostic-core.js?v=surge-xt", edition + " offline cache", errors)
             for mode in ["", "mutate/", "audio/"]:
                 page = fetch_html(root + mode)
                 version = re.search(r'app\.js(\?v=[0-9a-f]{12})"', page)
@@ -127,7 +128,7 @@ def main() -> int:
                 if mode == "audio/":
                     modules.append("preset-waveform.js")
                 if mode == "":
-                    modules.append("preset-engine/character.js")
+                    modules.extend(["preset-engine/character.js", "preset-engine/surge-scratch.js", "preset-engine/surge-format.js"])
                 if mode == "mutate/":
                     modules.append("preset-engine/surge-format.js")
                 for module in modules:

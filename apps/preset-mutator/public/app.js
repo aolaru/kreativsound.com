@@ -1,9 +1,11 @@
+import { buildSurgeScratchPack, surgeScratchOctave, surgeScratchReadings } from "../../preset-engine/surge-scratch.js";
+import { writeSurgeProgram } from "../../preset-engine/surge-format.js";
 import { scratchCharacter, editCharacter } from "../../preset-engine/character.js";
 import { mountCharacter, mountWorkspace, renderResults } from "/preset-workspace.js";
 import { generatedParameters } from "../../preset-engine/generated.js";
 import { PresetMutatorKnob } from "./preset-mutator-knob.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
-import { applySynthTheme, familyLabel, noteName, synthTargetDetails, escapeHtml } from "./engine/common.js";
+import { applySynthTheme, familyLabel, noteName, synthTargetDetails, escapeHtml, createRng, hashString, slugifyFilename } from "./engine/common.js";
 import {
   buildScratchFreePack,
   buildScratchProfile,
@@ -172,7 +174,8 @@ function renderProfile(profile) {
   const rows = [
     ["Type", familyLabel(profile.family)],
     ["Mood", elements.moodSelect.options[elements.moodSelect.selectedIndex].text],
-    ["Register", noteName(profile.pitchHz)],
+    ["Register", elements.synthSelect.value === "surge-xt"
+      ? profile.register + " (" + surgeScratchOctave(profile) * 12 + " st)" : noteName(profile.pitchHz)],
     ["Mutation", `${Math.round(profile.mutationAmount * 100)}%`],
     ["Brightness", `${Math.round(profile.brightness * 100)}%`],
     ["Motion", `${Math.round(profile.movement * 100)}%`],
@@ -188,12 +191,29 @@ function renderProfile(profile) {
   `).join("");
 }
 
+// Existing generated models can be exported to Vital, Serum 2 or Pigments.
+// A Surge set is native and keeps its output target in the results and recipe.
+function displayedSynth() {
+  const target = elements.synthSelect.value;
+  if (!state.presets.length) return target;
+  if (state.presets[0].synth === "surge-xt") return "surge-xt";
+  return target === "surge-xt" ? state.presets[0].synth : target;
+}
+
 function renderPresets(presets) {
+  const synth = displayedSynth();
+  const output = synthTargetDetails(synth);
+  elements.resultsFormatNote.textContent = synth === "surge-xt"
+    ? "Export native .fxp patches built from original Kreativ Sound starting patches."
+    : synth === "pigments"
+    ? "Each export is an importable `.pgtx` bank built from a Pigments 7 seed with bounded parameter changes."
+    : `Each export is a real \`${output.extension}\` preset built from the selected direction and a neutralized ${output.name} seed.`;
   renderResults({
-    items: presets, synth: synthTargetDetails(elements.synthSelect.value),
-    parameters: preset => preset.accurate ? generatedParameters(preset, elements.synthSelect.value) : preset.parameters,
+    items: presets, synth: synthTargetDetails(synth),
+    parameters: preset => preset.synth === "surge-xt" ? surgeScratchReadings(preset)
+      : preset.accurate ? generatedParameters(preset, synth) : preset.parameters,
     download: downloadPreset,
-    report: (card, preset) => diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value }),
+    report: (card, preset) => diagnostics.bindResult(card, preset, { synth }),
   });
 }
 
@@ -228,7 +248,7 @@ function showResultSet(index) {
   }
   state.activeSetIndex = index;
   state.presets = state.resultSets[index].presets;
-  renderPresets(state.presets);
+  syncSynthTargetUi();
   renderResultSetToolbar();
   updateStatus(`Showing set ${index + 1} of ${state.resultSets.length}.`);
 }
@@ -296,7 +316,10 @@ async function loadPigmentsSeedPreset() {
   return bytes.slice();
 }
 
-async function buildPresetBlob(preset, synth = elements.synthSelect.value) {
+async function buildPresetBlob(preset, synth = displayedSynth()) {
+  if (preset.synth === "surge-xt") {
+    return { fileName: preset.downloadName, blob: new Blob([writeSurgeProgram(preset)], { type: "application/octet-stream" }) };
+  }
   if (synth === "serum2") {
     return createSerum2PresetBlob(await loadSerumSeedPreset(), preset);
   }
@@ -340,7 +363,11 @@ function buildResultSet(seed, settingsVersion = 3) {
   const profile = currentProfile();
   const context = { synth: elements.synthSelect.value, seed, profile };
   diagnostics.beginGeneration(context);
-  const presets = buildScratchFreePack(profile, seed, { accurate: settingsVersion === 3 });
+  const presets = context.synth === "surge-xt"
+    ? buildSurgeScratchPack(profile, seed, {
+      count: 3, rngFor: key => createRng(hashString(key)), nameFile: slugifyFilename,
+    })
+    : buildScratchFreePack(profile, seed, { accurate: settingsVersion === 3 }).map(preset => ({ ...preset, synth: context.synth }));
   diagnostics.capture(presets, context, { buildPreset: buildPresetBlob });
   storeResultSet(presets, seed, settingsVersion);
   renderPresets(presets);
@@ -387,9 +414,7 @@ function syncSynthTargetUi(announce = false) {
   });
   elements.exportFormatProof.textContent = `${synth.name} ${synth.extension} files`;
   elements.downloadFormatHint.textContent = `Download individual \`${synth.extension}\` files and finish the best direction inside ${synth.name}.`;
-  elements.resultsFormatNote.textContent = elements.synthSelect.value === "pigments"
-    ? "Each export is an importable `.pgtx` bank built from a Pigments 7 seed with bounded parameter changes."
-    : `Each export is a real \`${synth.extension}\` preset built from the selected direction and a neutralized ${synth.name} seed.`;
+  renderProfile(currentProfile());
   renderPresets(state.presets);
   if (announce) {
     updateStatus(synth.beta ? `${synth.name} beta target selected.` : "Vital target selected.");
@@ -415,7 +440,7 @@ const variationSettings = bindPresetVariation({
     intent: elements.intentText, amount: elements.mutationAmount, brightness: elements.brightnessRange,
     motion: elements.motionRange, attack: elements.attackRange, width: elements.widthRange, texture: elements.textureRange,
   },
-  getSynth: () => elements.synthSelect.value,
+  getSynth: displayedSynth,
   getSet: () => state.resultSets[state.activeSetIndex],
   getSource: () => null,
   isBusy: () => state.isGenerating,
@@ -477,4 +502,6 @@ syncSynthTargetUi();
 renderPresets([]);
 renderResultSetToolbar();
 
-mountWorkspace({ knob: mutationKnob, settings: variationSettings });
+mountWorkspace({ knob: mutationKnob, settings: variationSettings,
+  synthSelect: elements.synthSelect, displayedSynth,
+});

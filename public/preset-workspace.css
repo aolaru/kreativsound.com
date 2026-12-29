@@ -90,6 +90,10 @@ body.pm :is(button,input,summary,select,a,.upload,[role=slider]):focus-visible {
 .pm .workflow-grid .preset-summary > div:first-child, .pm .workflow-grid .preset-summary > div:last-child { grid-column:1/-1 }
 .pm .workflow-grid .preset-summary #preset-name { font-size:19px }
 .pm .workflow-grid .synth-target-options { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px }
+.pm .workflow-grid .synth-target-options:has([data-synth-target="surge-xt"]) { grid-template-columns: repeat(2,minmax(0,1fr)) }
+@media (min-width: 1100px) {
+  .pm .workflow-grid .synth-target-options:has([data-synth-target="surge-xt"]) { grid-template-columns: repeat(4,minmax(0,1fr)) }
+}
 .pm .workflow-grid .synth-target-option { position: relative; display:grid; justify-items: center; align-content: center; text-align:center; gap: 0; padding: 5px; min-height: 46px; border-radius: 8px; color: var(--text); background: var(--well); border: 1px solid transparent; box-shadow: none }
 .pm .workflow-grid .synth-target-option span { color: inherit; font-size: 14px }
 .pm .workflow-grid .synth-target-option .target-badge { display:none }

@@ -264,6 +264,66 @@ try {
     }
   }
   for (const pro of [false, true]) {
+    const url = origin + "/preset-mutator" + (pro ? "-pro" : "") + "/";
+    await page.goto(url);
+    if (pro) await page.waitForFunction(() => !document.querySelector("[data-open]").disabled);
+    const target = page.locator('[data-synth-target="surge-xt"]');
+    const save = label(pro ? "Save batch settings" : "Save variation settings");
+    const recipeInput = page.locator(pro ? "[data-pro-batch] input[type=file]" : "[data-variation-file]");
+    await target.click();
+    await page.locator("#family-select").selectOption("texture");
+    await page.locator("#register-select").selectOption("low");
+    await page.locator("#intent-text").fill("Glass & Ghost");
+    await page.locator(".pm-number").fill("77");
+    await page.locator(".pm-number").press("Enter");
+    if (pro) {
+      await page.getByRole("checkbox", { name: "Envelopes" }).check();
+      await page.getByRole("radio", { name: "Reimagine" }).check();
+    }
+    await page.locator(".mutator-suite-action").click();
+    await page.waitForFunction(n => document.querySelectorAll(".preset-card").length === n, pro ? 32 : 3);
+    const exportButton = page.locator(".preset-card:visible .download-button").first();
+    assert.match(await exportButton.innerText(), /\.fxp/i);
+    const original = await download(exportButton);
+    const xmlEnd = 92 + original.readUInt32LE(64);
+    const xml = original.subarray(92, xmlEnd).toString();
+    assert.equal(original.subarray(0, 4).toString(), "CcnK");
+    assert.equal(original.readUInt32LE(68), original.length - xmlEnd);
+    assert(original.readUInt32LE(68) > 12);
+    assert.match(xml, /name="Glass &amp; Ghost 1" author="Kreativ Sound"/);
+    assert.match(xml, /a_octave type="0" value="-1"/);
+    assert.match(xml, /tempoOnSave v="120"/);
+    if (pro) {
+      await page.locator(".preset-card:visible [data-shortlist]").first().check();
+      const pack = await namedPresets(await download(page.locator("#download-pack")));
+      assert.equal(Object.keys(pack).length, 32);
+      assert(Object.keys(pack).every(name => name.endsWith(".fxp")));
+      const envelope = /<a_env1_attack [^>]+>/.exec(xml)[0];
+      assert(Object.values(pack).every(encoded => Buffer.from(encoded, "base64").includes(envelope)));
+    }
+    await page.locator('[data-synth-target="vital"]').click();
+    assert.match(await exportButton.innerText(), /\.fxp/i);
+    assert.deepEqual(await download(exportButton), original);
+    const recipe = await download(save);
+    const saved = JSON.parse(recipe);
+    assert.equal(saved.settings.synth, "surge-xt");
+    assert.deepEqual(saved.sources, []);
+    assert.equal(saved.settings.controls.intent, "Glass & Ghost");
+    assert.equal(saved.settings.controls.amount, 77);
+    await page.goto(url);
+    await page.waitForFunction(() => !document.querySelector("[data-open], [data-open-variation]").disabled);
+    await open(recipeInput, recipe);
+    await page.getByText(pro ? "Saved Pro batch reopened." : "Saved variation reopened.", { exact: true }).waitFor();
+    assert.equal(await target.getAttribute("aria-pressed"), "true");
+    assert.deepEqual(await download(exportButton), original);
+    if (pro) {
+      assert.equal(await page.locator("[data-shortlist]:checked").count(), 1);
+      const shortlist = await namedPresets(await download(label("Export selected")));
+      assert.deepEqual(Buffer.from(Object.values(shortlist)[0], "base64"), original);
+    }
+    console.log("PASS", pro ? "Pro" : "Free", "Surge XT Scratch uses original patches and reopens without a source");
+  }
+  for (const pro of [false, true]) {
     const url = origin + "/preset-mutator" + (pro ? "-pro" : "") + "/mutate/";
     await page.goto(url);
     if (pro) await page.waitForFunction(() => !document.querySelector("[data-open]").disabled);
