@@ -39,7 +39,11 @@ const source = (mode, renamed = false, buffer) => page.locator("#file-input").se
   : { name: renamed ? "renamed.vital" : "source.vital", mimeType: "application/json", buffer: buffer ?? fixture });
 const download = async locator => {
   const [file] = await Promise.all([page.waitForEvent("download"), locator.click()]);
-  return readFile(await file.path());
+  try {
+    return await readFile(await file.path());
+  } finally {
+    await file.delete();
+  }
 };
 const label = name => page.getByRole("button", { name, exact: true });
 const open = (locator, bytes) => locator.setInputFiles({ name: "test.mutator.json", mimeType: "application/json", buffer: bytes });
@@ -48,6 +52,33 @@ async function namedPresets(bytes) {
   const files = Object.values(zip.files).filter(file => !file.dir);
   return Object.fromEntries(await Promise.all(files.map(async file =>
     [file.name.split("/").at(-1), await file.async("base64")])));
+}
+
+// Build a small FXP with both binary assets and a host trailer. This catches
+// length and preservation regressions without bundling any SURGICAL CZ files.
+function surgeFixture() {
+  const xml = Buffer.from(`<patch revision="24"><meta name="Probe &amp; Test" author="Test"/>
+    <parameters><scene_active type="0" value="0"/><scenemode type="0" value="0"/>
+    <a_osc1_type type="0" value="2"/><a_osc1_pitch type="2" value="0.5"/>
+    <a_osc1_param0 type="2" value="0.5"><modrouting source="6" depth="0.2"/></a_osc1_param0>
+    <a_env1_attack type="2" value="-3"/><a_env1_decay type="2" value="-1"/><a_env1_sustain type="2" value="0.5"/>
+    <a_filter1_type type="0" value="1"/><a_filter1_cutoff type="2" value="12"/>
+    <unknown type="2" value="0.42"/></parameters></patch>`);
+  const table = Buffer.alloc(12 + 2 * 32 * 2);
+  table.writeUInt32LE(32, 4);
+  table.writeUInt16LE(2, 8);
+  table.writeUInt16LE(4, 10);
+  const tail = Buffer.concat([table, Buffer.alloc(16), Buffer.from("JUCEPrivateData")]);
+  const header = Buffer.alloc(92);
+  header.write("CcnK", 0);
+  header.write("FPCh", 8);
+  header.write("cjs3", 16);
+  header.writeUInt32BE(92 + xml.length + tail.length - 8, 4);
+  header.writeUInt32BE(32 + xml.length + tail.length, 56);
+  header.write("sub3", 60);
+  header.writeUInt32LE(xml.length, 64);
+  header.writeUInt32LE(table.length, 68);
+  return { bytes: Buffer.concat([header, xml, tail]), tail };
 }
 try {
   await page.goto(origin + "/preset-mutator/");
@@ -232,6 +263,52 @@ try {
       console.log("PASS", edition, synth, "Scratch and imported Preset downloads survive settings round trips");
     }
   }
+  for (const pro of [false, true]) {
+    const url = origin + "/preset-mutator" + (pro ? "-pro" : "") + "/mutate/";
+    await page.goto(url);
+    if (pro) await page.waitForFunction(() => !document.querySelector("[data-open]").disabled);
+    const { bytes, tail } = surgeFixture();
+    const input = page.locator("#file-input");
+    const patch = { name: "test.fxp", mimeType: "application/octet-stream", buffer: bytes };
+    await input.setInputFiles({ ...patch, buffer: bytes.subarray(0, 94) });
+    await page.getByText("The Surge XT file size does not match its header.").waitFor();
+    await input.setInputFiles(patch);
+    await page.locator("#surge-pitch-note").waitFor();
+    await page.locator(".pm-number").fill("80");
+    await page.locator(".pm-number").press("Enter");
+    if (pro) await page.getByRole("checkbox", { name: "Envelopes" }).check();
+    await page.locator(".mutator-suite-action").click();
+    await page.waitForFunction(n => document.querySelectorAll(".preset-card").length === n, pro ? 32 : 3);
+    const variant = page.locator(".preset-card .download-button:visible").first();
+    const mutated = await download(variant);
+    assert.equal(mutated.readUInt32BE(4), mutated.length - 8);
+    assert.equal(mutated.readUInt32BE(56), mutated.length - 60);
+    const xmlEnd = 92 + mutated.readUInt32LE(64);
+    assert.deepEqual(mutated.subarray(xmlEnd), tail);
+    const xml = mutated.subarray(92, xmlEnd).toString();
+    assert.match(xml, /Probe &amp; Test \/ Closest/);
+    assert.match(xml, /a_osc1_pitch type="2" value="0\.5"/);
+    assert.match(xml, /modrouting source="6" depth="0\.2"/);
+    assert.match(xml, /unknown type="2" value="0\.42"/);
+    if (pro) {
+      assert.match(xml, /a_env1_attack type="2" value="-3"/);
+      await page.locator("[data-shortlist]:visible").first().check();
+      const shortlist = await namedPresets(await download(label("Export selected")));
+      assert.equal(Object.keys(shortlist).length, 1);
+      assert.match(Object.keys(shortlist)[0], /\.fxp$/);
+      assert.deepEqual(Buffer.from(Object.values(shortlist)[0], "base64"), mutated);
+    }
+    const recipe = await download(label(pro ? "Save batch settings" : "Save variation settings"));
+    assert.equal(JSON.parse(recipe).settings.synth, "surge-xt");
+    await page.goto(url);
+    await page.waitForFunction(() => !document.querySelector("[data-open], [data-open-variation]").disabled);
+    await open(page.locator(pro ? "[data-pro-batch] input[type=file]" : "[data-variation-file]"), recipe);
+    await label("Choose original source").waitFor();
+    await input.setInputFiles({ ...patch, name: "renamed.fxp" });
+    await page.getByText(pro ? "Saved Pro batch reopened." : "Saved variation reopened.").waitFor();
+    assert.deepEqual(await download(variant), mutated);
+    console.log("PASS", pro ? "Pro" : "Free", "Surge XT parameters, binary assets, and recipe round trip");
+  }
   // Workspace controls are presentation state only. Use a short numeric fixture
   // here so these UI checks don't need a second large native batch export.
   for (const pro of [false, true]) {
@@ -243,6 +320,118 @@ try {
     const knob = page.locator(".preset-knob-control");
     const restore = label("Restore displayed settings");
     const save = label(pro ? "Save batch settings" : "Save variation settings");
+    const trait = name => page.locator('[data-intent-keyword="' + name + '"]');
+    const intent = page.locator("#intent-text");
+    const recipe = page.locator(pro ? "[data-pro-batch] input[type=file]" : "[data-variation-file]");
+    await intent.fill("Aurora deep shimmer still mono industrial");
+    assert.equal(await trait("glass").getAttribute("aria-pressed"), "true");
+    assert.equal(await trait("dark").getAttribute("aria-pressed"), "false");
+    assert.match(await page.locator("#character-note").innerText(), /Opposing/);
+    await trait("dark").click();
+    await trait("wide").press("Space");
+    assert.equal(await intent.inputValue(), "Aurora still industrial dark wide");
+    await label("Clear traits").click();
+    assert.equal(await intent.inputValue(), "Aurora");
+    await intent.fill("A".repeat(120));
+    await trait("wide").click();
+    assert.equal(await intent.inputValue(), "A".repeat(120));
+    const originalIntent = "Afterglow, moving wide narrow";
+    await intent.fill(originalIntent);
+    await generate.click();
+    await page.locator(".preset-card").first().waitFor();
+    const scratch = await download(save);
+    await trait("steady").click();
+    await restore.click();
+    assert.equal(await intent.inputValue(), originalIntent);
+    await label("Clear traits").click();
+    await open(recipe, scratch);
+    await page.waitForFunction(value => document.querySelector("#intent-text").value === value, originalIntent);
+    assert.equal(await trait("evolving").getAttribute("aria-pressed"), "true");
+    assert.equal(await trait("wide").getAttribute("aria-pressed"), "true");
+
+    await page.goto(base + "audio/");
+    await source("audio");
+    await page.locator("#analysis-passage").waitFor();
+    const start = page.locator("#passage-start");
+    const end = page.locator("#passage-end");
+    const wave = page.locator("#waveform");
+    const region = page.locator("#passage-region");
+    const play = page.locator("#play-toggle");
+    const loop = page.locator("#passage-loop");
+    async function drag(from, to) {
+      await wave.scrollIntoViewIfNeeded();
+      const box = await wave.boundingBox();
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + box.width * from, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * to, y, { steps: 5 });
+      await page.mouse.up();
+    }
+    const near = async (field, expected) => assert(Math.abs(Number(await field.inputValue()) - expected) < .008);
+    await drag(.45, .05);
+    await near(start, .05);
+    await near(end, .45);
+    await drag(.45, .38);
+    await near(end, .38);
+    await drag(.05, .1);
+    await near(start, .1);
+    await drag(.25, .75);
+    await near(start, .6);
+    await near(end, .88);
+    assert(await region.isVisible());
+    await end.fill(".2");
+    assert(await generate.isDisabled() && await play.isDisabled());
+    await start.fill(".55");
+    await end.fill(".95");
+    await loop.check();
+    await play.click();
+    await label("Stop").waitFor();
+    await page.waitForTimeout(600);
+    assert.equal(await play.innerText(), "Stop");
+    const position = Number(await page.locator(".pm-seek").inputValue());
+    assert(position >= .55 && position <= .95);
+    await play.click();
+    await loop.uncheck();
+    await play.click();
+    await label("Stop").waitFor();
+    await label("Play selection").waitFor();
+    await generate.click();
+    await page.locator(".preset-card").first().waitFor();
+    assert.match(await page.locator("#analysis-metrics").textContent(), /880 Hz/);
+    if (pro) await page.locator("[data-shortlist]:visible").first().check();
+    const native = page.locator(".preset-card .download-button:visible").first();
+    const expected = await download(native);
+    await label("Use whole clip").click();
+    assert(await region.isHidden());
+    const saved = await download(save);
+    assert.equal(JSON.parse(saved).settingsVersion, 3);
+    assert.deepEqual(JSON.parse(saved).settings.passage, { start: .55, end: .95 });
+    await restore.click();
+    assert(await region.isVisible());
+    assert.equal(await start.inputValue(), "0.55");
+    await page.goto(base + "audio/");
+    await page.waitForFunction(() => !document.querySelector("[data-open], [data-open-variation]").disabled);
+    await open(recipe, saved);
+    await label("Choose original source").waitFor();
+    await source("audio", true);
+    await page.getByText(pro ? "Saved Pro batch reopened." : "Saved variation reopened.").waitFor();
+    assert.equal(await end.inputValue(), "0.95");
+    assert(await region.isVisible());
+    if (pro) assert.equal(await page.locator("[data-shortlist]:checked").count(), 1);
+    assert.deepEqual(await download(native), expected);
+    await page.setViewportSize({ width: 320, height: 768 });
+    await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth);
+    await label("Use whole clip").click();
+    await drag(.1, .7);
+    await near(start, .1);
+    await near(end, .7);
+    await source("audio");
+    await region.waitFor({ state: "hidden" });
+    assert.equal(await start.inputValue(), "");
+    await page.setViewportSize({ width: 1280, height: 768 });
+    console.log("PASS", pro ? "Pro" : "Free", "character edits, waveform gestures, loop, passage analysis and native round trip");
+
+    await page.goto(base);
     await amount.fill("67");
     await amount.press("Enter");
     assert.equal(await knob.getAttribute("aria-valuenow"), "67");

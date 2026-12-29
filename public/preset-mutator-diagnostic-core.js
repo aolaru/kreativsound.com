@@ -30,7 +30,7 @@ export function sanitizeGenerationContext(input = {}) {
     if (values.includes(input.profile?.[key])) profile[key] = input.profile[key];
   }
   return {
-    synth: oneOf(input.synth, ["vital", "serum2", "pigments"]),
+    synth: oneOf(input.synth, ["vital", "serum2", "pigments", "surge-xt"]),
     generationSeed: Number.isSafeInteger(seed) ? seed : null,
     profile,
     controls: pickNumbers(input.controls),
@@ -76,7 +76,7 @@ export function makeDiagnosticReport({ edition, mode, version, context, resultIn
 
 export function diagnosticAttachmentName(kind, fileName) {
   const extension = String(fileName || "").split(".").at(-1).toLowerCase();
-  const safeExtension = ["vital", "serumpreset", "pgtx", "wav", "mp3", "aif", "aiff", "m4a", "aac", "ogg", "flac"].includes(extension) ? extension : "bin";
+  const safeExtension = ["vital", "serumpreset", "pgtx", "fxp", "wav", "mp3", "aif", "aiff", "m4a", "aac", "ogg", "flac"].includes(extension) ? extension : "bin";
   return `${kind === "source" ? "source" : "generated"}.${safeExtension}`;
 }
 

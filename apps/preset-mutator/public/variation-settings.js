@@ -34,7 +34,9 @@ function readVariation(text, mode, fields) {
   }
   if (settings.mode !== mode) throw new Error(`Open this file in Preset Mutator’s ${MODE_LABELS[settings.mode]} mode.`);
   const { synth, seed, controls, example } = settings;
-  if (!SYNTHS.includes(synth) || !(seed === null || (Number.isSafeInteger(seed) && seed >= 1 && seed <= 2 ** 32)) ||
+  const supportsSynth = SYNTHS.includes(synth) ||
+    (synth === "surge-xt" && mode === "mutate" && file.settingsVersion === 3);
+  if (!supportsSynth || !(seed === null || (Number.isSafeInteger(seed) && seed >= 1 && seed <= 2 ** 32)) ||
       typeof example !== "boolean" || (example && mode !== "audio") || !controls || typeof controls !== "object") {
     throw new Error("This file contains invalid variation settings.");
   }
@@ -80,7 +82,7 @@ function readVariation(text, mode, fields) {
 }
 
 export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource, hasExample, isBusy, apply, onPendingChange,
-  getPassage }) {
+  getPassage, passageInvalid }) {
   const panel = document.querySelector("[data-preset-variation]");
   const save = panel.querySelector("[data-save-variation]");
   const open = panel.querySelector("[data-open-variation]");
@@ -105,7 +107,8 @@ export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource,
 
   function sync() {
     open.disabled = opening || isBusy();
-    save.disabled = open.disabled || !!pending || !(mode === "scratch" || getSource() || hasExample?.());
+    save.disabled = open.disabled || !!pending || !(mode === "scratch" || getSource() || hasExample?.()) ||
+      Boolean(passageInvalid?.() && !getSet());
     choose.hidden = !pending;
     choose.disabled = open.disabled;
     cancel.hidden = !pending;

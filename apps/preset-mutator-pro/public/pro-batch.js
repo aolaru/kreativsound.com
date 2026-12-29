@@ -22,7 +22,7 @@ function readBatch(text, mode, fields) {
   let file;
   try { file = JSON.parse(text); }
   catch { throw new Error("This file is not valid JSON."); }
-  if (file?.format !== FORMAT || file.version !== 1 || file.tool !== "preset-mutator-pro" || ![1, 2].includes(file.settingsVersion)) {
+  if (file?.format !== FORMAT || file.version !== 1 || file.tool !== "preset-mutator-pro" || ![1, 2, 3].includes(file.settingsVersion)) {
     throw new Error("Choose a supported Preset Mutator Pro settings file.");
   }
   const settings = file.settings;
@@ -30,7 +30,14 @@ function readBatch(text, mode, fields) {
     ? `Open this batch in Preset Mutator Pro’s ${MODES[settings.mode]} mode.`
     : "The file has an invalid mode.");
   const { synth, seed, controls, direction, locks, selected, example } = settings;
-  if (!SYNTHS.includes(synth) || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff ||
+  const passage = settings.passage;
+  if (file.settingsVersion === 3 && (mode !== "audio" || !Number.isFinite(passage?.start) ||
+      !Number.isFinite(passage?.end) || passage.start < 0 || passage.end <= passage.start)) {
+    throw new Error("This file contains an invalid audio passage.");
+  }
+  const supportsSynth = SYNTHS.includes(synth) ||
+    (synth === "surge-xt" && mode === "mutate" && file.settingsVersion === 2);
+  if (!supportsSynth || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff ||
       typeof example !== "boolean" || (example && mode !== "audio") ||
       !Object.hasOwn(VARIATION_DIRECTIONS, direction) || !locks ||
       COMPONENTS.some(key => typeof locks[key] !== "boolean") || COMPONENTS.every(key => locks[key]) ||
@@ -67,11 +74,12 @@ function readBatch(text, mode, fields) {
     throw new Error("This file contains an invalid source reference.");
   }
   return { synth, seed, controls: verified, direction, locks: Object.fromEntries(COMPONENTS.map(key => [key, locks[key]])),
-    selected, example, source, settingsVersion: file.settingsVersion };
+    selected, example, source, settingsVersion: file.settingsVersion,
+    passage: file.settingsVersion === 3 ? { start: passage.start, end: passage.end } : null };
 }
 
 export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, isBusy, getResults, getSynth, hasExample,
-  apply, exportSelected, onPendingChange }) {
+  apply, exportSelected, onPendingChange, getPassage }) {
   const panel = document.querySelector("[data-pro-batch]");
   panel.innerHTML = `
     <div class="actions">
@@ -124,11 +132,14 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
   function capture(seed, { direction, locks }, restored) {
     batchResults = getResults();
     selected.clear();
-    settingsVersion = restored?.settingsVersion ?? 2;
+    // Older Pro clients must reject a passage instead of analyzing the full source.
+    const passage = getPassage?.();
+    settingsVersion = restored?.settingsVersion ?? (passage ? 3 : 2);
     for (const index of restored?.selected || []) selected.add(index);
     const controls = restored?.controls ?? Object.fromEntries(Object.entries(fields).map(([key, element]) =>
       [key, element.type === "checkbox" ? element.checked : ["select-one", "text"].includes(element.type) ? element.value : Number(element.value)]));
     batch = { mode, synth: getSynth(), seed, controls, direction, locks: { ...locks }, example: Boolean(hasExample?.()) };
+    if (passage) batch.passage = passage;
     sync();
   }
 
@@ -239,7 +250,7 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
 
   sync();
   return {
-    sync, capture, addSelection, fields, getSet: () => batch,
+    sync, capture, addSelection, fields, getPassage, getSet: () => batch,
     confirmReplace() {
       return Boolean(pending) || !selected.size ||
         window.confirm("Replace this batch and clear your shortlist? Save batch settings first to keep your selections.");

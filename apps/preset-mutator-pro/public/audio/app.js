@@ -1,11 +1,12 @@
+import { mountWaveform, analysisBuffer } from "/preset-waveform.js";
 import { mountWorkspace, renderResults } from "/preset-workspace.js";
 import { generatedParameters } from "../../../preset-engine/generated.js";
 import { mountProBatch, batchSourceIdentity } from "../pro-batch.js";
-import { analyzeAudio, downmix } from "../engine/audio-analysis.js";
+import { analyzeAudio } from "../engine/audio-analysis.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
 import { PresetMutatorKnob } from "../preset-mutator-knob.js";
 import { mountProVariationControls } from "../pro-variation-controls.js";
-import { addPresetToZip, applySynthTheme, clamp, createGenerationSeed, ensureJsZip, familyLabel, formatHz, sanitizeFileName, synthTargetDetails, escapeHtml } from "../engine/common.js";
+import { addPresetToZip, applySynthTheme, createGenerationSeed, ensureJsZip, familyLabel, formatHz, sanitizeFileName, synthTargetDetails, escapeHtml } from "../engine/common.js";
 import { AUDIO_PRO_PACK_COUNT, buildAudioProfile as createAudioProfile, buildAudioProPack } from "../engine/audio-engine.js";
 import { createVitalPresetBlob, SEED_BY_FAMILY } from "../engine/vital-export.js";
 import { createSerum2PresetBlob } from "../engine/serum2-export.js";
@@ -29,11 +30,6 @@ const state = {
   diagnosticSourceFile: null,
   sourceIdentity: null,
   loadingSource: false,
-  currentSource: null,
-  isPlaying: false,
-  playbackStartedAt: 0,
-  playbackOffset: 0,
-  playbackAnimationFrame: 0,
   analysis: null,
   profile: null,
   presets: [],
@@ -59,10 +55,7 @@ const elements = {
   fileDuration: document.querySelector("#file-duration"),
   fileSampleRate: document.querySelector("#file-sample-rate"),
   fileChannels: document.querySelector("#file-channels"),
-  waveform: document.querySelector("#waveform"),
   waveformPanel: document.querySelector("#waveform-drop-zone"),
-  waveformDropCta: document.querySelector("#waveform-drop-cta"),
-  waveformEmptyNote: document.querySelector("#waveform-empty-note"),
   uploadMessage: document.querySelector("#upload-message"),
   status: document.querySelector("#status"),
   inputMode: document.querySelector("#input-mode"),
@@ -78,8 +71,6 @@ const elements = {
   attackBiasValue: document.querySelector("#attack-bias-value"),
   dirtBiasValue: document.querySelector("#dirt-bias-value"),
   widthBiasValue: document.querySelector("#width-bias-value"),
-  playToggle: document.querySelector("#play-toggle"),
-  playbackTime: document.querySelector("#playback-time"),
   analysisMetrics: document.querySelector("#analysis-metrics"),
   profileMetrics: document.querySelector("#profile-metrics"),
   analysisShell: document.querySelector("#analysis-shell"),
@@ -122,14 +113,6 @@ function createAudioContext() {
   return state.audioContext;
 }
 
-async function ensureAudioContextRunning() {
-  const context = createAudioContext();
-  if (context.state === "suspended") {
-    await context.resume();
-  }
-  return context;
-}
-
 function formatPercent(value) {
   return `${Math.round(value * 100)}%`;
 }
@@ -139,13 +122,6 @@ function formatFileSize(bytes) {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
   return `${Math.round(bytes / 1024)} KB`;
-}
-
-function formatTime(seconds) {
-  const safeSeconds = Math.max(0, seconds || 0);
-  const minutes = Math.floor(safeSeconds / 60);
-  const secs = Math.floor(safeSeconds % 60);
-  return `${minutes}:${String(secs).padStart(2, "0")}`;
 }
 
 function updateStatus(message) {
@@ -248,11 +224,16 @@ function updateControlLabels() {
   elements.widthBiasValue.textContent = `${elements.widthBias.value}%`;
 }
 
+const waveform = mountWaveform({
+  createAudioContext, updateStatus,
+  onValidityChange: () => setReady(Boolean(state.originalBuffer)),
+});
+
 function setReady(enabled) {
   proBatch.sync();
-  elements.playToggle.disabled = !enabled;
+  waveform.setBusy(state.isGenerating || state.loadingSource || proBatch.awaitingSource);
   if (elements.generatePack) {
-    elements.generatePack.disabled = !enabled || state.isGenerating || !state.proPreviewUnlocked || state.loadingSource || proBatch.awaitingSource;
+    elements.generatePack.disabled = !enabled || waveform.invalid || state.isGenerating || !state.proPreviewUnlocked || state.loadingSource || proBatch.awaitingSource;
   }
   if (elements.downloadPack) {
     elements.downloadPack.disabled = state.isGenerating || state.lastGenerationMode !== "pro" || state.presets.length !== PRO_PACK_COUNT;
@@ -262,143 +243,6 @@ function setReady(enabled) {
 function setGenerateLoadingState(isLoading) {
   state.isGenerating = isLoading;
   setReady(Boolean(state.originalBuffer));
-}
-
-function updatePlaybackUI() {
-  const duration = state.originalBuffer?.duration || 0;
-  const currentTime = state.isPlaying
-    ? Math.min(duration, createAudioContext().currentTime - state.playbackStartedAt)
-    : state.playbackOffset;
-  elements.playToggle.textContent = state.isPlaying ? "Stop" : "Play Source";
-  const seek = document.querySelector(".pm-seek");
-  if (seek && duration && !seek.matches(":active")) {
-    seek.max = String(duration);
-    seek.value = String(currentTime);
-  }
-  elements.playbackTime.textContent = `${formatTime(currentTime)} / ${formatTime(duration)}`;
-}
-
-function cancelPlaybackFrame() {
-  if (state.playbackAnimationFrame) {
-    window.cancelAnimationFrame(state.playbackAnimationFrame);
-    state.playbackAnimationFrame = 0;
-  }
-}
-
-function stopPlayback(resetToStart = false) {
-  cancelPlaybackFrame();
-  if (state.currentSource) {
-    state.currentSource.onended = null;
-    state.currentSource.stop();
-    state.currentSource.disconnect();
-    state.currentSource = null;
-  }
-  state.isPlaying = false;
-  state.playbackOffset = resetToStart ? 0 : state.playbackOffset;
-  if (state.originalBuffer) {
-    renderWaveform(state.originalBuffer, state.originalBuffer.duration ? state.playbackOffset / state.originalBuffer.duration : 0);
-  }
-  updatePlaybackUI();
-}
-
-function tickPlayback() {
-  if (!state.isPlaying || !state.originalBuffer) {
-    cancelPlaybackFrame();
-    return;
-  }
-
-  const elapsed = Math.min(state.originalBuffer.duration, createAudioContext().currentTime - state.playbackStartedAt);
-  const ratio = state.originalBuffer.duration > 0 ? elapsed / state.originalBuffer.duration : 0;
-  renderWaveform(state.originalBuffer, ratio);
-  updatePlaybackUI();
-
-  if (elapsed >= state.originalBuffer.duration) {
-    stopPlayback(true);
-    return;
-  }
-
-  state.playbackAnimationFrame = window.requestAnimationFrame(tickPlayback);
-}
-
-async function playBuffer(buffer, offset = 0) {
-  const context = await ensureAudioContextRunning();
-  stopPlayback(false);
-  const source = context.createBufferSource();
-  source.buffer = buffer;
-  source.connect(context.destination);
-  state.playbackOffset = Math.max(0, Math.min(buffer.duration, offset));
-  state.playbackStartedAt = context.currentTime - state.playbackOffset;
-  state.isPlaying = true;
-  source.start(0, state.playbackOffset);
-  source.onended = () => {
-    if (state.currentSource === source) {
-      state.currentSource.disconnect();
-      state.currentSource = null;
-      state.isPlaying = false;
-      state.playbackOffset = 0;
-      cancelPlaybackFrame();
-      renderWaveform(buffer, 0);
-      updatePlaybackUI();
-    }
-  };
-  state.currentSource = source;
-  tickPlayback();
-}
-
-function drawWaveform(buffer, playheadRatio = null) {
-  const canvas = elements.waveform;
-  const context = canvas.getContext("2d");
-  const width = canvas.width;
-  const height = canvas.height;
-  const data = downmix(buffer);
-  const step = Math.ceil(data.length / width);
-  const amp = height * 0.42;
-
-  context.clearRect(0, 0, width, height);
-  context.fillStyle = "#091318";
-  context.fillRect(0, 0, width, height);
-
-  context.strokeStyle = "rgba(128,216,201,0.15)";
-  context.beginPath();
-  context.moveTo(0, height / 2);
-  context.lineTo(width, height / 2);
-  context.stroke();
-
-  context.beginPath();
-  context.strokeStyle = "#c7ff68";
-  context.lineWidth = 2;
-
-  for (let i = 0; i < width; i += 1) {
-    let min = 1;
-    let max = -1;
-    for (let j = 0; j < step; j += 1) {
-      const sample = data[i * step + j];
-      if (sample === undefined) {
-        break;
-      }
-      if (sample < min) min = sample;
-      if (sample > max) max = sample;
-    }
-    context.moveTo(i, height / 2 + min * amp);
-    context.lineTo(i, height / 2 + max * amp);
-  }
-
-  context.stroke();
-
-  if (playheadRatio !== null) {
-    const x = Math.max(0, Math.min(width, playheadRatio * width));
-    context.strokeStyle = "rgba(255, 244, 244, 0.92)";
-    context.lineWidth = 2;
-    context.beginPath();
-    context.moveTo(x, 0);
-    context.lineTo(x, height);
-    context.stroke();
-  }
-
-  elements.waveformPanel.classList.add("has-waveform");
-  elements.waveformDropCta.hidden = true;
-  elements.waveformEmptyNote.hidden = true;
-  updatePlaybackUI();
 }
 
 function buildProfile(analysis) {
@@ -615,7 +459,6 @@ async function loadAudioFile(file) {
       updateStatus("Source replacement cancelled.");
       return;
     }
-    stopPlayback(true);
     state.originalBuffer = decoded;
     state.sourceIdentity = identity;
     state.diagnosticSourceFile = file;
@@ -631,7 +474,7 @@ async function loadAudioFile(file) {
     elements.fileSampleRate.textContent = `${state.originalBuffer.sampleRate} Hz`;
     elements.fileChannels.textContent = String(state.originalBuffer.numberOfChannels);
 
-    drawWaveform(state.originalBuffer);
+    waveform.load(state.originalBuffer);
     renderMetricGrid(elements.analysisMetrics, []);
     renderMetricGrid(elements.profileMetrics, []);
     elements.analysisShell.hidden = false;
@@ -678,46 +521,6 @@ function handleDropZoneLeave(event) {
   }
 }
 
-function handleWaveformSeek(event) {
-  if (!state.originalBuffer) {
-    return;
-  }
-  const rect = elements.waveform.getBoundingClientRect();
-  if (!rect.width) {
-    return;
-  }
-  const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-  seekSource(ratio * state.originalBuffer.duration);
-}
-
-function seekSource(offset) {
-  playBuffer(state.originalBuffer, offset)
-    .then(() => {
-      updateStatus(`Playing source audio from ${formatTime(offset)}.`);
-    })
-    .catch(() => {
-      updateStatus("Could not start audio playback.");
-    });
-}
-
-function handlePlayToggle() {
-  if (!state.originalBuffer) {
-    return;
-  }
-  if (state.isPlaying) {
-    stopPlayback(true);
-    updateStatus("Playback stopped.");
-    return;
-  }
-  playBuffer(state.originalBuffer, state.playbackOffset)
-    .then(() => {
-      updateStatus(`Playing source audio from ${formatTime(state.playbackOffset)}.`);
-    })
-    .catch(() => {
-      updateStatus("Could not start audio playback.");
-    });
-}
-
 async function handleDropZoneDrop(event) {
   event.preventDefault();
   setDropZoneActive(false);
@@ -730,7 +533,6 @@ async function handleDropZoneDrop(event) {
 }
 
 function loadSyntheticSource() {
-  stopPlayback(true);
   state.originalBuffer = createSyntheticBuffer();
   state.diagnosticSourceFile = null;
   state.sourceIdentity = null;
@@ -747,7 +549,7 @@ function loadSyntheticSource() {
   elements.fileChannels.textContent = String(state.originalBuffer.numberOfChannels);
   elements.selfTestNote.hidden = false;
 
-  drawWaveform(state.originalBuffer);
+  waveform.load(state.originalBuffer);
   renderMetricGrid(elements.analysisMetrics, []);
   renderMetricGrid(elements.profileMetrics, []);
   elements.analysisShell.hidden = false;
@@ -762,8 +564,9 @@ function generatePresetPack(variationOptions, seed = createGenerationSeed(), res
     return;
   }
 
+  showUploadMessage("");
   updateStatus("Shaping 32 Pro variants...");
-  state.analysis = analyzeAudio(state.originalBuffer);
+  state.analysis = analyzeAudio(analysisBuffer(state.originalBuffer, waveform.getPassage()));
   state.profile = buildProfile(state.analysis);
   state.lastGenerationMode = "pro";
   state.presets = buildProPack(state.profile, { ...variationOptions, accurate: restored?.settingsVersion !== 1 }, seed);
@@ -804,7 +607,7 @@ function generatePresetPack(variationOptions, seed = createGenerationSeed(), res
 }
 
 async function handleGeneratePresetPack() {
-  if (!state.originalBuffer || state.isGenerating || !state.proPreviewUnlocked || state.loadingSource ||
+  if (!state.originalBuffer || waveform.invalid || state.isGenerating || !state.proPreviewUnlocked || state.loadingSource ||
       proBatch.awaitingSource || proBatch.opening) {
     return;
   }
@@ -826,10 +629,6 @@ async function handleGeneratePresetPack() {
     generatePresetPack(variationOptions);
   } catch (error) {
     diagnostics.recordError("generation");
-    state.analysis = null;
-    state.profile = null;
-    state.presets = [];
-    renderPresets([]);
     showUploadMessage(error.message || "Could not analyze this sound.");
     updateStatus(error.message || "Could not analyze this sound.");
   } finally {
@@ -931,8 +730,6 @@ elements.waveformPanel.addEventListener("dragenter", handleDropZoneDrag);
 elements.waveformPanel.addEventListener("dragover", handleDropZoneDrag);
 elements.waveformPanel.addEventListener("dragleave", handleDropZoneLeave);
 elements.waveformPanel.addEventListener("drop", handleDropZoneDrop);
-elements.waveform.addEventListener("click", handleWaveformSeek);
-elements.playToggle.addEventListener("click", handlePlayToggle);
 elements.analysisToggle.addEventListener("click", toggleAnalysisVisibility);
 elements.paidFeatureUnlockButton.addEventListener("click", () => {
   handlePaidFeatureUnlock();
@@ -977,6 +774,7 @@ const proBatch = mountProBatch({
   },
   sourceInput: elements.fileInput,
   getSource: () => state.sourceIdentity,
+  getPassage: waveform.getPassage,
   hasExample: () => Boolean(state.originalBuffer && !state.diagnosticSourceFile),
   canUse: () => state.proPreviewUnlocked,
   isBusy: () => state.isGenerating || state.loadingSource,
@@ -985,6 +783,7 @@ const proBatch = mountProBatch({
   onPendingChange: () => setReady(Boolean(state.originalBuffer)),
   apply(settings) {
     if (settings.example && (!state.originalBuffer || state.diagnosticSourceFile)) loadSyntheticSource();
+    waveform.setPassage(settings.passage);
     elements.synthSelect.value = settings.synth;
     variationControls.write(settings);
     mutationKnob.update(settings.controls.amount, { immediate: true });
@@ -1000,7 +799,6 @@ applySynthTheme(elements.synthSelect.value);
 renderPaidFeatureState();
 renderPresets([]);
 setAnalysisVisible(false);
-updatePlaybackUI();
 setReady(false);
 if (SELF_TEST_ENABLED) {
   loadSyntheticSource();
@@ -1010,4 +808,4 @@ void restoreLicense().then(() => {
   setReady(Boolean(state.originalBuffer));
 });
 
-mountWorkspace({ knob: mutationKnob, settings: proBatch, variationControls, seekSource });
+mountWorkspace({ knob: mutationKnob, settings: proBatch, variationControls, setPassage: waveform.setPassage });

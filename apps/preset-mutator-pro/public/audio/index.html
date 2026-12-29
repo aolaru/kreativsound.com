@@ -173,7 +173,9 @@
               <h2>Waveform</h2>
             </div>
             <div class="waveform-drop-inner">
-              <canvas id="waveform" width="1200" height="150"></canvas>
+              <canvas id="waveform" width="1200" height="150" aria-label="Source waveform" aria-describedby="passage-help"></canvas>
+              <div id="passage-region" hidden aria-hidden="true"></div>
+              <div id="passage-head" aria-hidden="true"></div>
               <div class="waveform-drop-cta" id="waveform-drop-cta">
                 <label class="upload" role="button" tabindex="0">
                   <span>Choose audio file</span>
@@ -183,11 +185,22 @@
               </div>
             </div>
           </section>
+          <input type="range" class="pm-seek" min="0" step="any" value="0" aria-label="Play source from position in seconds" />
 
           <div class="waveform-actions">
-            <button id="play-toggle" type="button" disabled>Play Source</button>
-            <p class="playback-time" id="playback-time">0:00 / 0:00</p>
+            <button id="play-toggle" type="button" disabled>Play source</button>
+            <label class="pm-loop"><input type="checkbox" id="passage-loop" /> Loop</label>
+            <p class="playback-time" id="playback-time"></p>
           </div>
+          <fieldset id="analysis-passage" hidden>
+            <legend>Analyze <span id="passage-note" role="status"></span></legend>
+            <p id="passage-help">Drag to select. Move the selection or drag its edges. Tap to listen.</p>
+            <div class="waveform-actions">
+              <label>Start (seconds)<input id="passage-start" type="number" min="0" step="any" aria-describedby="passage-note"></label>
+              <label>End (seconds)<input id="passage-end" type="number" min="0" step="any" aria-describedby="passage-note"></label>
+              <button id="whole-audio" type="button">Use whole clip</button>
+            </div>
+          </fieldset>
 
           <div class="meta-grid">
             <div>
@@ -380,7 +393,7 @@
 
       <footer class="app-footer">
         <p>Kreativ Sound browser tool for Vital, Serum 2, and Arturia Pigments preset generation.</p>
-        <p class="app-version">Preset Mutator Pro v0.8.0 <span aria-hidden="true">&middot;</span> <a href="/preset-mutator-pro/changelog/">Changelog</a></p>
+        <p class="app-version">Preset Mutator Pro v0.8.1 <span aria-hidden="true">&middot;</span> <a href="/preset-mutator-pro/changelog/">Changelog</a></p>
       </footer>
     </main>
 

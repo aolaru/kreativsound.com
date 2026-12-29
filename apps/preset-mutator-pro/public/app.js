@@ -1,4 +1,5 @@
-import { mountWorkspace, renderResults } from "/preset-workspace.js";
+import { scratchCharacter, editCharacter } from "../../preset-engine/character.js";
+import { mountCharacter, mountWorkspace, renderResults } from "/preset-workspace.js";
 import { generatedParameters } from "../../preset-engine/generated.js";
 import { mountProBatch } from "./pro-batch.js";
 import { PresetMutatorKnob } from "./preset-mutator-knob.js";
@@ -52,7 +53,6 @@ const elements = {
   moodSelect: document.querySelector("#mood-select"),
   registerSelect: document.querySelector("#register-select"),
   intentText: document.querySelector("#intent-text"),
-  intentSummaryValue: document.querySelector("#intent-summary-value"),
   brightnessRange: document.querySelector("#brightness-range"),
   motionRange: document.querySelector("#motion-range"),
   attackRange: document.querySelector("#attack-range"),
@@ -458,8 +458,7 @@ async function restoreLicense() {
 function refreshProfile() {
   updateControlLabels();
   renderProfile(currentProfile());
-  syncIntentKeywords();
-  syncIntentSummary();
+  syncCharacter();
 }
 
 function syncSynthTargetUi(announce = false) {
@@ -481,36 +480,7 @@ function syncSynthTargetUi(announce = false) {
   }
 }
 
-function syncIntentKeywords() {
-  const value = elements.intentText.value.toLowerCase();
-  document.querySelectorAll("[data-intent-keyword]").forEach((button) => {
-    const keyword = button.dataset.intentKeyword;
-    button.setAttribute("aria-pressed", String(new RegExp(`\\b${keyword}\\b`, "i").test(value)));
-  });
-}
-
-function syncIntentSummary() {
-  const parts = [
-    elements.familySelect.options[elements.familySelect.selectedIndex].text,
-    elements.moodSelect.options[elements.moodSelect.selectedIndex].text,
-    elements.registerSelect.options[elements.registerSelect.selectedIndex].text,
-  ];
-  const direction = elements.intentText.value.trim().replace(/\s+/g, " ");
-  if (direction) {
-    parts.push(direction);
-  }
-  elements.intentSummaryValue.textContent = parts.join(" · ");
-}
-
-function toggleIntentKeyword(keyword) {
-  const expression = new RegExp(`\\b${keyword}\\b`, "ig");
-  const current = elements.intentText.value.trim();
-  const next = expression.test(current)
-    ? current.replace(expression, "").replace(/\s{2,}/g, " ").trim()
-    : `${current}${current ? " " : ""}${keyword}`;
-  elements.intentText.value = next;
-  refreshProfile();
-}
+const syncCharacter = mountCharacter(elements.intentText, scratchCharacter, editCharacter);
 
 const mutationKnob = new PresetMutatorKnob(elements.mutationKnob, {
   value: Number(elements.mutationAmount.value),
@@ -546,9 +516,6 @@ document.querySelectorAll("[data-synth-target]").forEach((button) => {
     elements.synthSelect.value = button.dataset.synthTarget;
     elements.synthSelect.dispatchEvent(new Event("change", { bubbles: true }));
   });
-});
-document.querySelectorAll("[data-intent-keyword]").forEach((button) => {
-  button.addEventListener("click", () => toggleIntentKeyword(button.dataset.intentKeyword));
 });
 
 elements.generatePack?.addEventListener("click", generate);

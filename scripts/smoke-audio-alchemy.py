@@ -123,7 +123,14 @@ def main() -> int:
                 suffix = version.group(1)
                 app = fetch_html(root + mode + "app.js" + suffix)
                 require(worker, mode + "app.js" + suffix, edition, errors)
-                for module in [settings + ".js", "preset-mutator-knob.js", "preset-workspace.js", "engine/common.js"]:
+                modules = [settings + ".js", "preset-mutator-knob.js", "preset-workspace.js", "engine/common.js"]
+                if mode == "audio/":
+                    modules.append("preset-waveform.js")
+                if mode == "":
+                    modules.append("preset-engine/character.js")
+                if mode == "mutate/":
+                    modules.append("preset-engine/surge-format.js")
+                for module in modules:
                     require(app, module + suffix, edition + "/" + mode, errors)
                     require(worker, module + suffix, edition + " offline cache", errors)
                 require(page, "preset-workspace.css" + suffix, edition, errors)

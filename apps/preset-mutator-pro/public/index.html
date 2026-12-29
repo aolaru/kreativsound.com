@@ -223,26 +223,37 @@
             </label>
 
             <div class="character-control">
-              <span class="control-label">Character</span>
-              <div class="keyword-chips" aria-label="Quick character keywords">
-                <button type="button" data-intent-keyword="dark" aria-pressed="false">Dark</button>
-                <button type="button" data-intent-keyword="evolving" aria-pressed="false">Evolving</button>
-                <button type="button" data-intent-keyword="glass" aria-pressed="false">Glass</button>
-                <button type="button" data-intent-keyword="dirty" aria-pressed="false">Dirty</button>
-                <button type="button" data-intent-keyword="steady" aria-pressed="false">Steady</button>
-                <button type="button" data-intent-keyword="wide" aria-pressed="false">Wide</button>
+              <div class="pm-character-head">
+                <span class="control-label">Character</span>
+                <button class="pm-button" type="button" id="clear-character">Clear traits</button>
+              </div>
+              <div class="pm-traits">
+                <div class="keyword-chips" role="group" aria-label="Tone">
+                  <span>Tone</span>
+                  <button type="button" data-intent-keyword="dark" aria-pressed="false">Dark</button>
+                  <button type="button" data-intent-keyword="glass" aria-pressed="false">Glass</button>
+                </div>
+                <div class="keyword-chips" role="group" aria-label="Motion">
+                  <span>Motion</span>
+                  <button type="button" data-intent-keyword="steady" aria-pressed="false">Steady</button>
+                  <button type="button" data-intent-keyword="evolving" aria-pressed="false">Evolving</button>
+                </div>
+                <div class="keyword-chips" role="group" aria-label="Width">
+                  <span>Width</span>
+                  <button type="button" data-intent-keyword="narrow" aria-pressed="false">Narrow</button>
+                  <button type="button" data-intent-keyword="wide" aria-pressed="false">Wide</button>
+                </div>
+                <div class="keyword-chips" role="group" aria-label="Texture">
+                  <span>Texture</span>
+                  <button type="button" data-intent-keyword="dirty" aria-pressed="false">Dirty</button>
+                </div>
               </div>
               <label class="custom-keyword-control">
-                <span class="sr-only">Add custom direction keywords</span>
-                <input id="intent-text" type="text" maxlength="120" placeholder="Add custom keywords..." />
+                <span class="sr-only">Character keywords and preset name</span>
+                <input id="intent-text" type="text" maxlength="120" placeholder="Try shimmer, pulsing, stereo…" aria-describedby="character-note" />
               </label>
-              <span class="control-note">Optional. Adjusts tone, movement, and texture.</span>
+              <span id="character-note" role="status"></span>
             </div>
-
-            <p class="intent-summary" aria-live="polite">
-              <span>Current intent</span>
-              <strong id="intent-summary-value">Pad / Atmosphere · Dark / cinematic · Mid</strong>
-            </p>
           </div>
         </section>
 
@@ -339,7 +350,7 @@
 
       <footer class="app-footer">
         <p>Kreativ Sound browser tool for Vital, Serum 2, and Arturia Pigments preset generation.</p>
-        <p class="app-version">Preset Mutator Pro v0.8.0 <span aria-hidden="true">&middot;</span> <a href="/preset-mutator-pro/changelog/">Changelog</a></p>
+        <p class="app-version">Preset Mutator Pro v0.8.1 <span aria-hidden="true">&middot;</span> <a href="/preset-mutator-pro/changelog/">Changelog</a></p>
       </footer>
     </main>
 

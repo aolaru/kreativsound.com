@@ -46,7 +46,7 @@ Preset Mutator Free settings version 3 records the displayed result set, includi
 | Key in `settings` | Contents |
 | --- | --- |
 | `mode` | `scratch`, `mutate` (Preset mode), or `audio`. |
-| `synth` | `vital`, `serum2`, or `pigments`. In Preset mode, this matches the source file format. |
+| `synth` | `vital`, `serum2`, or `pigments`. Preset mode also accepts `surge-xt` for native Surge XT `.fxp` patches. |
 | `seed` | The displayed set’s generation number, or `null` for controls saved before generation. |
 | `controls` | `amount`, `brightness`, `motion`, `attack`, and `width` in all modes. Scratch adds `family`, `mood`, `register`, `intent`, and `texture`. Preset adds `dirt` and the boolean `preservePitch`. Audio adds `inputMode` and `dirt`. |
 | `example` | Whether Audio mode used its built-in example. |
@@ -57,6 +57,10 @@ Version 3 uses the updated native conversions and directional recipes. Audio opt
 
 ## Preset Mutator Pro
 
-Pro uses the tool identifier `preset-mutator-pro` and settings version 2. Version 1 batches reopen and save with their original engine and shortlist. Save a generated batch in Scratch, Preset, or Audio mode and reopen it in the same mode with Pro active. The settings keep the synth target, generation seed, controls used for that batch, direction, component locks, and shortlisted result positions. Preset and user-supplied Audio modes verify the original source by its contents. Scratch and the built-in Audio example require no source file. Native preset ZIPs are exported separately.
+Pro uses the tool identifier `preset-mutator-pro` and settings version 2 for Scratch, Preset and whole-clip Audio batches. Version 1 batches reopen and save with their original engine and shortlist. Save a generated batch in Scratch, Preset, or Audio mode and reopen it in the same mode with Pro active. The settings keep the synth target, generation seed, controls used for that batch, direction, component locks, and shortlisted result positions. Preset and user-supplied Audio modes verify the original source by its contents. Scratch and the built-in Audio example require no source file. Native preset ZIPs are exported separately.
+
+Pro Audio batches generated from a selection use version 3. This requires `settings.passage.start` and `settings.passage.end` in seconds. The version change prevents older clients from silently using the whole clip. The recipe is the same as version 2 applied to the selected samples. Both editions verify the full original file, save the displayed selection and omit playback position and looping. Scratch traits in both editions still use the original `settings.controls.intent` string.
 
 In both editions, new Preset mode files store `settings.controls.preservePitch`. It defaults to true. For imported Vital presets, turning it off allows octave shifts on secondary oscillators at 50% intensity or higher. Closest, Stay close and oscillator locks keep the original tuning. Serum 2 and Pigments retain their tuning and hide this control. Earlier recipes keep their original pitch behavior. Keep the native files for exact archival copies across browser versions.
+
+Surge XT settings use Free version 3 or Pro version 2. Open them in Preset mode and relink the original FXP. Surge XT variations always preserve tuning. The `preservePitch` control still applies only to Vital.

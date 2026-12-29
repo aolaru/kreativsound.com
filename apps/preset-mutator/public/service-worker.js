@@ -2,14 +2,17 @@ const CACHE_NAME = "preset-mutator-shell-v26";
 const CACHE_PREFIX = "preset-mutator-shell-";
 const SHELL_ASSETS = [
   "/preset-workspace.js",
+  "/preset-waveform.js",
+  "/preset-engine/character.js",
   "/preset-workspace.css",
   "/preset-engine/generated.js",
   "/preset-engine/mutation.js",
+  "/preset-engine/surge-format.js",
   "/mutator-suite.css?v=1",
   "/mutator-suite.js?v=1",
   "/kreativ-sound-logo-128.svg",
   "/preset-mutator-diagnostics.js",
-  "/preset-mutator-diagnostic-core.js",
+  "/preset-mutator-diagnostic-core.js?v=surge-xt",
   "/preset-mutator-diagnostics.css",
   "/vendor/jszip.min.js",
   "/preset-mutator-url.js?v=20261101",

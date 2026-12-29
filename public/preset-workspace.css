@@ -40,7 +40,7 @@ body.pm :is(button,input,summary,select,a,.upload,[role=slider]):focus-visible {
 .pm .hero { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; margin: 0; gap: 12px; text-align: left }
 .pm .hero h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 .pm :is(.hero .eyebrow,.hero .lede,.mode-proof-grid,.mode-copy small,.paid-feature-panel.is-unlocked,.workflow-steps,
-  .workflow-grid .section-head .muted,.refinement-badge,.mutation-macro-copy,.intent-summary,.control-note,
+  .workflow-grid .section-head .muted,.refinement-badge,.mutation-macro-copy,.control-note,
   .upgrade-hint,.presets-panel > .section-head .muted,.preset-variation > p.muted,.preset-knob-readout,.preset-knob-center-label,
   .waveform-panel .section-head,.waveform-empty-note,.local-trust-strip span:last-child,.status:empty) { display:none }
 .pm .hero .mode-tabs { display: flex; width: auto; margin: 0; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; gap: 4px }
@@ -104,6 +104,22 @@ body.pm .keyword-chips button, .pm .pm-steps .pm-button { padding: 4px 8px; font
 body.pm :is(.pm-button,.pm-replace,.keyword-chips button,.secondary,.download-button,.synth-target-option):enabled:hover { background: var(--well); border-color: var(--muted); color: var(--text) }
 body.pm button:disabled { opacity: .53; cursor: not-allowed }
 body.pm .workflow-grid button[aria-pressed=true], body.pm .pm-button[aria-pressed=true] { border-color: var(--ink); color: var(--ink); background: var(--tint) }
+.pm .pm-character-head { display:flex; align-items:center; justify-content:space-between }
+.pm .workflow-grid #clear-character { min-height:28px; border:0; color:var(--ink); padding:3px 6px; font-size:12px }
+.pm .pm-traits { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px 12px }
+.pm .workflow-grid .pm-traits .keyword-chips { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px }
+.pm .pm-traits .keyword-chips span { grid-column:1/-1; font-size:12px; color:var(--muted) }
+.pm .workflow-grid .pm-traits button { width:100%; padding:3px; white-space:nowrap; border-radius:7px }
+.pm .pm-traits .keyword-chips:last-child button { grid-column:1/-1 }
+.pm .workflow-grid #intent-text { min-height:0; margin-top:3px }
+.pm #character-note, .pm #passage-help { color:var(--muted); font-size:12px; line-height:1.35; margin:0 }
+.pm .character-control { container-type:inline-size }
+@container (max-width: 325px) {
+  .pm .pm-traits { grid-template-columns:1fr }
+  .pm .workflow-grid .pm-traits .keyword-chips { grid-template-columns:58px 1fr 1fr }
+  .pm .pm-traits .keyword-chips span { grid-column:1 }
+  .pm .pm-traits .keyword-chips:last-child button { grid-column:2/-1 }
+}
 .pm .workflow-grid .macro-panel > .section-head { justify-content:center }
 .pm .workflow-grid .mutation-macro { display:grid; place-items:center; min-height:0; flex:1; padding: 0; margin:0; background:none; border:0; box-shadow:none }
 .pm .preset-mutator-knob { --size: 182px; width:100%; padding:0; gap:10px }
@@ -162,16 +178,31 @@ body.pm .workflow-grid button[aria-pressed=true], body.pm .pm-button[aria-presse
 .pm .workflow-grid .drop-note { margin:0; font-size:13px; color:var(--muted) }
 .pm .workflow-grid .waveform-drop-inner { min-height:124px; padding:0 }
 .pm .workflow-grid #waveform { width:100%; height:124px; min-height:0 }
-.pm .workflow-grid .pm-loaded .waveform-drop-inner,.pm .workflow-grid .pm-loaded #waveform { min-height:72px; height:72px }
-.pm .workflow-grid .waveform-actions { display:flex; align-items:center; gap:10px; margin:9px 0; flex-wrap:nowrap }
-.pm .workflow-grid .pm-seek { width:0; min-width:30px; flex:1; accent-color:var(--ink) }
-.pm .workflow-grid .playback-time { font-size:12px; margin:0 }
-.pm .workflow-grid #analysis-passage { min-width:0; padding:6px; margin:0 0 6px }
-.pm #analysis-passage .muted,.pm .upload-panel:not(.pm-loaded) > :is(.meta-grid,.waveform-actions) { display:none }
+.pm .workflow-grid .pm-loaded .waveform-panel { padding:0; border:0; background:#221d29; border-radius:9px }
+.pm .workflow-grid .pm-loaded .waveform-drop-inner,.pm .workflow-grid .pm-loaded #waveform { min-height:88px; height:88px; border-radius:9px }
+.pm .pm-loaded .waveform-drop-inner { overflow:hidden; isolation:isolate }
+.pm .workflow-grid .pm-loaded #waveform { background:#221d29; touch-action:pan-y; cursor:crosshair; user-select:none }
+.pm #passage-region, .pm #passage-head { position:absolute; inset-block:0; pointer-events:none }
+.pm #passage-region { background:#ff8b8033; box-shadow:0 0 0 100vw #100e198f; border-inline:2px solid #ffaba2 }
+.pm #passage-region::before,.pm #passage-region::after { content:""; position:absolute; width:8px; height:26px; border-radius:4px; background:#ffaba2; box-shadow:0 0 0 1px #311622 }
+.pm #passage-region::before { left:-2px; top:3px }
+.pm #passage-region::after { right:-2px; bottom:3px }
+.pm #passage-head { width:2px; background:white }
+.pm .workflow-grid .waveform-actions { display:flex; align-items:center; gap:10px; margin:5px 0 10px; flex-wrap:wrap }
+.pm .workflow-grid .pm-seek { display:block; min-width:0; width:100%; height:18px; margin:4px 0 0; accent-color:var(--ink) }
+.pm .workflow-grid .pm-loop { display:flex; align-items:center; gap:5px; font-size:13px; cursor:pointer }
+.pm .pm-loop input { margin:0; width:16px; height:16px; accent-color:var(--ink) }
+.pm .workflow-grid #play-toggle { min-width:105px; padding:6px; background:var(--text); color:var(--surface); border:0 }
+.pm .workflow-grid .playback-time { font-size:12px; margin:0 0 0 auto; color:var(--muted) }
+.pm .workflow-grid #analysis-passage { min-width:0; padding:0; margin:0 0 12px; border:none }
+.pm .upload-panel:not(.pm-loaded) > :is(.meta-grid,.waveform-actions,.pm-seek) { display:none }
+.pm #passage-note { color:var(--ink); margin-left:4px; font-variant-numeric:tabular-nums }
+.pm #passage-help { margin:3px 0 7px }
 .pm #analysis-passage .waveform-actions { margin:0; font-size:12px; flex-wrap:nowrap; align-items:flex-end }
-.pm #analysis-passage label { flex:1; min-width:0 }
-.pm #analysis-passage input { padding:3px; height:32px }
-.pm #analysis-passage button { width:72px; min-height:34px; padding:3px; font-size:12px }
+.pm #analysis-passage label { flex:1; min-width:0; color:var(--muted); font-size:clamp(11px,3.3vw,12px) }
+.pm #analysis-passage input { padding:5px; height:36px; margin-top:3px; color:var(--text); font-size:14px; font-variant-numeric:tabular-nums }
+.pm #analysis-passage input[aria-invalid=true] { border-color:var(--ink) }
+.pm #analysis-passage button { width:79px; min-height:36px; padding:3px; font-size:12px }
 .pm .workflow-grid :is(.meta-grid,.preset-summary) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0; gap:9px; padding:0 }
 .pm .workflow-grid :is(.meta-grid,.preset-summary) > div { background:none; border:none; padding:0; min-width:0 }
 .pm .workflow-grid :is(.meta-grid,.preset-summary) strong { display:block; overflow-wrap:anywhere; color:var(--text); font-size:14px; margin:2px 0 0 }
@@ -345,7 +376,8 @@ body.pm:has(.analytics-consent) { display:flex; flex-direction:column }
   body.pm #presets-panel.is-pack #preset-list:not(.pm-list) { grid-template-columns:minmax(0,1fr) }
   .pm .pm-details summary { font-size:12px }
   .pm .workflow-grid .waveform-actions { gap:5px; flex-direction:row }
-  .pm .pm-seek { min-width:30px }
+  .pm #analysis-passage input { height:42px; font-size:16px }
+  .pm #analysis-passage button,.pm .workflow-grid #play-toggle { min-height:42px }
   .pm .analytics-consent { grid-template-columns:1fr; padding:10px; gap:6px }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -30,6 +30,9 @@ export function applySynthTheme(synth) {
 }
 
 export function synthTargetDetails(synth) {
+  if (synth === "surge-xt") {
+    return { name: "Surge XT", extension: ".fxp", badge: "SURGE XT", beta: true };
+  }
   if (synth === "serum2") {
     return { name: "Serum 2", extension: ".SerumPreset", badge: "SERUM 2", beta: true };
   }

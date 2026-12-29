@@ -1,15 +1,18 @@
+import { directionScale } from "../engine/variation-controls.js";
+import { createSurgeVariantBlob, generateSurgeVariants, MAX_SURGE_FILE_BYTES, parseSurgePatch } from "../../../preset-engine/surge-format.js";
 import { mountWorkspace, renderResults } from "/preset-workspace.js";
-import { summarizeVariantFocus } from "../../../preset-engine/mutation.js";
+import { directedValue, summarizeVariantFocus } from "../../../preset-engine/mutation.js";
 import { mountProBatch, batchSourceIdentity } from "../pro-batch.js";
 import { PresetMutatorKnob } from "../preset-mutator-knob.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
 import { mountProVariationControls } from "../pro-variation-controls.js";
-import { addPresetToZip, applySynthTheme, createGenerationSeed, ensureJsZip, slugifyFilename, synthTargetDetails, escapeHtml } from "../engine/common.js";
+import { createRng, hashString, addPresetToZip, applySynthTheme, createGenerationSeed, ensureJsZip, slugifyFilename, synthTargetDetails, escapeHtml } from "../engine/common.js";
 import {
   buildPresetMutateStrategy,
   generatePresetVariants as createPresetVariants,
   PRESET_MUTATE_PRO_PACK_COUNT,
   presetSummary as summarizeVitalPreset,
+  PRO_PACK_ROLES,
 } from "../engine/preset-mutate-engine.js";
 import { generateSerum2PresetVariants, summarizeSerum2Preset } from "../engine/serum2-format.js";
 import { createSerum2VariantBlob, parseSerum2Preset } from "../engine/serum2-export.js";
@@ -58,6 +61,7 @@ const elements = {
   presetSummary: document.querySelector("#preset-summary"),
   mutationKnob: document.querySelector("#mutation-knob"),
   amountRange: document.querySelector("#amount-range"),
+  surgePitch: document.querySelector("#surge-pitch-note"),
   preservePitch: document.querySelector("#preserve-pitch"),
   brightnessRange: document.querySelector("#brightness-range"),
   brightnessValue: document.querySelector("#brightness-value"),
@@ -247,6 +251,7 @@ function renderStrategyMetrics() {
 
 function updateSourceUi() {
   elements.preservePitch.closest("label").hidden = state.sourceFormat !== "vital";
+  elements.surgePitch.hidden = state.sourceFormat !== "surge-xt";
   if (!state.sourcePreset) {
     applySynthTheme("vital");
     elements.presetDropZone.classList.remove("has-preset");
@@ -313,6 +318,20 @@ function generateVariants(variationOptions, generationSeed, accurate) {
   };
   state.diagnosticGenerationSeed = generationSeed;
   diagnostics.beginGeneration({ synth: state.sourceFormat, seed: generationSeed, controls: buildStrategyWeights(), variationOptions }, { sourceFile: state.sourceFile });
+  if (state.sourceFormat === "surge-xt") {
+    return generateSurgeVariants({
+      source: state.sourcePreset,
+      roles: PRO_PACK_ROLES,
+      strategy: buildStrategyWeights(),
+      seed: generationSeed,
+      rngFor: key => createRng(hashString(key)),
+      nameFile: slugifyFilename,
+      directedValue,
+      direction: variationOptions.direction,
+      scale: directionScale(variationOptions),
+      locks: variationOptions.locks,
+    });
+  }
   if (state.sourceFormat === "pigments") {
     return generatePigmentsPresetVariants({
       accurate, variationOptions,
@@ -342,6 +361,7 @@ function generateVariants(variationOptions, generationSeed, accurate) {
 }
 
 async function buildVariantBlob(variant, format = state.sourceFormat) {
+  if (format === "surge-xt") return createSurgeVariantBlob(variant);
   if (format === "serum2") return createSerum2VariantBlob(variant);
   if (format === "pigments") return createPigmentsVariantBlob(variant);
   return { fileName: variant.downloadName, blob: new Blob([JSON.stringify(variant.data)], { type: "application/json" }) };
@@ -428,8 +448,9 @@ async function loadPreset(file) {
   const isVital = lowerName.endsWith(".vital");
   const isSerum = lowerName.endsWith(".serumpreset");
   const isPigments = lowerName.endsWith(".pgtx");
-  if (!isVital && !isSerum && !isPigments) {
-    setUploadMessage("Unsupported file type. Please use a valid .vital, .SerumPreset, or .pgtx file.");
+  const isSurge = lowerName.endsWith(".fxp");
+  if (!isVital && !isSerum && !isPigments && !isSurge) {
+    setUploadMessage("Unsupported file type. Choose a .vital, .SerumPreset, .pgtx, or Surge XT .fxp file.");
     updateSourceUi();
     renderVariants();
     return;
@@ -438,13 +459,17 @@ async function loadPreset(file) {
   state.loadingSource = true;
   syncBatchAvailability();
   try {
-    const format = isPigments ? "pigments" : isSerum ? "serum2" : "vital";
+    const format = isSurge ? "surge-xt" : isPigments ? "pigments" : isSerum ? "serum2" : "vital";
+    if (isSurge && file.size > MAX_SURGE_FILE_BYTES) throw new Error("Choose a Surge XT patch of 16 MB or less.");
     const bytes = await file.arrayBuffer();
     const identity = await batchSourceIdentity(bytes, "preset");
     if (!proBatch.verifySource(identity, format)) return;
     let sourcePreset;
     let summary;
-    if (isPigments) {
+    if (isSurge) {
+      sourcePreset = parseSurgePatch(bytes, file.name);
+      summary = sourcePreset.summary;
+    } else if (isPigments) {
       sourcePreset = await parsePigmentsBank(bytes, file.name);
       summary = sourcePreset.summary;
     } else if (isSerum) {
@@ -476,7 +501,7 @@ async function loadPreset(file) {
     updateSourceUi();
     renderVariants();
     analyticsEvent("source_loaded", {
-      source_type: isPigments ? "pigments_bank" : isSerum ? "serum2_preset" : "vital_preset",
+      source_type: isSurge ? "surge_xt_patch" : isPigments ? "pigments_bank" : isSerum ? "serum2_preset" : "vital_preset",
       source_wavetables_bucket: countBucket(summary.wavetableCount),
       source_modulations_bucket: countBucket(summary.modulationCount),
       safe_parameter_bucket: countBucket(summary.scalarKeys.length),

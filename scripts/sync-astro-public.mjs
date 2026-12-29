@@ -208,7 +208,12 @@ function versionPresetWorkspace(directory) {
     "styles.css", "scratch/styles.css", "mutate/styles.css",
     "index.html", "scratch/index.html", "mutate/index.html", "audio/index.html", "service-worker.js",
   ];
-  const shared = ["preset-workspace.js", "preset-workspace.css", "mutator-suite.js", "preset-engine/generated.js", "preset-engine/mutation.js"];
+  const shared = [
+    "preset-workspace.js", "preset-workspace.css", "preset-waveform.js", "mutator-suite.js",
+    "preset-mutator-diagnostics.js", "preset-mutator-diagnostic-core.js",
+    "preset-engine/character.js", "preset-engine/generated.js", "preset-engine/mutation.js",
+    "preset-engine/surge-format.js",
+  ];
   const targets = new Set([
     ...files.map(name => path.join(directory, name)),
     ...shared.map(name => path.join(publicDir, name)),

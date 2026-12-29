@@ -83,6 +83,6 @@ for (const edition of ["preset-mutator", "preset-mutator-pro"]) {
     assert(app.includes('diagnostics.recordError("export")'));
   }
   const worker = read(`apps/${edition}/public/service-worker.js`);
-  for (const asset of ["/preset-mutator-diagnostics.js", "/preset-mutator-diagnostic-core.js", "/preset-mutator-diagnostics.css", "/vendor/jszip.min.js"]) assert(worker.includes(`"${asset}"`));
+  for (const asset of ["/preset-mutator-diagnostics.js", "/preset-mutator-diagnostic-core.js?v=surge-xt", "/preset-mutator-diagnostics.css", "/vendor/jszip.min.js"]) assert(worker.includes(`"${asset}"`));
 }
 console.log("Diagnostic checks passed: privacy allowlists, immutable settings, real ZIP contents, opt-in files, size limits, all six paths, and offline assets.");

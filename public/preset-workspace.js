@@ -14,7 +14,33 @@ function button(label, action, className = "pm-button") {
   return control;
 }
 
-function mountSource(seekSource) {
+export function mountCharacter(input, read, edit) {
+  const chips = document.querySelectorAll("[data-intent-keyword]");
+  const clear = find("#clear-character");
+  const note = find("#character-note");
+  function change(keyword) {
+    const next = edit(input.value, keyword);
+    if (next.length > input.maxLength) {
+      note.textContent = "Shorten the name to fit this trait within 120 characters.";
+      return;
+    }
+    input.value = next;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  for (const chip of chips) chip.addEventListener("click", () => change(chip.dataset.intentKeyword));
+  clear.addEventListener("click", () => change());
+  return () => {
+    const { active, conflict } = read(input.value);
+    for (const chip of chips) chip.setAttribute("aria-pressed", String(active.includes(chip.dataset.intentKeyword)));
+    clear.disabled = !active.length;
+    const hint = conflict ? "Opposing keywords found. Highlighted traits take priority."
+      : input.value.trim() && !active.length ? "These words only name the presets. Pick a trait to shape the sound."
+      : "Highlighted traits shape the sound. All words name the presets.";
+    if (note.textContent !== hint) note.textContent = hint;
+  };
+}
+
+function mountSource() {
   const replace = find(".pm-replace");
   if (!replace) return;
   const input = find("#file-input");
@@ -27,23 +53,17 @@ function mountSource(seekSource) {
     }
   });
   const indicator = find("#preset-summary, #waveform-drop-cta");
+  const audio = Boolean(find("#waveform"));
   const sync = () => {
-    replace.hidden = seekSource ? !indicator.hidden : indicator.hidden;
-    if (seekSource) find(".upload-panel").classList.toggle("pm-loaded", !replace.hidden);
+    replace.hidden = audio ? !indicator.hidden : indicator.hidden;
+    if (audio) find(".upload-panel").classList.toggle("pm-loaded", !replace.hidden);
   };
   new MutationObserver(sync).observe(indicator, { attributes: true, attributeFilter: ["hidden"] });
   sync();
-  if (seekSource) {
+  if (audio) {
     find(".upload-panel").append(find(".refinement-settings-grid"));
-    const seek = node("input", "pm-seek");
-    seek.type = "range";
-    seek.min = "0";
-    seek.step = "any";
-    seek.setAttribute("aria-label", "Play source from position in seconds");
-    seek.addEventListener("change", () => seekSource(seek.valueAsNumber));
-    find("#playback-time").before(seek);
   } else {
-    find(".upload-panel").append(find(".pitch-choice"));
+    find(".upload-panel").append(...document.querySelectorAll(".pitch-choice"));
   }
 }
 
@@ -154,7 +174,7 @@ function trackSettings({ knob, settings, variationControls, setPassage }) {
 }
 
 export function mountWorkspace(options) {
-  mountSource(options.seekSource);
+  mountSource();
   mountKnob(options.knob);
   const panel = find("[data-pro-batch]");
   if (panel) {
@@ -201,7 +221,7 @@ function sourceChanges(source, item, readPigments) {
   const read = source.presetText ? (preset, key) => readPigments(preset.presetText, key)
     : (preset, key) => preset.data.settings[key];
   return [...new Set(item.changedParameters)].map(key => [
-    key.replaceAll("_", " "), read(source, key), read(item, key),
+    source.targets?.get(key)?.label ?? key.replaceAll("_", " "), read(source, key), read(item, key),
   ]).filter(([, before, after]) => Number.isFinite(before) && Number.isFinite(after) && before !== after);
 }
 

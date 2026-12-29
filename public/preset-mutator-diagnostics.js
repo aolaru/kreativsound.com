@@ -1,4 +1,4 @@
-import { ISSUE_TYPES, makeDiagnosticReport, sanitizeGenerationContext, buildDiagnosticBundle, diagnosticAttachmentName } from "./preset-mutator-diagnostic-core.js";
+import { ISSUE_TYPES, makeDiagnosticReport, sanitizeGenerationContext, buildDiagnosticBundle, diagnosticAttachmentName } from "./preset-mutator-diagnostic-core.js?v=surge-xt";
 
 let zipLoader;
 function loadZipLibrary() {
@@ -66,7 +66,7 @@ export function createPresetDiagnostics({ edition, mode, getContext = () => ({})
   function report() {
     const value = makeDiagnosticReport({ edition, mode, version, context: active?.context || getContext(), resultIndex: active?.resultIndex, resultCount: active?.resultCount, environment: browserEnvironment(), errors }, { issue: issue.value, comment: comment.value });
     value.attachments = [
-      ...(generated.checked && active?.buildPreset ? [{ kind: "generated", file: `generated.${active.context.synth === "serum2" ? "serumpreset" : active.context.synth === "pigments" ? "pgtx" : "vital"}` }] : []),
+      ...(generated.checked && active?.buildPreset ? [{ kind: "generated", file: `generated.${active.context.synth === "serum2" ? "serumpreset" : active.context.synth === "pigments" ? "pgtx" : active.context.synth === "surge-xt" ? "fxp" : "vital"}` }] : []),
       ...(source.checked && active?.sourceFile ? [{ kind: "source", file: diagnosticAttachmentName("source", active.sourceFile.name), bytes: active.sourceFile.size }] : []),
     ];
     value.privacy.sourceFilesIncluded = value.attachments.some((item) => item.kind === "source");
@@ -155,7 +155,7 @@ export function createPresetDiagnostics({ edition, mode, getContext = () => ({})
     bindResult(card, preset, { synth } = {}) {
       const stored = snapshots.get(preset);
       if (!stored) return;
-      const target = ["vital", "serum2", "pigments"].includes(synth) ? synth : stored.context.synth;
+      const target = ["vital", "serum2", "pigments", "surge-xt"].includes(synth) ? synth : stored.context.synth;
       const snapshot = { ...stored, context: { ...stored.context, synth: target }, buildPreset: stored.buildPreset ? () => stored.buildPreset(target) : null };
       const action = document.createElement("button");
       action.type = "button"; action.className = "preset-diagnostic-button";

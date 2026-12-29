@@ -12,6 +12,8 @@ export type SiteUpdate = {
 };
 
 export const siteUpdates: SiteUpdate[] = [
+  { date: "2026-12-29", kind: "update", title: "Preset Mutator Free v0.9.3", description: "Import a Surge XT FXP patch and create three variations with its tuning and embedded wavetables preserved. Scratch adds grouped character controls, and Audio adds draggable, loopable passages.", href: "/preset-mutator/changelog/" },
+  { date: "2026-12-29", kind: "update", title: "Preset Mutator Pro v0.8.1", description: "Create 32 variations from a Surge XT FXP patch with component locks, shortlisting, and ZIP export. Scratch adds grouped character controls, and Audio adds draggable, loopable passages.", href: "/preset-mutator-pro/changelog/" },
   { date: "2026-12-20", kind: "update", title: "Preset Mutator Pro v0.8.0", description: "Preserve pitch across batches, steer tone and motion more consistently, and export corrected Vital envelope times and effect mixes.", href: "/preset-mutator-pro/changelog/" },
   { date: "2026-12-27", kind: "update", title: "Preset Mutator Free v0.9.2", description: "Updated the Pro purchase price to $19.95.", href: "/preset-mutator/changelog/" },
   { date: "2026-12-20", kind: "update", title: "Preset Mutator Free v0.9.1", description: "Updated the Pro purchase price display to USD.", href: "/preset-mutator/changelog/" },

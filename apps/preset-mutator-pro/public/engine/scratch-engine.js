@@ -1,3 +1,4 @@
+import { scratchCharacter } from "../../../preset-engine/character.js";
 import { guideProfile, prepareGenerated } from "../../../preset-engine/generated.js";
 import { buildDiversePack, clamp, familyLabel, lerp, noteName, titleCase, vary } from "./common.js";
 import { chooseVelvetTemplate } from "./velvet-template-library.js";
@@ -68,23 +69,7 @@ export function buildScratchProfile(input = {}) {
   const moodBase = MOOD_PROFILE[mood] || MOOD_PROFILE.dark;
   const familyBase = FAMILY_PROFILE[family] || FAMILY_PROFILE.pad;
   const intent = String(input.intent || "").trim();
-  const intentLower = intent.toLowerCase();
-  const textBrightness = /\b(bright|glass|clear|shimmer|open|air)\b/.test(intentLower)
-    ? 0.08
-    : /\b(dark|deep|noir|shadow|black)\b/.test(intentLower)
-      ? -0.08
-      : 0;
-  const textMotion = /\b(evolving|moving|pulsing|motion|animated)\b/.test(intentLower)
-    ? 0.1
-    : /\b(static|still|steady|simple)\b/.test(intentLower)
-      ? -0.08
-      : 0;
-  const textNoise = /\b(broken|industrial|dirty|noise|fractured|grit)\b/.test(intentLower) ? 0.12 : 0;
-  const textWidth = /\b(wide|spacious|stereo)\b/.test(intentLower)
-    ? 0.1
-    : /\b(narrow|mono|focused)\b/.test(intentLower)
-      ? -0.08
-      : 0;
+  const { textBrightness, textMotion, textNoise, textWidth } = scratchCharacter(intent).offsets;
   const textureBias = percentValue(input.texture);
 
   return {
