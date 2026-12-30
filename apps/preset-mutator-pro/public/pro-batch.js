@@ -22,7 +22,7 @@ function readBatch(text, mode, fields) {
   let file;
   try { file = JSON.parse(text); }
   catch { throw new Error("This file is not valid JSON."); }
-  if (file?.format !== FORMAT || file.version !== 1 || file.tool !== "preset-mutator-pro" || ![1, 2, 3].includes(file.settingsVersion)) {
+  if (file?.format !== FORMAT || file.version !== 1 || file.tool !== "preset-mutator-pro" || ![1, 2, 3, 4, 5].includes(file.settingsVersion)) {
     throw new Error("Choose a supported Preset Mutator Pro settings file.");
   }
   const settings = file.settings;
@@ -31,9 +31,16 @@ function readBatch(text, mode, fields) {
     : "The file has an invalid mode.");
   const { synth, seed, controls, direction, locks, selected, example } = settings;
   const passage = settings.passage;
-  if (file.settingsVersion === 3 && (mode !== "audio" || !Number.isFinite(passage?.start) ||
+  const usesPassage = file.settingsVersion === 3 || (file.settingsVersion >= 4 && Object.hasOwn(settings, "passage"));
+  if (usesPassage && (mode !== "audio" || !Number.isFinite(passage?.start) ||
       !Number.isFinite(passage?.end) || passage.start < 0 || passage.end <= passage.start)) {
     throw new Error("This file contains an invalid audio passage.");
+  }
+  if (file.settingsVersion >= 4 && !["pigments", "serum2"].includes(synth)) {
+    throw new Error("This recipe requires Serum 2 or Pigments.");
+  }
+  if (file.settingsVersion === 5 && synth === "serum2" && mode === "mutate") {
+    throw new Error("Serum 2 settings version 5 requires Scratch or Audio mode.");
   }
   const supportsSynth = SYNTHS.includes(synth) ||
     (synth === "surge-xt" && (mode === "mutate" || mode === "scratch") && file.settingsVersion === 2);
@@ -75,7 +82,7 @@ function readBatch(text, mode, fields) {
   }
   return { synth, seed, controls: verified, direction, locks: Object.fromEntries(COMPONENTS.map(key => [key, locks[key]])),
     selected, example, source, settingsVersion: file.settingsVersion,
-    passage: file.settingsVersion === 3 ? { start: passage.start, end: passage.end } : null };
+    passage: usesPassage ? { start: passage.start, end: passage.end } : null };
 }
 
 export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, isBusy, getResults, getSynth, hasExample,
@@ -134,7 +141,7 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
     selected.clear();
     // Older Pro clients must reject a passage instead of analyzing the full source.
     const passage = getPassage?.();
-    settingsVersion = restored?.settingsVersion ?? (passage ? 3 : 2);
+    settingsVersion = restored?.settingsVersion ?? (getSynth() === "surge-xt" ? 2 : 5);
     for (const index of restored?.selected || []) selected.add(index);
     const controls = restored?.controls ?? Object.fromEntries(Object.entries(fields).map(([key, element]) =>
       [key, element.type === "checkbox" ? element.checked : ["select-one", "text"].includes(element.type) ? element.value : Number(element.value)]));
@@ -185,7 +192,9 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
       return;
     }
     const file = {
-      format: FORMAT, version: 1, tool: "preset-mutator-pro", settingsVersion,
+      format: FORMAT, version: 1, tool: "preset-mutator-pro",
+      settingsVersion: settingsVersion < 4 ? settingsVersion : getSynth() === "vital" ? (batch.passage ? 3 : 2)
+        : getSynth() === "serum2" && mode === "mutate" ? 4 : settingsVersion,
       settings: { ...batch, synth: getSynth(), selected: [...selected].sort((a, b) => a - b) },
       sources: source ? [source] : [],
     };
@@ -255,7 +264,7 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
       return Boolean(pending) || !selected.size ||
         window.confirm("Replace this batch and clear your shortlist? Save batch settings first to keep your selections.");
     },
-    get legacyRecipe() { return settingsVersion === 1; },
+    get legacyRecipe() { return settingsVersion === 1 || settingsVersion < ({ serum2: mode === "mutate" ? 4 : 5, pigments: 5 }[getSynth()] ?? 1); },
     get opening() { return opening; },
     get awaitingSource() { return Boolean(pending); },
     verifySource(source, synth) {

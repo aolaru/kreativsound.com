@@ -9,6 +9,9 @@ export async function checkPresetRegressions(edition) {
   const load = (file) => import(new URL(file, base));
   const read = (file) => readFile(new URL(file, base), "utf8");
   const common = await load("engine/common.js");
+  for (const synth of ["vital", "serum2", "pigments", "surge-xt"]) {
+    assert.equal(common.synthTargetDetails(synth).beta, synth === "surge-xt", edition + " " + synth);
+  }
   const mutate = await load("engine/preset-mutate-engine.js");
   const scratch = await load("engine/scratch-engine.js");
   const vital = await load("engine/vital-export.js");

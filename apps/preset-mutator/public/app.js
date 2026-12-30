@@ -2,7 +2,7 @@ import { buildSurgeScratchPack, surgeScratchOctave, surgeScratchReadings } from 
 import { writeSurgeProgram } from "../../preset-engine/surge-format.js";
 import { scratchCharacter, editCharacter } from "../../preset-engine/character.js";
 import { mountCharacter, mountWorkspace, renderResults } from "/preset-workspace.js";
-import { generatedParameters } from "../../preset-engine/generated.js";
+import { generatedParameters, targetPack, targetPreset } from "../../preset-engine/generated.js";
 import { PresetMutatorKnob } from "./preset-mutator-knob.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
 import { applySynthTheme, familyLabel, noteName, synthTargetDetails, escapeHtml, createRng, hashString, slugifyFilename } from "./engine/common.js";
@@ -209,9 +209,9 @@ function renderPresets(presets) {
     ? "Each export is an importable `.pgtx` bank built from a Pigments 7 seed with bounded parameter changes."
     : `Each export is a real \`${output.extension}\` preset built from the selected direction and a neutralized ${output.name} seed.`;
   renderResults({
-    items: presets, synth: synthTargetDetails(synth),
+    items: presets, display: preset => targetPreset(preset, synth), synth: synthTargetDetails(synth),
     parameters: preset => preset.synth === "surge-xt" ? surgeScratchReadings(preset)
-      : preset.accurate ? generatedParameters(preset, synth) : preset.parameters,
+      : preset.accurate ? generatedParameters(targetPreset(preset, synth), synth) : preset.parameters,
     download: downloadPreset,
     report: (card, preset) => diagnostics.bindResult(card, preset, { synth }),
   });
@@ -320,6 +320,7 @@ async function buildPresetBlob(preset, synth = displayedSynth()) {
   if (preset.synth === "surge-xt") {
     return { fileName: preset.downloadName, blob: new Blob([writeSurgeProgram(preset)], { type: "application/octet-stream" }) };
   }
+  preset = targetPreset(preset, synth);
   if (synth === "serum2") {
     return createSerum2PresetBlob(await loadSerumSeedPreset(), preset);
   }
@@ -359,7 +360,7 @@ function setLoading(isLoading) {
   variationSettings.sync();
 }
 
-function buildResultSet(seed, settingsVersion = 3) {
+function buildResultSet(seed, settingsVersion = elements.synthSelect.value === "surge-xt" ? 3 : 5) {
   const profile = currentProfile();
   const context = { synth: elements.synthSelect.value, seed, profile };
   diagnostics.beginGeneration(context);
@@ -367,7 +368,7 @@ function buildResultSet(seed, settingsVersion = 3) {
     ? buildSurgeScratchPack(profile, seed, {
       count: 3, rngFor: key => createRng(hashString(key)), nameFile: slugifyFilename,
     })
-    : buildScratchFreePack(profile, seed, { accurate: settingsVersion === 3 }).map(preset => ({ ...preset, synth: context.synth }));
+    : targetPack(buildScratchFreePack, profile, seed, { accurate: settingsVersion >= 3, nativeRecipe: settingsVersion >= 4, settingsVersion }).map(preset => ({ ...preset, synth: context.synth }));
   diagnostics.capture(presets, context, { buildPreset: buildPresetBlob });
   storeResultSet(presets, seed, settingsVersion);
   renderPresets(presets);
@@ -417,7 +418,7 @@ function syncSynthTargetUi(announce = false) {
   renderProfile(currentProfile());
   renderPresets(state.presets);
   if (announce) {
-    updateStatus(synth.beta ? `${synth.name} beta target selected.` : "Vital target selected.");
+    updateStatus(`${synth.name}${synth.beta ? " beta" : ""} target selected.`);
   }
 }
 

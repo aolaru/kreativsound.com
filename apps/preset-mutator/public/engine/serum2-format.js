@@ -1,3 +1,5 @@
+import { eligibleControls, nativeVariations } from "../../../preset-engine/native-variation.js";
+import { balanceSerum, serumControls, shapeSerum } from "../../../preset-engine/serum.js";
 import { directedValue, serumActive, serumMotion, serumZone } from "../../../preset-engine/mutation.js";
 import { focusedMutation, focusedRoleDescription } from "./focused-mutation.js";
 import { registerSemitones, clamp, createRng, hashString, sanitizeFileName } from "./common.js";
@@ -213,6 +215,8 @@ export function applyGeneratedPresetToSerum2(seedData, preset) {
     };
   }
 
+  if (preset.nativeRecipe) shapeSerum(data, seedData, preset);
+  if (preset.nativeRecipe) balanceSerum(data);
   return data;
 }
 
@@ -250,7 +254,13 @@ export function parseSerum2Container(input, { decode, decompress }) {
   return { metadata, data };
 }
 
-export function buildSerum2Container({ metadata, data }, { encode, compress, md5 }) {
+export function buildSerum2Container({ metadata, data, nativeRecipe, legacySerum }, { encode, compress, md5 }) {
+  if (nativeRecipe) {
+    // At zero intensity the comparison model still holds the exact original.
+    data = { ...data };
+    metadata = { ...metadata };
+    synchronizeSerum({ data, metadata });
+  }
   const encoded = encode(data);
   const compressed = compress(encoded, 5);
   const nextMetadata = {
@@ -259,7 +269,7 @@ export function buildSerum2Container({ metadata, data }, { encode, compress, md5
     hash: md5(compressed),
     product: "Serum2",
     vendor: "Xfer Records",
-    version: 5,
+    version: legacySerum ? 5 : metadata.version ?? 5,
   };
   const metadataBytes = textToBytes(JSON.stringify(nextMetadata));
   const output = new Uint8Array(HEADER_SIZE + metadataBytes.byteLength + PAYLOAD_HEADER_SIZE + compressed.byteLength);
@@ -276,7 +286,7 @@ export function buildSerum2Container({ metadata, data }, { encode, compress, md5
 
 export function buildGeneratedSerum2Document(seedDocument, preset) {
   const name = preset.name || "Preset Mutator Variant";
-  return {
+  const document = {
     metadata: {
       ...seedDocument.metadata,
       presetAuthor: "Preset Mutator Free",
@@ -286,6 +296,16 @@ export function buildGeneratedSerum2Document(seedDocument, preset) {
     },
     data: applyGeneratedPresetToSerum2(seedDocument.data, preset),
   };
+  if (preset.nativeRecipe) synchronizeSerum(document);
+  else document.metadata.version = 5;
+  return document;
+}
+
+function synchronizeSerum({ data, metadata }) {
+  metadata.version = data.version ?? metadata.version ?? 5;
+  for (const key of ["version", "presetAuthor", "presetName", "presetDescription", "tags"]) {
+    if (metadata[key] !== undefined) data[key] = metadata[key];
+  }
 }
 
 export function summarizeSerum2Preset(document) {
@@ -295,7 +315,7 @@ export function summarizeSerum2Preset(document) {
     .map((index) => data[`Oscillator${index}`]?.[`WTOsc${index}`]?.relativePathToWT)
     .filter(Boolean);
   const noisePath = data.Oscillator3?.NoiseOsc3?.relativePathToNoiseSample;
-  const scalarParameters = SERUM_PARAMETERS.filter((parameter) => Number.isFinite(Number(getPath(data, parameter.path))));
+  const scalarParameters = eligibleControls(serumControls(data));
 
   return {
     name: metadata.presetName || "Untitled Serum 2 Preset",
@@ -347,7 +367,32 @@ function developSerumMotion(data, amount, changedParameters) {
   }
 }
 
-export function generateSerum2PresetVariants({ accurate = true, sourcePreset, strategy, controls = {}, variationSeed = 0, focused = false }) {
+export function generateSerum2PresetVariants({ accurate = true, nativeRecipe = accurate, sourcePreset, strategy, controls = {}, variationSeed = 0, focused = false }) {
+  if (nativeRecipe) {
+    const options = {};
+    const summary = sourcePreset.summary ?? summarizeSerum2Preset(sourcePreset);
+    const source = sourcePreset.variationSourceKey ?? sourcePreset.fileName;
+    return nativeVariations({
+      controls: serumControls(sourcePreset.data), roles: FREE_VARIANT_ROLES, options, strategy,
+      rngFor: role => createRng(hashString(`serum2:${source}:${variationSeed}:${role}`)),
+      build(role, edits) {
+        const data = cloneData(sourcePreset.data);
+        for (const edit of edits) setPath(data, edit.path, edit.next);
+        const name = summary.name.replace(/\s+\/\s+(Closest|Darker|More Motion)$/i, "").trim() + " / " + role.nameSuffix;
+        const description = `${role.label} Serum 2 variant generated locally from ${summary.name}.`;
+        const metadata = { ...sourcePreset.metadata, presetName: name, presetAuthor: "Preset Mutator Free", presetDescription: description };
+        if (edits.length) synchronizeSerum({ data, metadata });
+        return {
+          role, name, description, data, metadata, format: "serum2", nativeRecipe: true,
+          groupKey: role.groupKey ?? "variants", groupLabel: role.groupLabel ?? "Variants",
+          groupDescription: role.groupDescription, variationDirection: options.direction, componentLocks: options.locks,
+          changedParameters: edits.map(e => e.label),
+          nativeChanges: edits.map(e => [e.label, e.original ?? e.value, e.next]),
+          downloadName: sanitizeFileName(name) + ".SerumPreset",
+        };
+      },
+    });
+  }
   const summary = sourcePreset.summary || summarizeSerum2Preset(sourcePreset);
   return FREE_VARIANT_ROLES.map((role, index) => {
     const data = cloneData(sourcePreset.data);
@@ -403,7 +448,7 @@ export function generateSerum2PresetVariants({ accurate = true, sourcePreset, st
       groupDescription: "Three starter mutations generated from the loaded Serum 2 preset.",
       name,
       description,
-      changedParameters,
+      changedParameters, legacySerum: true,
       data,
       metadata: { ...sourcePreset.metadata, presetName: name, presetAuthor: "Preset Mutator Free", presetDescription: description },
       downloadName: `${sanitizeFileName(name)}.SerumPreset`,

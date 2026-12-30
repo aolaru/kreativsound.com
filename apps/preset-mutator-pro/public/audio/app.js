@@ -1,6 +1,6 @@
 import { mountWaveform, analysisBuffer } from "/preset-waveform.js";
 import { mountWorkspace, renderResults } from "/preset-workspace.js";
-import { generatedParameters } from "../../../preset-engine/generated.js";
+import { generatedParameters, targetPack, targetPreset } from "../../../preset-engine/generated.js";
 import { mountProBatch, batchSourceIdentity } from "../pro-batch.js";
 import { analyzeAudio } from "../engine/audio-analysis.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
@@ -259,7 +259,7 @@ function buildProfile(analysis) {
 
 function buildProPack(profile, variationOptions, seed) {
   diagnostics.beginGeneration({ synth: elements.synthSelect.value, seed, profile, analysis: state.analysis, variationOptions }, { sourceFile: state.diagnosticSourceFile });
-  const presets = buildAudioProPack(profile, seed, variationOptions);
+  const presets = targetPack(buildAudioProPack, profile, seed, variationOptions);
   diagnostics.capture(presets, { synth: elements.synthSelect.value, seed, profile, analysis: state.analysis, variationOptions }, { sourceFile: state.diagnosticSourceFile, buildPreset: buildPresetBlob });
   return presets;
 }
@@ -320,6 +320,7 @@ async function loadPigmentsSeedPreset() {
 }
 
 async function buildPresetBlob(preset, synth = elements.synthSelect.value) {
+  preset = targetPreset(preset, synth);
   if (synth === "serum2") {
     return createSerum2PresetBlob(await loadSerumSeedPreset(), preset);
   }
@@ -343,10 +344,11 @@ function renderMetricGrid(target, items) {
 }
 
 function renderPresets(presets) {
+  const synth = elements.synthSelect.value;
   renderResults({
     batch: proBatch,
-    items: presets, synth: synthTargetDetails(elements.synthSelect.value),
-    parameters: preset => preset.accurate ? generatedParameters(preset, elements.synthSelect.value) : preset.parameters,
+    items: presets, display: preset => targetPreset(preset, synth), synth: synthTargetDetails(synth),
+    parameters: preset => preset.accurate ? generatedParameters(targetPreset(preset, synth), synth) : preset.parameters,
     download: downloadPreset,
     report: (card, preset) => diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value }),
   });
@@ -569,7 +571,7 @@ function generatePresetPack(variationOptions, seed = createGenerationSeed(), res
   state.analysis = analyzeAudio(analysisBuffer(state.originalBuffer, waveform.getPassage()));
   state.profile = buildProfile(state.analysis);
   state.lastGenerationMode = "pro";
-  state.presets = buildProPack(state.profile, { ...variationOptions, accurate: restored?.settingsVersion !== 1 }, seed);
+  state.presets = buildProPack(state.profile, { ...variationOptions, accurate: restored?.settingsVersion !== 1, nativeRecipe: !restored || restored.settingsVersion >= 4, settingsVersion: restored?.settingsVersion ?? 5 }, seed);
   proBatch.capture(seed, variationOptions, restored);
 
   renderMetricGrid(elements.analysisMetrics, [

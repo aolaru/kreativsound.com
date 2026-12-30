@@ -1,6 +1,6 @@
 import { mountWaveform, analysisBuffer } from "/preset-waveform.js";
 import { mountWorkspace, renderResults } from "/preset-workspace.js";
-import { generatedParameters } from "../../../preset-engine/generated.js";
+import { generatedParameters, targetPack, targetPreset } from "../../../preset-engine/generated.js";
 import { analyzeAudio } from "../engine/audio-analysis.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
 import { bindPresetVariation, presetSourceIdentity } from "../variation-settings.js?v=2";
@@ -305,6 +305,7 @@ async function loadPigmentsSeedPreset() {
 }
 
 async function buildPresetBlob(preset, synth = elements.synthSelect.value) {
+  preset = targetPreset(preset, synth);
   if (synth === "serum2") {
     return createSerum2PresetBlob(await loadSerumSeedPreset(), preset);
   }
@@ -328,9 +329,10 @@ function renderMetricGrid(target, items) {
 }
 
 function renderPresets(presets) {
+  const synth = elements.synthSelect.value;
   renderResults({
-    items: presets, synth: synthTargetDetails(elements.synthSelect.value),
-    parameters: preset => preset.accurate ? generatedParameters(preset, elements.synthSelect.value) : preset.parameters,
+    items: presets, display: preset => targetPreset(preset, synth), synth: synthTargetDetails(synth),
+    parameters: preset => preset.accurate ? generatedParameters(targetPreset(preset, synth), synth) : preset.parameters,
     download: downloadPreset,
     report: (card, preset) => diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value }),
   });
@@ -561,7 +563,7 @@ function setupSyntheticSource() {
   analyticsEvent("example_loaded", { source_type: "synthetic_audio" });
 }
 
-function generatePresets(seed = state.variationSeed + 1, track = true, settingsVersion = 3) {
+function generatePresets(seed = state.variationSeed + 1, track = true, settingsVersion = 5) {
   if (!state.originalBuffer) {
     return;
   }
@@ -576,7 +578,7 @@ function generatePresets(seed = state.variationSeed + 1, track = true, settingsV
   state.variationSeed = seed;
   diagnostics.beginGeneration({ synth: elements.synthSelect.value, seed: state.variationSeed, profile: state.profile, analysis: state.analysis }, { sourceFile: state.diagnosticSourceFile });
   // Versions 1 and 2 always used the first recipe, even for later sets.
-  const presets = buildAudioFreePack(state.profile, settingsVersion === 3 ? seed : 0, { accurate: settingsVersion === 3 });
+  const presets = targetPack(buildAudioFreePack, state.profile, settingsVersion >= 3 ? seed : 0, { accurate: settingsVersion >= 3, nativeRecipe: settingsVersion >= 4, settingsVersion });
   diagnostics.capture(presets, { synth: elements.synthSelect.value, seed: state.variationSeed, profile: state.profile, analysis: state.analysis }, { sourceFile: state.diagnosticSourceFile, buildPreset: buildPresetBlob });
   storeResultSet(presets, passage, settingsVersion);
 
@@ -658,7 +660,7 @@ function syncSynthTargetUi(announce = false) {
     : `Download real \`${synth.extension}\` files built from the analyzed direction and a neutralized ${synth.name} seed.`;
   renderPresets(state.presets);
   if (announce) {
-    updateStatus(synth.beta ? `${synth.name} beta target selected.` : "Vital target selected.");
+    updateStatus(`${synth.name}${synth.beta ? " beta" : ""} target selected.`);
   }
 }
 

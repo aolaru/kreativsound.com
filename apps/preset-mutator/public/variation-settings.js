@@ -27,13 +27,19 @@ function readVariation(text, mode, fields) {
   if (file?.format !== FORMAT) throw new Error("Choose a Mutator Suite settings file.");
   if (file.version !== 1) throw new Error("This version of the Mutator Suite settings format is unsupported.");
   if (file.tool !== "preset-mutator") throw new Error("This settings file is for a different Mutator tool.");
-  if (![1, 2, 3].includes(file.settingsVersion)) throw new Error("This version of Preset Mutator settings is unsupported.");
+  if (![1, 2, 3, 4, 5].includes(file.settingsVersion)) throw new Error("This version of Preset Mutator settings is unsupported.");
   const { settings, sources } = file;
   if (typeof settings?.mode !== "string" || !Object.hasOwn(MODE_LABELS, settings.mode)) {
     throw new Error("The file is missing a valid Preset Mutator mode.");
   }
   if (settings.mode !== mode) throw new Error(`Open this file in Preset Mutator’s ${MODE_LABELS[settings.mode]} mode.`);
   const { synth, seed, controls, example } = settings;
+  if (file.settingsVersion >= 4 && !["pigments", "serum2"].includes(synth)) {
+    throw new Error("This recipe requires Serum 2 or Pigments.");
+  }
+  if (file.settingsVersion === 5 && synth === "serum2" && mode === "mutate") {
+    throw new Error("Serum 2 settings version 5 requires Scratch or Audio mode.");
+  }
   const supportsSynth = SYNTHS.includes(synth) ||
     (synth === "surge-xt" && (mode === "mutate" || mode === "scratch") && file.settingsVersion === 3);
   if (!supportsSynth || !(seed === null || (Number.isSafeInteger(seed) && seed >= 1 && seed <= 2 ** 32)) ||
@@ -42,8 +48,9 @@ function readVariation(text, mode, fields) {
   }
   const { passage } = settings;
   const usesPassage = mode === "audio" && (file.settingsVersion === 2 ||
-    (file.settingsVersion === 3 && Object.hasOwn(settings, "passage")));
-  if ((file.settingsVersion === 2 && mode === "scratch") || (usesPassage &&
+    (file.settingsVersion >= 3 && Object.hasOwn(settings, "passage")));
+  if ((file.settingsVersion >= 4 && mode !== "audio" && Object.hasOwn(settings, "passage")) ||
+      (file.settingsVersion === 2 && mode === "scratch") || (usesPassage &&
       (!Number.isFinite(passage?.start) || !Number.isFinite(passage?.end) || passage.start < 0 || passage.end <= passage.start))) {
     throw new Error("This file contains an invalid audio passage.");
   }
@@ -120,9 +127,10 @@ export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource,
     const set = getSet();
     const source = getSource();
     const passage = set ? set.passage : getPassage?.();
+    const recipe = set?.settingsVersion ?? 5;
     const file = {
       format: FORMAT, version: 1, tool: "preset-mutator",
-      settingsVersion: set?.settingsVersion ?? 3,
+      settingsVersion: Math.min(recipe, { serum2: mode === "mutate" ? 4 : 5, pigments: 5 }[getSynth()] ?? 3),
       settings: {
         mode, synth: getSynth(), seed: set?.seed ?? null, controls: set?.controls ?? readControls(),
         example: Boolean(hasExample?.()),
@@ -227,7 +235,7 @@ export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource,
       }
     },
     get awaitingSource() { return !!pending; },
-    get legacyRecipe() { return getSet()?.settingsVersion < 3; },
+    get legacyRecipe() { return getSet()?.settingsVersion < ({ serum2: mode === "mutate" ? 4 : 5, pigments: 5 }[getSynth()] ?? 3); },
     get opening() { return opening; },
   };
 }

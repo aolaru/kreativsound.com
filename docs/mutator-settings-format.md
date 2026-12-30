@@ -41,7 +41,7 @@ The file limit is 1 MiB and 4,096 editable notes. Opening a variation replaces t
 
 ## Preset Mutator Free
 
-Preset Mutator Free settings version 3 records the displayed result set, including when you are viewing an earlier set. Before the first generation, it saves the current controls so you can generate later. Open the file in the corresponding Scratch, Preset, or Audio mode.
+Preset Mutator Free records the displayed result set, including when you are viewing an earlier set. New Serum 2 Scratch and Audio variations use settings version 5. Serum 2 Preset mode uses version 4. Pigments uses version 5. Vital and Surge XT use version 3. Before the first generation, saving captures the current controls so you can generate later. Open the file in the corresponding Scratch, Preset, or Audio mode.
 
 | Key in `settings` | Contents |
 | --- | --- |
@@ -57,9 +57,13 @@ Version 3 uses the updated native conversions and directional recipes. Audio opt
 
 ## Preset Mutator Pro
 
-Pro uses the tool identifier `preset-mutator-pro` and settings version 2 for Scratch, Preset and whole-clip Audio batches. Version 1 batches reopen and save with their original engine and shortlist. Save a generated batch in Scratch, Preset, or Audio mode and reopen it in the same mode with Pro active. The settings keep the synth target, generation seed, controls used for that batch, direction, component locks, and shortlisted result positions. Preset and user-supplied Audio modes verify the original source by its contents. Scratch and the built-in Audio example require no source file. Native preset ZIPs are exported separately.
+Pro uses the tool identifier `preset-mutator-pro`. New Serum 2 Scratch and Audio batches use settings version 5. Serum 2 Preset mode uses version 4. Pigments uses version 5. Vital uses version 2 for Scratch, Preset and whole-clip Audio batches. Version 1 batches reopen and save with their original engine and shortlist. Save a generated batch in Scratch, Preset, or Audio mode and reopen it in the same mode with Pro active. The settings keep the synth target, generation seed, controls used for that batch, direction, component locks, and shortlisted result positions. Preset and user-supplied Audio modes verify the original source by its contents. Scratch and the built-in Audio example require no source file. Native preset ZIPs are exported separately.
 
-Pro Audio batches generated from a selection use version 3. This requires `settings.passage.start` and `settings.passage.end` in seconds. The version change prevents older clients from silently using the whole clip. The recipe is the same as version 2 applied to the selected samples. Both editions verify the full original file, save the displayed selection and omit playback position and looping. Scratch traits in both editions still use the original `settings.controls.intent` string.
+Pro Audio batches generated from a selection for Vital use version 3. This requires `settings.passage.start` and `settings.passage.end` in seconds. The version change prevents older clients from silently using the whole clip. The recipe is the same as version 2 applied to the selected samples. Both editions verify the full original file, save the displayed selection and omit playback position and looping. Scratch traits in both editions still use the original `settings.controls.intent` string.
+
+## Synth compatibility in both editions
+
+For Serum 2 and Pigments, settings version 4 selects the revised oscillator, modulation, effects, gain and intensity mappings. Audio settings can include a passage in seconds. Without a passage, the whole clip is analyzed. Scratch and Audio at zero intensity use a fixed baseline for the chosen controls. Preset mode at zero intensity preserves the source sound. At higher intensity a named direction that cannot be applied safely may appear as a numbered variation. Pro locks still apply. Opening and saving versions 1–3 preserves the earlier recipe. Serum 2 version 5 enables filter key tracking when the main oscillator is at concert pitch or higher. Version 4 settings retain the original tracking switch, including locked Pro filters. Imported Serum 2 patches keep their own tracking settings. Pigments version 5 softens the Darker variations by reducing bright oscillator content, resonance and filter movement. A reopened version 4 Pigments set keeps its earlier sound and version when saved again. Generate a fresh set to use the latest recipe.
 
 In both editions, new Preset mode files store `settings.controls.preservePitch`. It defaults to true. For imported Vital presets, turning it off allows octave shifts on secondary oscillators at 50% intensity or higher. Closest, Stay close and oscillator locks keep the original tuning. Serum 2 and Pigments retain their tuning and hide this control. Earlier recipes keep their original pitch behavior. Keep the native files for exact archival copies across browser versions.
 

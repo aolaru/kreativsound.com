@@ -353,23 +353,23 @@ export const landingCopyOverrides = {
       "Synth instruments are not included. Each bank requires its matching instrument; you only need the instruments for the banks you use.",
       "Velvet Ruins works with Vital Free. NEOLITH needs Softube Model 72, Model 80 and Model 84 to use the complete bank.",
       "WAV libraries require compatible audio software. KS BurnShaper and Preset Mutator Pro have their own system and activation requirements.",
-      "Serum 2 and Pigments exports in Preset Mutator Pro are beta. BRUTUS impOSCar 2 compatibility and Windows installation require further review."
+      "BRUTUS impOSCar 2 compatibility and Windows installation require further review."
     ]
   },
   "preset-mutator": {
-    subtitle: "Local-first preset starts for Vital, Serum 2 beta, and Arturia Pigments beta.",
-    shortMeta: "Free browser tool • 3 variants per run • Vital stable • Serum 2 and Pigments beta",
+    subtitle: "Local-first preset starts for Vital, Serum 2, and Arturia Pigments.",
+    shortMeta: "Free browser tool • 3 variants per run • Vital • Serum 2 • Arturia Pigments",
     ctaLine: "Open the free browser tool and export three preset variants.",
     finalCtaTitle: "Open Preset Mutator Free.",
     finalCtaText: "Create three preset variants from scratch intent, one source preset, or a short audio source.",
     longDescription: [
-      "Preset Mutator Free creates preset starts from scratch ideas, existing presets, or short audio sources. Vital export is stable; Serum 2 and Arturia Pigments are beta targets.",
-      "Generate a playable direction, then finish the sound inside the matching synth. Free exports three individual presets per run; Pro creates 32-variant ZIP packs for Vital, Serum 2 beta, and Pigments beta.",
+      "Preset Mutator Free creates preset starts from scratch ideas, existing presets, or short audio sources. Vital, Serum 2 and Arturia Pigments exports are stable in all three modes.",
+      "Generate a playable direction, then finish the sound inside the matching synth. Free exports three individual presets per run; Pro creates 32-variant ZIP packs for Vital, Serum 2, and Pigments.",
       "Your source presets and audio stay in your browser. Free needs no account or activation. Pro verifies a purchased Gumroad license key online; earlier signed tokens remain supported."
     ],
     specifications: [
       { label: "Product type", value: "Browser sound-design tool" },
-      { label: "Formats", value: "Vital (.vital), Serum 2 beta (.SerumPreset), Arturia Pigments beta (.pgtx)" },
+      { label: "Formats", value: "Vital (.vital), Serum 2 (.SerumPreset), Arturia Pigments (.pgtx)" },
       { label: "Output", value: "3 individual preset variants per run" },
       { label: "Best for", value: "Preset starts, preset mutation, and audio-to-preset experiments" },
       { label: "Processing", value: "Local browser processing" },

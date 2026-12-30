@@ -222,7 +222,7 @@ function serumChanges(source, variant) {
 }
 
 function sourceChanges(source, item, readPigments) {
-  if (source.format === "serum2") return serumChanges(source, item);
+  if (source.format === "serum2") return item.nativeChanges ?? serumChanges(source, item);
   const read = source.presetText ? (preset, key) => readPigments(preset.presetText, key)
     : (preset, key) => preset.data.settings[key];
   return [...new Set(item.changedParameters)].map(key => [
@@ -239,7 +239,7 @@ function compactReading(format, [key, after, before]) {
       if (/^env [1-6] (attack|decay|release)$/.test(key)) return Math.round(n ** 4 * 1000) + " ms";
       if (/ (dry wet|mix)$/.test(key)) return (n * 100).toFixed(1) + "%";
     }
-    if (format === "serum2" && /^Env0 (Attack|Decay|Release)$/.test(key)) return Math.round(n * 1000) + " ms";
+    if (format === "serum2" && /^(Env0|amp) (Attack|Decay|Release)$/i.test(key)) return Math.round(n * 1000) + " ms";
     if (format === "pigments" && /^(Filter1 Cutoff|Env1 )/.test(key)) return (n * 100).toFixed(1) + "%";
     return null;
   };
@@ -265,7 +265,8 @@ function renderCard(item, index, config) {
   const { source, synth, download, report, parameters, focus, batch } = config;
   const card = node("article", "preset-card");
   const title = node("div", "pm-title");
-  const role = item.role?.label ?? item.roleLabel;
+  const model = config.display?.(item) ?? item;
+  const role = model.role?.label ?? model.roleLabel;
   title.append(node("span", "pm-role", String(index + 1).padStart(2, "0") + "  /  " + role),
     node("h3", "pm-name", item.name));
   const values = node("div", "param-list");
@@ -281,7 +282,7 @@ function renderCard(item, index, config) {
   const rows = source ? changes.map(([key, before, after]) => [key, after, before]) : parameters(item);
   const summary = node("summary", "", source ? changes.length + (changes.length === 1 ? " change" : " changes") : "Details");
   summary.setAttribute("aria-label", summary.textContent + " for " + item.name);
-  details.append(summary, node("p", "", source ? focus(item) : item.summary));
+  details.append(summary, node("p", "", source ? focus(item) : model.summary));
   if (source) {
     if (changes.length) details.append(node("h4", "", "Original → variation · native values"));
     else values.append(node("span", "", "Unchanged source settings"));
@@ -310,8 +311,8 @@ function renderCard(item, index, config) {
   return card;
 }
 
-function mountBrowser(list, items, cards, source) {
-  const groups = items.map(item => source ? item.groupLabel : item.roleLabel);
+function mountBrowser(list, items, cards, source, display) {
+  const groups = items.map(item => source ? item.groupLabel : (display?.(item) ?? item).roleLabel);
   const controls = node("div", "pm-browser");
   const group = node("select", "pm-group");
   group.setAttribute("aria-label", "Variation group");
@@ -365,7 +366,7 @@ export function renderResults(config) {
     panel.querySelector(".section-head h2").textContent = items.length + " variations · " + synth.name;
     const cards = items.map((item, index) => renderCard(item, index, config));
     list.append(...cards);
-    if (batch) mountBrowser(list, items, cards, source);
+    if (batch) mountBrowser(list, items, cards, source, config.display);
   }
   list.dispatchEvent(new Event("results-rendered"));
 }

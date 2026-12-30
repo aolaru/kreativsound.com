@@ -1,3 +1,5 @@
+import { eligibleControls, nativeVariations } from "../../../preset-engine/native-variation.js";
+import { binaryName, displayName, pigmentControls, pigmentFields, pigmentName, shapePigments, writeFields } from "../../../preset-engine/pigments.js";
 import { directedValue, pigmentsZone } from "../../../preset-engine/mutation.js";
 import { focusedMutation, focusedRoleDescription } from "./focused-mutation.js";
 import { registerSemitones, clamp, createRng, hashString, slugifyFilename } from "./common.js";
@@ -255,8 +257,8 @@ export function setPigmentsParameter(text, key, value) {
   return text.replace(expression, (_, prefix) => `${prefix}${Number(value).toFixed(8).replace(/0+$/, "").replace(/\.$/, "")}`);
 }
 
-export function renamePigmentsPreset(text, name, pack = "Preset Mutator Free") {
-  const cleanName = slugifyFilename(name, "Preset Mutator Variant").slice(0, 64);
+export function renamePigmentsPreset(text, name, pack = "Preset Mutator Free", legacy = false) {
+  const cleanName = legacy ? slugifyFilename(name, "Preset Mutator Variant").slice(0, 64) : binaryName(pigmentName(name));
   const cleanPack = pack.slice(0, 64);
   const header = parseHeaderStrings(text);
   let output = replaceLengthField(text, header.pack, cleanPack);
@@ -268,16 +270,15 @@ export function renamePigmentsPreset(text, name, pack = "Preset Mutator Free") {
 
 export function summarizePigmentsPreset(text) {
   const header = parseHeaderStrings(text);
-  const parameterCount = Object.keys(SAFE_MUTATION_PARAMETERS)
-    .filter((key) => readPigmentsParameter(text, key) !== null)
-    .length;
+  const fields = pigmentFields(text);
+  const routes = [...fields].filter(([key, field]) => key.startsWith("Modulations_") && field.value !== .5);
   return {
-    name: header.name.value || "Untitled Pigments Preset",
-    author: header.author.value || "Unknown author",
+    name: displayName(header.name.value) || "Untitled Pigments Preset",
+    author: displayName(header.author.value) || "Unknown author",
     sampleName: "Embedded Pigments resources",
     wavetableCount: 0,
-    modulationCount: parameterCount,
-    scalarKeys: Object.keys(SAFE_MUTATION_PARAMETERS).filter((key) => readPigmentsParameter(text, key) !== null),
+    modulationCount: routes.length,
+    scalarKeys: eligibleControls(pigmentControls(fields)).map(c => c.key),
     macroCount: 4,
   };
 }
@@ -301,8 +302,8 @@ export async function parsePigmentsBank(input, fileName = "Pigments preset.pgtx"
   };
 }
 
-export function buildPigmentsBank(presetText, name) {
-  const cleanName = slugifyFilename(name, "Preset Mutator Variant").slice(0, 64);
+export function buildPigmentsBank(presetText, name, legacy = false) {
+  const cleanName = legacy ? slugifyFilename(name, "Preset Mutator Variant").slice(0, 64) : pigmentName(name);
   return buildZip([{ name: `${PIGMENTS_PATH_PREFIX}${cleanName}`, data: binaryStringToBytes(presetText) }]);
 }
 
@@ -341,7 +342,7 @@ export function applyGeneratedPresetToPigments(seed, preset) {
     FX2_Dattorro_E_Size: clamp(source.reverb_size ?? 0.52, 0.12, 0.9),
     MasterVolume: 0.42,
   };
-  let output = renamePigmentsPreset(seedText, preset.name);
+  let output = renamePigmentsPreset(seedText, preset.name, undefined, !preset.nativeRecipe);
   const category = {
     pad: { type: "Pad", subtype: "Atmosphere", characteristics: "Characteristics,Long|Wide;Genres,Ambient|Cinematic;Styles,Evolving|Deep;" },
     pluck: { type: "Keys", subtype: "Plucked", characteristics: "Characteristics,Short;Genres,Ambient|Cinematic;Styles,Melodic|Modern;" },
@@ -352,6 +353,7 @@ export function applyGeneratedPresetToPigments(seed, preset) {
     output = replaceNamedString(output, "Type", category.type);
     output = replaceNamedString(output, "Subtype", category.subtype);
     output = replaceNamedString(output, "Characteristics", category.characteristics);
+    if (preset.nativeRecipe) return shapePigments(output, preset, tuning, category, parseHeaderStrings(output).author.end);
   }
   for (const [key, value] of Object.entries(mappings)) {
     output = setPigmentsParameter(output, key, value);
@@ -368,8 +370,31 @@ function strategyValue(strategy, zone) {
   return 0;
 }
 
-export function generatePigmentsPresetVariants({ accurate = true, sourcePreset, strategy, variationSeed = 0, focused = false }) {
-  const sourceName = sourcePreset.summary?.name || "Pigments Preset";
+export function generatePigmentsPresetVariants({ accurate = true, nativeRecipe = accurate, settingsVersion = 5, sourcePreset, strategy, variationSeed = 0, focused = false }) {
+  if (nativeRecipe) {
+    const options = {};
+    const fields = pigmentFields(sourcePreset.presetText);
+    const sourceName = sourcePreset.summary?.name || displayName(parseHeaderStrings(sourcePreset.presetText).name.value);
+    const source = sourcePreset.variationSourceKey ?? sourcePreset.fileName;
+    return nativeVariations({
+      controls: pigmentControls(fields, settingsVersion), roles: MUTATION_ROLES, options, strategy,
+      rngFor: role => createRng(hashString(`pigments:${source}:${variationSeed}:${role}`)),
+      build(role, edits) {
+        const name = pigmentName(sourceName, " " + (role.nameSuffix ?? role.suffix));
+        const values = Object.fromEntries(edits.map(e => [e.key, e.next]));
+        const text = writeFields(sourcePreset.presetText, fields, values);
+        return {
+          format: "pigments", name, role, roleLabel: role.label, nativeRecipe: true,
+          groupKey: role.groupKey ?? "free", groupLabel: role.groupLabel ?? "Free Variants",
+          groupDescription: role.groupDescription, variationDirection: options.direction, componentLocks: options.locks,
+          description: `${role.label} Pigments variation with ${edits.length} bounded parameter changes.`,
+          presetText: renamePigmentsPreset(text, name), changedParameters: Object.keys(values), changedCount: edits.length,
+        };
+      },
+    });
+  }
+  const sourceName = sourcePreset.entryName ? parseHeaderStrings(sourcePreset.presetText).name.value
+    : sourcePreset.summary?.name || "Pigments Preset";
   return MUTATION_ROLES.map((role, index) => {
     const rng = createRng(hashString(`pigments:${sourcePreset.variationSourceKey ?? sourcePreset.fileName}:${role.key}:${JSON.stringify(strategy)}:${variationSeed}`));
     const amount = clamp(strategy.amount ?? 0.45) * role.multiplier;
@@ -409,7 +434,7 @@ export function generatePigmentsPresetVariants({ accurate = true, sourcePreset, 
       if (readPigmentsParameter(presetText, key) !== current) changedParameters.push(key);
     }
     const name = `${sourceName} ${role.suffix}`.slice(0, 64);
-    presetText = renamePigmentsPreset(presetText, name);
+    presetText = renamePigmentsPreset(presetText, name, undefined, true);
     return {
       format: "pigments",
       name,

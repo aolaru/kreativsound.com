@@ -23,7 +23,7 @@ decoding="async"
 />
 </figure>
 <p>Preset Mutator works best when you treat Audio to Preset mode like a fast sketch tool. Give it one short source sound, keep the input simple, and let it produce three starting presets you can refine from there.</p>
-<p>Vital export is stable. Serum 2 and Arturia Pigments are available as beta targets in both Free and Pro.</p>
+<p>Vital, Serum 2 and Arturia Pigments exports are stable in both Free and Pro.</p>
 
 <h2>1. Use one clear source sound</h2>
 <p>Open Audio to Preset, select the synth you own, and load one short pad, pluck, bass note, drone, or texture. Avoid a full mix: the source should have one clear identity.</p>

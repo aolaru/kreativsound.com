@@ -245,6 +245,39 @@ try {
       assert.equal(native.subarray(0, synth === "serum2" ? 8 : 2).toString(), synth === "serum2" ? "XferJson" : "PK");
       const settings = await download(save);
       assert.equal(JSON.parse(settings).settings.synth, synth);
+      assert.equal(JSON.parse(settings).settingsVersion, 5);
+      await page.locator('[data-synth-target="vital"]').click();
+      assert.equal(JSON.parse(await download(save)).settingsVersion, pro ? 2 : 3);
+      await page.locator(`[data-synth-target="${synth}"]`).click();
+      assert.deepEqual(await download(first), native);
+      if (synth === "pigments") {
+        const darker = async () => {
+          if (pro) {
+            const group = page.locator(".pm-group");
+            const label = (await group.locator("option").allTextContents()).find(text => text.startsWith("Darker"));
+            await group.selectOption({ label });
+          }
+          const card = page.locator(".preset-card:visible").filter({ has: page.locator(".pm-role", { hasText: "Darker" }) }).first();
+          const data = await download(card.locator(".download-button"));
+          if (pro) await page.locator(".pm-group").selectOption({ index: 0 });
+          return data;
+        };
+        const revised = await darker();
+        const v4 = { ...JSON.parse(settings), settingsVersion: 4 };
+        await open(input, Buffer.from(JSON.stringify(v4)));
+        await page.getByText(pro ? "Saved Pro batch reopened." : "Saved variation reopened.").waitFor();
+        assert.deepEqual(JSON.parse(await download(save)), v4);
+        assert.deepEqual(await download(first), native);
+        assert.notDeepEqual(await darker(), revised);
+        await open(input, settings);
+        await page.getByText(pro ? "Saved Pro batch reopened." : "Saved variation reopened.").waitFor();
+        assert.deepEqual(await darker(), revised);
+      }
+      const previous = { ...JSON.parse(settings), settingsVersion: pro ? 2 : 3 };
+      await open(input, Buffer.from(JSON.stringify(previous)));
+      await page.getByText(pro ? "Saved Pro batch reopened." : "Saved variation reopened.").waitFor();
+      assert.notDeepEqual(await download(first), native);
+      assert.deepEqual(JSON.parse(await download(save)), previous);
       await open(input, settings);
       await page.getByText(pro ? "Saved Pro batch reopened." : "Saved variation reopened.").waitFor();
       assert.deepEqual(await download(first), native);
@@ -260,7 +293,30 @@ try {
       await open(input, saved);
       await page.getByText(pro ? "Saved Pro batch reopened." : "Saved variation reopened.").waitFor();
       assert.deepEqual(await download(first), mutated);
-      console.log("PASS", edition, synth, "Scratch and imported Preset downloads survive settings round trips");
+      assert.equal(JSON.parse(saved).settingsVersion, synth === "pigments" ? 5 : 4);
+
+      await page.goto(origin + "/" + edition + "/audio/");
+      await source("audio");
+      await page.locator("#analysis-passage").waitFor();
+      await page.locator("#synth-select").selectOption(synth);
+      await page.locator("#passage-start").fill(".55");
+      await page.locator("#passage-end").fill(".95");
+      await page.locator(".mutator-suite-action").click();
+      const clip = await download(first);
+      const audioSettings = await download(save);
+      assert.equal(JSON.parse(audioSettings).settingsVersion, 5);
+      assert.deepEqual(JSON.parse(audioSettings).settings.passage, { start: .55, end: .95 });
+      if (synth === "serum2") {
+        const original = { ...JSON.parse(audioSettings), settingsVersion: 4 };
+        await open(input, Buffer.from(JSON.stringify(original)));
+        await page.getByText(pro ? "Saved Pro batch reopened." : "Saved variation reopened.").waitFor();
+        assert.deepEqual(JSON.parse(await download(save)), original);
+        assert.notDeepEqual(await download(first), clip);
+      }
+      await open(input, audioSettings);
+      await page.getByText(pro ? "Saved Pro batch reopened." : "Saved variation reopened.").waitFor();
+      assert.deepEqual(await download(first), clip);
+      console.log("PASS", edition, synth, "Scratch, Preset and selected Audio downloads survive settings round trips");
     }
   }
   for (const pro of [false, true]) {

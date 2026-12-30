@@ -34,10 +34,10 @@ export function synthTargetDetails(synth) {
     return { name: "Surge XT", extension: ".fxp", badge: "SURGE XT", beta: true };
   }
   if (synth === "serum2") {
-    return { name: "Serum 2", extension: ".SerumPreset", badge: "SERUM 2", beta: true };
+    return { name: "Serum 2", extension: ".SerumPreset", badge: "SERUM 2", beta: false };
   }
   if (synth === "pigments") {
-    return { name: "Arturia Pigments", extension: ".pgtx", badge: "PIGMENTS", beta: true };
+    return { name: "Arturia Pigments", extension: ".pgtx", badge: "PIGMENTS", beta: false };
   }
   return { name: "Vital", extension: ".vital", badge: "VITAL", beta: false };
 }

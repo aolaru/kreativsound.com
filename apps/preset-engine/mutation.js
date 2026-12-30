@@ -172,6 +172,7 @@ export function pigmentsZone(key, zone) {
 }
 
 export function summarizeVariantFocus(variant) {
+  if (variant.directionUnavailable) return "This direction has no available controls. Other unlocked settings varied instead.";
   if (!variant.changedParameters.length) return "Source settings unchanged. Try increasing intensity or choosing a different source.";
   const changed = variant.changedParameters.join(" ").toLowerCase();
   const role = variant.role.groupKey ?? variant.role.key.replace(/-\d+$/, "");

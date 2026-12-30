@@ -475,14 +475,15 @@ async function checkPigmentsEngine() {
   const variants = generatePigmentsPresetVariants({ sourcePreset: roundTrip, strategy, variationSeed: 2 });
   assert(variants.length === 3, `Pigments engine: expected 3 mutation variants, found ${variants.length}`);
   assert(variants.every((variant) => variant.changedParameters.length >= 16), "Pigments engine: mutation variants should change useful parameters");
-  assert(variants.every((variant) => variant.changedParameters.some((key) => /FM|ClusterDW|Waveshaper_Drive/.test(key))), "Pigments engine: dirt controls should reach safe harmonic drive parameters");
+  assert(variants.every((variant) => variant.changedParameters.some((key) => /FM|ClusterDW|Waveshaper_Drive/.test(key))), "Pigments engine: dirt controls should reach active drive parameters");
 
   const focused = generatePigmentsPresetVariants({ sourcePreset: roundTrip, strategy, variationSeed: 2, focused: true });
   assert(focused[1].changedParameters.includes("Filter1_Cutoff") &&
-    focused[1].changedParameters.some(key => key.endsWith("_Tilt")),
+    focused[1].changedParameters.some(key => key.includes("_VA3Osc_")) &&
+    !focused[1].changedParameters.some(key => key.includes("HarmonicOsc")),
     "Pigments focused Darker variant should change both filter and oscillator");
   assert(focused[2].changedParameters.includes("LFO1_RateUnSynced") &&
-    focused[2].changedParameters.some(key => key.endsWith("FormDepth")),
+    focused[2].changedParameters.includes("Modulations_F1 Cutoff_LFO 1_Amount"),
     "Pigments focused More Motion should change both rate and depth");
   for (const variant of [...variants, ...focused]) {
     const variantBytes = buildPigmentsBank(variant.presetText, variant.name);

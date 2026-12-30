@@ -3,7 +3,7 @@ import { buildSurgeScratchPack, surgeScratchOctave, surgeScratchReadings } from 
 import { writeSurgeProgram } from "../../preset-engine/surge-format.js";
 import { scratchCharacter, editCharacter } from "../../preset-engine/character.js";
 import { mountCharacter, mountWorkspace, renderResults } from "/preset-workspace.js";
-import { generatedParameters } from "../../preset-engine/generated.js";
+import { generatedParameters, targetPack, targetPreset } from "../../preset-engine/generated.js";
 import { mountProBatch } from "./pro-batch.js";
 import { PresetMutatorKnob } from "./preset-mutator-knob.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
@@ -222,9 +222,9 @@ function renderPresets(presets) {
   const synth = displayedSynth();
   renderResults({
     batch: proBatch,
-    items: presets, synth: synthTargetDetails(synth),
+    items: presets, display: preset => targetPreset(preset, synth), synth: synthTargetDetails(synth),
     parameters: preset => preset.synth === "surge-xt" ? surgeScratchReadings(preset)
-      : preset.accurate ? generatedParameters(preset, synth) : preset.parameters,
+      : preset.accurate ? generatedParameters(targetPreset(preset, synth), synth) : preset.parameters,
     download: downloadPreset,
     report: (card, preset) => diagnostics.bindResult(card, preset, { synth }),
   });
@@ -289,6 +289,7 @@ async function buildPresetBlob(preset, synth = displayedSynth()) {
   if (preset.synth === "surge-xt") {
     return { fileName: preset.downloadName, blob: new Blob([writeSurgeProgram(preset)], { type: "application/octet-stream" }) };
   }
+  preset = targetPreset(preset, synth);
   if (synth === "serum2") {
     return createSerum2PresetBlob(await loadSerumSeedPreset(), preset);
   }
@@ -406,7 +407,7 @@ function generateBatch(seed, variationOptions, restored) {
       count: PRO_PACK_COUNT, rngFor: key => createRng(hashString(key)), nameFile: sanitizeFileName,
       scale: directionScale(variationOptions), locks: variationOptions.locks,
     })
-    : buildScratchProPack(profile, seed, { ...variationOptions, accurate: restored?.settingsVersion !== 1 }).map(preset => ({ ...preset, synth }));
+    : targetPack(buildScratchProPack, profile, seed, { ...variationOptions, accurate: restored?.settingsVersion !== 1, nativeRecipe: !restored || restored.settingsVersion >= 4, settingsVersion: restored?.settingsVersion ?? 5 }).map(preset => ({ ...preset, synth }));
   diagnostics.capture(state.presets, { synth: elements.synthSelect.value, seed, profile, variationOptions }, { buildPreset: buildPresetBlob });
   proBatch.capture(seed, variationOptions, restored);
   renderPresets(state.presets);
@@ -502,7 +503,7 @@ function syncSynthTargetUi(announce = false) {
   renderProfile(currentProfile());
   renderPresets(state.presets);
   if (announce) {
-    updateStatus(synth.beta ? `${synth.name} beta target selected.` : "Vital target selected.");
+    updateStatus(`${synth.name}${synth.beta ? " beta" : ""} target selected.`);
   }
 }
 

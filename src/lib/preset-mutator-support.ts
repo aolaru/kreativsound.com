@@ -1,8 +1,8 @@
 // Keep the current marketing support matrix shared between both detail pages.
 export const presetMutatorFormats = [
   { synth: "Vital", extension: ".vital", free: "Stable", pro: "Stable" },
-  { synth: "Serum 2", extension: ".SerumPreset", free: "Beta", pro: "Beta" },
-  { synth: "Arturia Pigments", extension: ".pgtx", free: "Beta", pro: "Beta" }
+  { synth: "Serum 2", extension: ".SerumPreset", free: "Stable", pro: "Stable" },
+  { synth: "Arturia Pigments", extension: ".pgtx", free: "Stable", pro: "Stable" }
 ];
 
 export const presetMutatorActivation = {

@@ -10,6 +10,12 @@ export function generatedParameters(preset, synth = "vital") {
   const m = preset.parameterMap;
   const cutoff = m.filter_1_cutoff;
   if (synth === "pigments") {
+    if (preset.nativeRecipe) return [
+      ["Filter Cutoff", percent(preset.pigmentsCutoff ?? limit(.53 + .44 * cutoff / 127, .04, .94))],
+      ["Env Attack", percent(limit(m.env_1_attack * .76, 0, .82))],
+      ["Env Release", percent(limit(m.env_1_release * .78, .03, .94))],
+      ["Env Sustain", percent(limit(m.env_1_sustain, .08, 1))],
+    ];
     return [
       ["Filter Cutoff", percent(limit(cutoff / 127, .04, .94))],
       ["Env Attack", percent(limit(m.env_1_attack, 0, .82))],
@@ -87,4 +93,72 @@ export function finishVitalSettings(settings, preset, cleanSeed) {
     settings.lfo_1_sync = 0;
     settings.lfo_1_frequency = -3 + 4 * motion;
   }
+}
+
+// Apply intensity after architecture changes and direction offsets. The same
+// fixed reference is used for zero intensity, regardless of the pack seed.
+export function nativeIntensity(preset, reference, amount) {
+  const mix = limit(amount ?? .5);
+  const base = reference.parameterMap;
+  const map = { ...base };
+  for (const [key, value] of Object.entries(preset.parameterMap)) {
+    if (Number.isFinite(value)) {
+      const start = base[key] ?? 0;
+      map[key] = start + (value - start) * mix;
+    }
+  }
+  // Reserve a usable band for dark material even with the Pro bass map.
+  map.filter_1_cutoff = 38 + .63 * map.filter_1_cutoff;
+  const dark = preset.roleLabel === "Darker";
+  const spread = mix * (preset.variationDirection === "stay-close" ? .35 : 1);
+  if (!preset.componentLocks?.filters) {
+    if (dark) {
+      map.filter_1_cutoff = Math.max(32, map.filter_1_cutoff - 15 * spread);
+      map.filter_1_drive = Math.min(map.filter_1_drive, base.filter_1_drive * (1 - .25 * spread));
+    }
+    if (preset.roleLabel === "Brighter") map.filter_1_cutoff = Math.min(115, map.filter_1_cutoff + 10 * spread);
+  }
+  // The noise layer can bypass the low-pass filter in a native patch.
+  if (dark && !preset.componentLocks?.oscillators) {
+    map.noise_level = Math.min(map.noise_level, base.noise_level * (1 - spread) ** 2);
+  }
+  const result = { ...preset, parameterMap: map, nativeRecipe: true };
+  // Pigments has a narrower usable cutoff range. Keep its extra roll-off
+  // separate so Serum and the Pro diversity decisions stay unchanged.
+  if (dark && spread) {
+    result.pigmentsDarkness = spread;
+    if (!preset.componentLocks?.filters) {
+      result.pigmentsCutoff = limit(.53 + .44 * map.filter_1_cutoff / 127 - .11 * spread, .54, .94);
+    }
+  }
+  if (!mix) {
+    result.roleLabel = "Baseline";
+    result.summary = reference.summary;
+  }
+  return prepareGenerated(result);
+}
+
+// A set can be retargeted after generation. Keep Vital's exact recipe and
+// pair it by index with the new native recipe, including any Pro retries.
+export function targetPack(build, profile, seed, options) {
+  const vital = build(profile, seed, { ...options, nativeRecipe: false });
+  if (!options.nativeRecipe) return vital;
+  const native = build(profile, seed, options);
+  return vital.map((preset, i) => {
+    const nativePreset = { ...native[i], name: preset.name };
+    if (options.settingsVersion === 4) {
+      // A locked Pro filter is rebuilt from the baseline on export.
+      nativePreset.settingsVersion = 4;
+      if (nativePreset.variationReference) {
+        nativePreset.variationReference = { ...nativePreset.variationReference, settingsVersion: 4 };
+      }
+      delete nativePreset.pigmentsCutoff;
+      delete nativePreset.pigmentsDarkness;
+    }
+    return { ...preset, nativePreset };
+  });
+}
+
+export function targetPreset(preset, synth) {
+  return preset.nativePreset && (synth === "serum2" || synth === "pigments") ? preset.nativePreset : preset;
 }

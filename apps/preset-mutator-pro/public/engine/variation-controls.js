@@ -81,7 +81,7 @@ export function shapeForDirection(base, shaped, index, options) {
   return output;
 }
 
-export function finishGeneratedVariant(candidate, reference, rawOptions, index) {
+export function finishGeneratedVariant(candidate, reference, rawOptions, index, native = false) {
   const options = normalizeVariationOptions(rawOptions);
   const preset = { ...candidate, parameterMap: { ...candidate.parameterMap }, variationDirection: options.direction };
   if (options.direction === "reimagine") {
@@ -95,7 +95,9 @@ export function finishGeneratedVariant(candidate, reference, rawOptions, index) 
   if (hasLocks || options.direction === "stay-close") preset.templateFile = reference.templateFile;
   if (hasLocks) {
     for (const key of new Set([...Object.keys(preset.parameterMap), ...Object.keys(reference.parameterMap)])) {
-      if (!isComponentLocked(key, options) && !/^(lfo_|macro_control_)/.test(key)) continue;
+      // The native mappers use this value for the filter LFO only.
+      const locked = native && key === "chorus_feedback" ? options.locks.filters : isComponentLocked(key, options);
+      if (!locked && !/^(lfo_|macro_control_)/.test(key)) continue;
       if (Object.hasOwn(reference.parameterMap, key)) preset.parameterMap[key] = reference.parameterMap[key];
       else delete preset.parameterMap[key];
     }
@@ -124,10 +126,10 @@ export function restoreLockedVitalComponents(settings, reference, locks) {
   }
 }
 
-export function restoreLockedSerumComponents(data, reference, locks) {
+export function restoreLockedSerumComponents(data, reference, locks, native = false) {
   for (const key of new Set([...Object.keys(data), ...Object.keys(reference)])) {
     const modulation = /^(ModSlot\d+$|LFO\d+$|Macro\d+$|lfoPointModAssignments$)/.test(key);
-    if (!locks[serumComponent(key)] && !modulation) continue;
+    if (!locks[serumComponent(key)] && !(modulation && (!native || locks.filters))) continue;
     if (Object.hasOwn(reference, key)) data[key] = structuredClone(reference[key]);
     else delete data[key];
   }

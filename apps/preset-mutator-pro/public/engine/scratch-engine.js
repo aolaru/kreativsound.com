@@ -1,5 +1,5 @@
 import { scratchCharacter } from "../../../preset-engine/character.js";
-import { guideProfile, prepareGenerated } from "../../../preset-engine/generated.js";
+import { guideProfile, nativeIntensity, prepareGenerated } from "../../../preset-engine/generated.js";
 import { buildDiversePack, clamp, familyLabel, lerp, noteName, titleCase, vary } from "./common.js";
 import { chooseVelvetTemplate } from "./velvet-template-library.js";
 import { directionScale, finishGeneratedVariant, normalizeVariationOptions, shapeForDirection } from "./variation-controls.js";
@@ -234,13 +234,17 @@ export function buildScratchProPack(profile, generationSeed = 0, rawOptions = {}
   if (rawOptions.accurate !== false) profile = { ...profile, accurate: true, baseProfile: profile, directionScale: directionScale(options) };
   const reference = mapScratchProfileToVital({ ...profile, generationSeed: 0, topology: "foundation" }, 0, "Baseline", 0);
   if (profile.accurate) prepareGenerated(reference);
+  const native = profile.accurate && rawOptions.nativeRecipe !== false;
+  const baseline = native ? nativeIntensity(reference, reference, 0) : reference;
   return buildDiversePack(SCRATCH_PRO_PACK_COUNT, (index, retry) => {
     const seededProfile = { ...profile, generationSeed: generationSeed + retry * 7919 };
     const recipe = PRO_RECIPES[index % PRO_RECIPES.length];
     const topology = PRO_TOPOLOGIES[Math.floor(index / PRO_RECIPES.length) % PRO_TOPOLOGIES.length];
     const shaped = shapeForDirection(profile, { ...shapeScratchProfile(seededProfile, recipe, index), topology }, index, options);
     const candidate = mapScratchProfileToVital(shaped, index, recipe.role, 1.15 * directionScale(options));
-    const preset = finishGeneratedVariant(candidate, reference, options, index);
+    const preset = finishGeneratedVariant(candidate, reference, options, index, native);
+    if (native && preset.variationReference) preset.variationReference = baseline;
+    if (native) return nativeIntensity(preset, reference, profile.mutationAmount);
     return profile.accurate ? prepareGenerated(preset) : preset;
   }, options.direction === "stay-close" ? 0.003 : 0.01);
 }

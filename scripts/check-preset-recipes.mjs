@@ -1,4 +1,5 @@
-import { generatedParameters } from "../apps/preset-engine/generated.js";
+import { generatedParameters, targetPack, targetPreset } from "../apps/preset-engine/generated.js";
+import { pigmentFields } from "../apps/preset-engine/pigments.js";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -54,6 +55,138 @@ export async function checkRecipes(edition) {
   ] : ["57643aa0a0657f0bf37104f6501417e70e7994385e46a116c078260671c410b4"];
   const fingerprint = hash.digest("hex");
   assert(legacy.includes(fingerprint), `Unexpected legacy native exports ${fingerprint}`);
+
+  const previous = scratchPack(scratchProfile, 1, { nativeRecipe: false })[0];
+  const oldSerum = serum.buildGeneratedSerum2Document(serumSource, previous);
+  assert.equal(oldSerum.metadata.version, 5);
+  assert.equal(oldSerum.data.ModSlot0.source[0], 16);
+  assert("kParamDetuneWid" in oldSerum.data.Oscillator0.plainParams);
+  assert(pigments.applyGeneratedPresetToPigments(presetText, previous).includes("A Random bleepy SFX."));
+
+  for (const [build, profile] of [[scratchPack, scratchProfile], [audioPack, audioProfile]]) {
+    const baseline = build({ ...profile, mutationAmount: 0 }, 7);
+    const nativeData = model => serum.applyGeneratedPresetToSerum2(serumSource.data, model);
+    const pgData = model => pigments.applyGeneratedPresetToPigments(presetText, { ...model, name: "Probe" });
+    const reference = baseline[0];
+    for (const candidate of [...baseline, build({ ...profile, mutationAmount: 0 }, 83)[1]]) {
+      assert.deepEqual(nativeData(candidate), nativeData(reference));
+      assert.equal(pgData(candidate), pgData(reference));
+    }
+    const recipe = settingsVersion => targetPack(build, profile, 7, { nativeRecipe: true, settingsVersion });
+    const old = recipe(4);
+    const current = recipe(5);
+    const darkIndex = current.findIndex(item => targetPreset(item, "pigments").roleLabel === "Darker");
+    assert(darkIndex >= 0);
+    for (const index of [0, darkIndex]) {
+      const earlier = targetPreset(old[index], "pigments");
+      const updated = targetPreset(current[index], "pigments");
+      assert.deepEqual(nativeData(updated), nativeData(earlier));
+      if (!index) {
+        assert.equal(pgData(updated), pgData(earlier));
+        continue;
+      }
+      const before = pigmentFields(pgData(earlier));
+      const after = pigmentFields(pgData(updated));
+      assert.equal(before.get("MasterVolume").value, after.get("MasterVolume").value);
+      for (const key of ["Filter1_Cutoff", "Filter1_Resonance", "Modulations_F1 Cutoff_LFO 1_Amount"]) {
+        assert(after.get(key).value < before.get(key).value, key);
+      }
+      assert.equal(generatedParameters(updated, "pigments")[0][1], Math.round(after.get("Filter1_Cutoff").value * 100) + "%");
+      for (const key of ["Engine1_VA3Osc_FMGain", "Engine1_VA3Osc_NoiseGain"]) {
+        assert(after.get(key).value <= before.get(key).value);
+      }
+    }
+    const generated = build(profile, 7);
+    assert.equal(new Set(generated.map(item => JSON.stringify(nativeData(item)))).size, generated.length);
+    assert.equal(new Set(generated.map(pgData)).size, generated.length);
+    const model = generated[0];
+    const doc = serum.buildGeneratedSerum2Document(serumSource, model);
+    const data = doc.data;
+    for (const key of ["presetName", "presetAuthor", "presetDescription", "version", "tags"]) {
+      assert.deepEqual(data[key], doc.metadata[key]);
+    }
+    for (const i of [0, 1]) {
+      const osc = data["Oscillator" + i].plainParams;
+      assert(!("kParamDetuneWid" in osc));
+      assert.equal(osc.kParamUnisonStereo, osc.kParamUnison > 1 ? model.parameterMap["osc_" + (i + 1) + "_stereo_spread"] * 100 : 0);
+    }
+    assert([0, 1].includes(data.VoiceFilter0.plainParams.kParamKeyTrack));
+    assert.deepEqual([0, 1, 2, 3, 4].map(i => data["ModSlot" + i].source[0]), [6, 25, 26, 27, 28]);
+    assert(data.FXRack0.FX[0].FXDelay && data.FXRack0.FX[1].FXReverb);
+    assert(data.Global0.plainParams.kParamMasterVolume <= .35);
+    const pg = pgData(model);
+    assert(!pg.includes("A Random bleepy SFX."));
+    const fields = pigmentFields(pg);
+    assert.equal(fields.get("Engine2_VA3Osc_Osc1Range").value, .5);
+    assert.equal(fields.get("FX_BusSend_Bypass").value, 1);
+    assert(fields.get("FX1_Dry_Wet").value > 0 && fields.get("FX2_Dry_Wet").value > 0);
+    assert(fields.get("Modulations_F1 Cutoff_LFO 1_Amount").value > .5);
+    assert.equal(pigments.summarizePigmentsPreset(pg).modulationCount, 5);
+    for (const [key, field] of fields) {
+      if (key.startsWith("Modulations_") && /Octave|Fine|Pitch/.test(key)) assert.equal(field.value, .5, key);
+    }
+  }
+  // Check real Scratch/Audio exports, including the filter copied from
+  // a locked Pro baseline. Version 4 must keep the original switch.
+  for (const [build, profile] of [
+    [scratchPack, scratch.buildScratchProfile({ family: "pad", register: "high", mood: "dark" })],
+    [audioPack, audio.buildAudioProfile({ ...analysis, pitchHz: 880 }, { inputMode: "pad" })],
+  ]) {
+    for (const locks of pro ? [{}, { filters: true }] : [{}]) {
+      const exportDark = settingsVersion => {
+        const pack = targetPack(build, profile, 7, { nativeRecipe: true, settingsVersion, locks });
+        const model = pack.map(item => targetPreset(item, "serum2")).find(item => item.roleLabel === "Darker");
+        return serum.applyGeneratedPresetToSerum2(serumSource.data, model);
+      };
+      const original = exportDark(4);
+      const revised = exportDark(5);
+      assert(revised.Oscillator0.plainParams.kParamOctave >= 0);
+      assert.equal(original.VoiceFilter0.plainParams.kParamKeyTrack, 0);
+      assert.equal(revised.VoiceFilter0.plainParams.kParamKeyTrack, 1);
+      original.VoiceFilter0.plainParams.kParamKeyTrack = 1;
+      assert.deepEqual(revised, original);
+    }
+  }
+  const generatedSource = pigments.applyGeneratedPresetToPigments(presetText, scratchPack(scratchProfile, 1)[0]);
+  const sourceFields = pigmentFields(generatedSource);
+  const variants = settingsVersion => pigments.generatePigmentsPresetVariants({ ...input, settingsVersion,
+    sourcePreset: { presetText: generatedSource, fileName: "probe.pgtx" } });
+  const earlier = variants(4);
+  const updated = variants(5);
+  assert.equal(earlier[0].presetText, updated[0].presetText);
+  const darker = updated.filter(item => (item.role.groupKey ?? item.role.key) === "darker");
+  assert(darker.length);
+  for (const item of darker) {
+    const result = pigmentFields(item.presetText);
+    assert(result.get("Filter1_Cutoff").value < sourceFields.get("Filter1_Cutoff").value);
+    for (const key of ["Filter1_Resonance", "Engine1_VA3Osc_NoiseGain", "Engine1_VA3Osc_FMGain",
+      "Modulations_F1 Cutoff_LFO 1_Amount"]) {
+      assert(result.get(key).value <= sourceFields.get(key).value, key);
+    }
+  }
+  const longName = "Écho 🌗".repeat(12) + " 32";
+  const named = pigments.renamePigmentsPreset(presetText, longName);
+  const bank = await pigments.parsePigmentsBank(pigments.buildPigmentsBank(named, longName));
+  assert(bank.summary.name.endsWith(" 32") && !bank.summary.name.includes("�"));
+  assert(bank.entryName.endsWith(bank.summary.name));
+  assert(Buffer.byteLength(bank.summary.name) <= 64);
+  assert(!bank.summary.scalarKeys.some(k => /^(FX7_|Engine1_HarmonicOsc)/.test(k)));
+  const shared = serum.buildGeneratedSerum2Document(serumSource, scratchPack(scratchProfile, 1)[0]);
+  shared.data.ModSlot5 = { ...structuredClone(shared.data.ModSlot0), destModuleTypeString: "Oscillator", destModuleParamName: "kParamOctave" };
+  shared.data.Oscillator0.plainParams.kParamDetuneWid = 46;
+  shared.data.Oscillator0.plainParams.kParamUnisonStereo = -55;
+  const edits = serum.generateSerum2PresetVariants({ ...input, sourcePreset: shared });
+  for (const item of edits) {
+    assert.deepEqual(item.data.LFO0, shared.data.LFO0);
+    assert.deepEqual(item.data.ModSlot5, shared.data.ModSlot5);
+    assert.equal(item.data.Oscillator0.plainParams.kParamDetuneWid, 46);
+    assert(item.data.Oscillator0.plainParams.kParamUnisonStereo < 0);
+  }
+  assert(edits.some(item => item.data.Oscillator0.plainParams.kParamUnisonStereo !== -55));
+  const limited = { ...shared, data: { VoiceFilter0: { plainParams: { kParamEnable: 1, kParamFreq: .03 } } } };
+  const neutral = serum.generateSerum2PresetVariants({ ...input, sourcePreset: limited });
+  assert(neutral.some(item => item.directionUnavailable));
+  assert.equal(new Set(neutral.map(item => item.data.VoiceFilter0.plainParams.kParamFreq)).size, neutral.length);
 
   for (const pack of [scratchPack(scratchProfile, 1), audioPack(audioProfile, 1)]) {
     const closest = pack[0].parameterMap;

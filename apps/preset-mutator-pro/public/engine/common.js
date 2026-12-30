@@ -34,10 +34,10 @@ export function synthTargetDetails(synth) {
     return { name: "Surge XT", extension: ".fxp", badge: "SURGE XT", beta: true };
   }
   if (synth === "serum2") {
-    return { name: "Serum 2", extension: ".SerumPreset", badge: "SERUM 2", beta: true };
+    return { name: "Serum 2", extension: ".SerumPreset", badge: "SERUM 2", beta: false };
   }
   if (synth === "pigments") {
-    return { name: "Arturia Pigments", extension: ".pgtx", badge: "PIGMENTS", beta: true };
+    return { name: "Arturia Pigments", extension: ".pgtx", badge: "PIGMENTS", beta: false };
   }
   return { name: "Vital", extension: ".vital", badge: "VITAL", beta: false };
 }
@@ -161,6 +161,18 @@ function mutationDistance(left, right) {
 }
 
 export function presetParameterDistance(left, right) {
+  if (left.nativeRecipe && right.nativeRecipe) {
+    // Compare controls shared by both native exporters, after mix limits.
+    // A different Vital template alone doesn't change the native sound.
+    const project = ({ parameterMap: m, familyKey }) => [
+      m.osc_1_level, m.osc_2_level, m.filter_1_cutoff / 127, m.filter_1_resonance,
+      m.filter_1_drive / 4, m.chorus_feedback, m.env_1_attack, m.env_1_decay,
+      m.env_1_sustain, m.env_1_release, Math.min(.22, m.delay_dry_wet),
+      Math.min(familyKey === "bass" ? .12 : .34, m.reverb_dry_wet),
+    ];
+    const other = project(right);
+    return Math.max(...project(left).map((value, i) => Math.abs(value - other[i])));
+  }
   if (left.accurate && right.accurate && left.data && right.data) return mutationDistance(left, right);
   if (left.topology !== right.topology) {
     return 1;

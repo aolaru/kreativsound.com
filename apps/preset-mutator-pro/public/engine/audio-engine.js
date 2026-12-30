@@ -1,4 +1,4 @@
-import { guideProfile, prepareGenerated } from "../../../preset-engine/generated.js";
+import { guideProfile, nativeIntensity, prepareGenerated } from "../../../preset-engine/generated.js";
 import { buildDiversePack, clamp, familyLabel, formatHz, lerp, noteName, vary } from "./common.js";
 import { chooseVelvetTemplate } from "./velvet-template-library.js";
 import { directionScale, finishGeneratedVariant, normalizeVariationOptions, shapeForDirection } from "./variation-controls.js";
@@ -289,6 +289,8 @@ export function buildAudioProPack(profile, generationSeed = 0, rawOptions = {}) 
   if (rawOptions.accurate !== false) profile = { ...profile, accurate: true, baseProfile: profile, directionScale: directionScale(options) };
   const reference = mapAudioProfileToVital({ ...profile, generationSeed: 0, topology: "foundation" }, 0, { amountScale: 0, roleLabel: "Baseline" });
   if (profile.accurate) prepareGenerated(reference);
+  const native = profile.accurate && rawOptions.nativeRecipe !== false;
+  const baseline = native ? nativeIntensity(reference, reference, 0) : reference;
   const recipes = [
     { role: "Closest", brightness: -0.02, movement: -0.02, spread: 0.04, amountScale: 0.85 },
     { role: "Closest", brightness: 0.03, width: 0.04, spread: 0.04, amountScale: 0.85 },
@@ -317,7 +319,9 @@ export function buildAudioProPack(profile, generationSeed = 0, rawOptions = {}) 
       amountScale: (recipe.amountScale ?? 1) * directionScale(options),
       roleLabel: recipe.role,
     });
-    const preset = finishGeneratedVariant(candidate, reference, options, index);
+    const preset = finishGeneratedVariant(candidate, reference, options, index, native);
+    if (native && preset.variationReference) preset.variationReference = baseline;
+    if (native) return nativeIntensity(preset, reference, profile.mutationAmount);
     return profile.accurate ? prepareGenerated(preset) : preset;
   }, options.direction === "stay-close" ? 0.003 : 0.01);
 }

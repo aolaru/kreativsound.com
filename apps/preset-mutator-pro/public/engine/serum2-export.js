@@ -45,7 +45,7 @@ export async function createSerum2PresetBlob(seedBytes, preset) {
 
 export async function createSerum2VariantBlob(variant) {
   const codecs = await loadCodecs();
-  const bytes = buildSerum2Container({ metadata: variant.metadata, data: variant.data }, codecs);
+  const bytes = buildSerum2Container(variant, codecs);
   return {
     fileName: variant.downloadName,
     blob: new Blob([bytes], { type: "application/octet-stream" }),

@@ -1,4 +1,4 @@
-import { guideProfile, prepareGenerated } from "../../../preset-engine/generated.js";
+import { guideProfile, nativeIntensity, prepareGenerated } from "../../../preset-engine/generated.js";
 import { clamp, familyLabel, formatHz, lerp, noteName, vary } from "./common.js";
 
 export const AUDIO_FREE_VARIANT_LIMIT = 3;
@@ -281,8 +281,9 @@ export function shapeAudioProfile(baseProfile, recipe, index, variationSeed = 0)
   };
 }
 
-export function buildAudioFreePack(profile, variationSeed = 0, { accurate = true } = {}) {
+export function buildAudioFreePack(profile, variationSeed = 0, { accurate = true, nativeRecipe = accurate } = {}) {
   if (accurate) profile = { ...profile, accurate, baseProfile: profile };
+  const reference = nativeRecipe ? mapAudioProfileToVital({ ...profile, architecture: "foundation" }, 0, { amountScale: 0, roleLabel: "Baseline" }) : null;
   const recipes = [
     { role: "Closest", brightness: -0.01, movement: -0.02, spread: 0.035, amountScale: 0.82 },
     { role: "Darker", brightness: -0.15, body: 0.06, movement: -0.03, spread: 0.04, amountScale: 0.9 },
@@ -292,10 +293,11 @@ export function buildAudioFreePack(profile, variationSeed = 0, { accurate = true
   return recipes.map((recipe, index) => {
     const architecture = architectureFor(profile.family, index, variationSeed);
     const shaped = { ...shapeAudioProfile(profile, recipe, index, variationSeed), architecture };
-    return mapAudioProfileToVital(shaped, index, {
+    const candidate = mapAudioProfileToVital(shaped, index, {
       amountScale: recipe.amountScale,
       roleLabel: recipe.role,
       variationSeed,
     });
+    return reference ? nativeIntensity(candidate, reference, profile.mutationAmount) : candidate;
   });
 }

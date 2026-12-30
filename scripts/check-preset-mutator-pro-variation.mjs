@@ -47,10 +47,23 @@ for (const [mode, build, profile] of [["scratch", buildScratchProPack, scratch],
     const nativeReference = applyParameterMapToPreset(seed, reference).settings;
     const serumReference = applyGeneratedPresetToSerum2(serum, reference);
     const pigmentsReference = pigmentScalars(applyGeneratedPresetToPigments(pigments, reference));
+    if (mask === 8) {
+      assert(pack.some(candidate => candidate.parameterMap.chorus_feedback !== reference.parameterMap.chorus_feedback),
+        "Locking effects alone must leave native filter movement available");
+    }
+    if ([7, 11, 13, 14].includes(mask)) {
+      assert.equal(new Set(pack.map(candidate => JSON.stringify(applyGeneratedPresetToSerum2(serum, candidate)))).size, 32);
+      assert.equal(new Set(pack.map(candidate => applyGeneratedPresetToPigments(pigments, { ...candidate, name: "Probe" }))).size, 32);
+    }
     for (const candidate of [pack[0], pack[15], pack[31], laterPack[20]]) {
       assert.equal(candidate.templateFile, reference.templateFile, "Locked components must not inherit a different template");
       assertLocked(applyParameterMapToPreset(seed, candidate).settings, nativeReference, vitalComponent, options, `${mode}: Vital lock mask ${mask}`);
-      assertLocked(applyGeneratedPresetToSerum2(serum, candidate), serumReference, serumComponent, options, `${mode}: Serum lock mask ${mask}`);
+      const serumData = applyGeneratedPresetToSerum2(serum, candidate);
+      assertLocked(serumData, serumReference, serumComponent, options, `${mode}: Serum lock mask ${mask}`);
+      if (options.locks.filters) {
+        assert.deepEqual(serumData.LFO0, serumReference.LFO0);
+        assert.deepEqual(serumData.ModSlot0, serumReference.ModSlot0);
+      }
       assertLocked(pigmentScalars(applyGeneratedPresetToPigments(pigments, candidate)), pigmentsReference, pigmentsComponent, options, `${mode}: Pigments lock mask ${mask}`);
     }
   }
@@ -77,7 +90,8 @@ for (const { format, source, build, native, classify } of sources) {
   const sourceNative = native(source);
   for (let mask = 0; mask < 16; mask += 1) {
     const options = normalizeVariationOptions({ direction: "reimagine", locks: Object.fromEntries(COMPONENTS.map((key, index) => [key, Boolean(mask & (1 << index))])) });
-    if (mask === 15) {
+    // The Pigments seed has dry inserts and zero send level.
+    if (mask === 15 || (format === "Pigments" && mask === 7)) {
       assert.throws(() => build({ sourcePreset: source, strategy, variationOptions: options }), /unlock/i);
       continue;
     }

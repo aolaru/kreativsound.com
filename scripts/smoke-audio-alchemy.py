@@ -106,7 +106,7 @@ def main() -> int:
             "Fine tune",
             "/preset-workspace.css",
             "Generate 3 Variants",
-            "Arturia Pigments (Beta)",
+            'value="pigments">Arturia Pigments</option>',
         ]:
             require(scratch_dom, needle, "/preset-mutator/scratch/", errors)
 
@@ -117,6 +117,15 @@ def main() -> int:
             require(worker, "/preset-mutator-diagnostic-core.js?v=surge-xt", edition + " offline cache", errors)
             for mode in ["", "mutate/", "audio/"]:
                 page = fetch_html(root + mode)
+                if mode == "mutate/":
+                    require(page, "Surge XT support is in beta.", edition + "/" + mode, errors)
+                else:
+                    for key, name in [("serum2", "Serum 2"), ("pigments", "Arturia Pigments")]:
+                        require(page, f'<option value="{key}">{name}</option>', edition + "/" + mode, errors)
+                    if not mode:
+                        require(page, 'value="surge-xt">Surge XT (Beta)</option>', edition, errors)
+                        if page.count('class="target-badge">Beta</span>') != 1:
+                            errors.append(f"{edition}: only Surge XT should have a beta badge")
                 version = re.search(r'app\.js(\?v=[0-9a-f]{12})"', page)
                 if not version:
                     errors.append(f"{edition}/{mode} missing release version on entry script")

@@ -44,10 +44,10 @@ function assertUnique(values, label, errors) {
 }
 
 const errors = [];
-for (const format of presetMutatorFormats) {
-  const expected = format.synth === "Vital" ? "Stable" : "Beta";
-  if (format.free !== expected || format.pro !== expected) {
-    errors.push(`${format.synth}: Free and Pro support must match current app capabilities (${expected}).`);
+for (const synth of ["Vital", "Serum 2", "Arturia Pigments"]) {
+  const format = presetMutatorFormats.find(row => row.synth === synth);
+  if (format?.free !== "Stable" || format?.pro !== "Stable") {
+    errors.push(`${synth}: Free and Pro support must both be Stable.`);
   }
 }
 const introOffer = getBurnshaperOffer(new Date("2026-11-09T12:00:00Z"));

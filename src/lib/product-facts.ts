@@ -31,16 +31,16 @@ export const pilotProducts = productPages.filter((product) => pilotProductSlugs.
 export const presetMutatorPro = {
   id: "preset-mutator-pro",
   name: "Preset Mutator Pro",
-  description: "Local-first browser tool for creating 32-variant preset ZIP packs for Vital, Serum 2 beta, and Arturia Pigments beta.",
+  description: "Local-first browser tool for creating 32-variant preset ZIP packs for Vital, Serum 2, and Arturia Pigments.",
   url: "https://kreativsound.com/tools/preset-mutator/",
   type: "Browser sound-design tool",
   price: { display: "19.95 USD", amount: 19.95, currency: "USD", validUntil: null },
-  specifications: { Formats: "Vital (.vital), Serum 2 beta (.SerumPreset), Arturia Pigments beta (.pgtx)", Output: "Up to 32 variants; save and reopen batches, shortlist favorites, and export selected or full ZIP packs", Processing: "Local browser processing", Activation: "Gumroad license key verified online" },
+  specifications: { Formats: "Vital (.vital), Serum 2 (.SerumPreset), Arturia Pigments (.pgtx)", Output: "Up to 32 variants; save and reopen batches, shortlist favorites, and export selected or full ZIP packs", Processing: "Local browser processing", Activation: "Gumroad license key verified online" },
   requirements: ["A modern web browser and the matching instrument are required.", "A purchased Gumroad license key is verified online."],
   checkoutUrl: "https://kreativ.gumroad.com/l/preset-mutator",
   toolUrl: "https://kreativsound.com/preset-mutator-pro/",
   licenseUrl: "https://kreativsound.com/license/",
   supportUrl: "https://kreativsound.com/contact/",
   demoUrl: null,
-  notes: ["Serum 2 and Pigments export are beta."]
+  notes: ["Serum 2 and Arturia Pigments exports are stable in all three modes."]
 };

@@ -307,7 +307,7 @@ function buildStrategyWeights() {
   });
 }
 
-function generateVariants(variationOptions, generationSeed, accurate) {
+function generateVariants(variationOptions, generationSeed, accurate, settingsVersion) {
   const controls = {
     amount: elements.amountRange.value,
     tone: elements.brightnessRange.value,
@@ -334,7 +334,7 @@ function generateVariants(variationOptions, generationSeed, accurate) {
   }
   if (state.sourceFormat === "pigments") {
     return generatePigmentsPresetVariants({
-      accurate, variationOptions,
+      accurate, nativeRecipe: settingsVersion >= 4, settingsVersion, variationOptions,
       sourcePreset: state.sourcePreset,
       strategy: buildStrategyWeights(),
       variationSeed: generationSeed,
@@ -342,7 +342,7 @@ function generateVariants(variationOptions, generationSeed, accurate) {
   }
   if (state.sourceFormat === "serum2") {
     return generateSerum2PresetVariants({
-      accurate, variationOptions,
+      accurate, nativeRecipe: settingsVersion >= 4, settingsVersion, variationOptions,
       sourcePreset: state.sourcePreset,
       strategy: buildStrategyWeights(),
       controls,
@@ -484,7 +484,7 @@ async function loadPreset(file) {
       summary = summarizeVitalPreset(data);
       sourcePreset = { data, summary, fileName: file.name, format: "vital" };
     }
-    if (!summary.scalarKeys.length) {
+    if (!summary.scalarKeys.length && !isPigments && !isSerum) {
       throw new Error("No safe parameters were found in this preset.");
     }
 
@@ -566,7 +566,7 @@ async function handleGenerate() {
 }
 
 function generateBatch(seed, variationOptions, restored) {
-  state.generatedVariants = generateVariants(variationOptions, seed, restored?.settingsVersion !== 1);
+  state.generatedVariants = generateVariants(variationOptions, seed, restored?.settingsVersion !== 1, restored?.settingsVersion ?? 5);
   diagnostics.capture(state.generatedVariants, { synth: state.sourceFormat, seed, controls: buildStrategyWeights(), variationOptions }, { sourceFile: state.sourceFile, buildPreset: buildVariantBlob });
   state.lastGenerationMode = "pro";
   proBatch.capture(seed, variationOptions, restored);

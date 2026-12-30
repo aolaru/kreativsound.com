@@ -290,7 +290,7 @@ function buildStrategyWeights() {
   });
 }
 
-function generateVariants(focused, accurate) {
+function generateVariants(focused, accurate, settingsVersion) {
   diagnostics.beginGeneration({ synth: state.sourceFormat, seed: state.variationSeed, controls: buildStrategyWeights() }, { sourceFile: state.sourceFile });
   if (state.sourceFormat === "surge-xt") {
     return generateSurgeVariants({
@@ -306,7 +306,7 @@ function generateVariants(focused, accurate) {
   if (state.sourceFormat === "pigments") {
     return generatePigmentsPresetVariants({
       sourcePreset: state.sourcePreset,
-      focused, accurate,
+      focused, accurate, nativeRecipe: settingsVersion >= 4, settingsVersion,
       strategy: buildStrategyWeights(),
       variationSeed: state.variationSeed,
     });
@@ -314,7 +314,7 @@ function generateVariants(focused, accurate) {
   if (state.sourceFormat === "serum2") {
     return generateSerum2PresetVariants({
       sourcePreset: state.sourcePreset,
-      focused, accurate,
+      focused, accurate, nativeRecipe: settingsVersion >= 4, settingsVersion,
       strategy: buildStrategyWeights(),
       variationSeed: state.variationSeed,
       controls: {
@@ -473,7 +473,7 @@ async function loadPreset(file) {
       summary = summarizeVitalPreset(data);
       sourcePreset = { data, summary, fileName: file.name, format: "vital" };
     }
-    if (!summary.scalarKeys.length) {
+    if (!summary.scalarKeys.length && !isPigments && !isSerum) {
       throw new Error("No safe mutation parameters were found in this preset.");
     }
 
@@ -515,9 +515,9 @@ function setGenerationLoadingState(isLoading) {
   variationSettings.sync();
 }
 
-function buildResultSet(seed, settingsVersion = 3) {
+function buildResultSet(seed, settingsVersion = { serum2: 4, pigments: 5 }[state.sourceFormat] ?? 3) {
   state.variationSeed = seed;
-  const variants = generateVariants(settingsVersion === 2, settingsVersion === 3);
+  const variants = generateVariants(settingsVersion === 2, settingsVersion >= 3, settingsVersion);
   diagnostics.capture(variants, { synth: state.sourceFormat, seed, controls: buildStrategyWeights() }, { sourceFile: state.sourceFile, buildPreset: buildVariantBlob });
   storeResultSet(variants, settingsVersion);
   state.lastGenerationMode = "standard";

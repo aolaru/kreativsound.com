@@ -151,7 +151,7 @@ const productPageOverrides: Record<string, ProductPageOverride> = {
   "preset-mutator": {
     title: "Preset Mutator Free | Synth Preset Generator",
     headline: "Preset Mutator Free",
-    description: "Create three local preset variants for Vital, Serum 2 beta, or Arturia Pigments beta from scratch ideas, existing presets, or short audio sources.",
+    description: "Create three local preset variants for Vital, Serum 2, or Arturia Pigments from scratch ideas, existing presets, or short audio sources.",
     kicker: "Free browser tool",
     secondaryUrl: "/preset-mutator/",
     secondaryLabel: "Open Preset Mutator Free",
