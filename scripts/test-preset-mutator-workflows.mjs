@@ -228,6 +228,10 @@ try {
       await label("Activate Pro").click();
       await page.waitForFunction(() => !document.querySelector("[data-pro-batch] [data-open]").disabled);
     } else {
+      if (mode === "mutate") {
+        await page.waitForFunction(() => !document.querySelector("[data-pro-batch] [data-open]").disabled);
+        assert.equal(await page.locator("#status").innerText(), "Pro is active. Load a preset to begin.");
+      }
       await source(mode);
     }
     await page.getByRole("radio", { name: "Stay close" }).check();

@@ -431,6 +431,17 @@ async function downloadVariantPack(selected) {
   }
 }
 
+function updateSourceStatus() {
+  if (!state.sourcePreset) {
+    elements.status.textContent = "Pro is active. Load a preset to begin.";
+    return;
+  }
+  const { name } = state.sourcePreset.summary;
+  elements.status.textContent = state.suiteUnlocked
+    ? `Loaded ${name}. Generate your 32-variant Pro pack.`
+    : `Loaded ${name}. Enter your Gumroad license key to unlock generation.`;
+}
+
 function renderVariants() {
   renderResults({
     batch: proBatch,
@@ -507,9 +518,7 @@ async function loadPreset(file) {
       safe_parameter_bucket: countBucket(summary.scalarKeys.length),
       macro_count: summary.macroCount,
     });
-    elements.status.textContent = state.suiteUnlocked
-      ? `Loaded ${summary.name}. Generate your 32-variant Pro pack.`
-      : `Loaded ${summary.name}. Enter your Gumroad license key to unlock generation.`;
+    updateSourceStatus();
     proBatch.sourceLoaded();
   } catch (error) {
     diagnostics.recordError("source-import");
@@ -770,6 +779,9 @@ updateSourceUi();
 renderVariants();
 bindDropZone();
 renderPaidFeatureState();
-void restoreLicense().then(renderPaidFeatureState);
+void restoreLicense().then(() => {
+  renderPaidFeatureState();
+  if (state.suiteUnlocked) updateSourceStatus();
+});
 
 mountWorkspace({ knob: mutationKnob, settings: proBatch, variationControls });
