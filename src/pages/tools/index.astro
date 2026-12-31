@@ -1,12 +1,15 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import releases from "../../data/tool-releases.json";
 
 const tools = [
   {
     name: "Preset Mutator Free",
     task: "Design a synth sound",
     href: "/preset-mutator/",
-    access: "Free + Pro",
+    access: releases.presetMutatorFree.version === releases.presetMutatorPro.version
+      ? `Free + Pro · v${releases.presetMutatorFree.version}`
+      : "Free + Pro",
     input: "A sound direction, an existing preset, or a short audio file",
     output: "Native presets for Vital, Serum 2, Pigments, or Surge XT",
     description: "Explore 3 free variants or export a 32-variant ZIP with Pro.",

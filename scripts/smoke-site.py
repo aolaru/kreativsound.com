@@ -281,6 +281,10 @@ def main() -> int:
                     errors.append(f"{route}: release notes must follow Installation")
             if route in ("/tools/preset-mutator/", "/sounds/preset-mutator"):
                 forbid(dom, "Not included", route, errors)
+                forbid(dom, "Three stable formats", route, errors)
+                for edition in (preset_mutator_free, preset_mutator_pro):
+                    require(dom, f'href="{edition["changelog"]}"', route, errors)
+                    require(dom, f'{edition["name"]} v{edition["version"]} changelog', route, errors)
                 for synth in ("Vital", "Serum 2", "Arturia Pigments", "Surge XT"):
                     row = re.search(rf'<tr\b[^>]*>\s*<th\b[^>]*>{synth}[\s\S]*?</tr>', dom)
                     if not row or re.findall(r'<td\b[^>]*>\s*(Stable)\s*</td>', row.group()) != ["Stable", "Stable"]:

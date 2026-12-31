@@ -2,9 +2,10 @@
 
 All notable changes to this website are documented in this file.
 
-## [Unreleased]
+## Preset Mutator Free and Pro v1.0.0 · 2026-12-31
 
-### Changed
+- Both editions support Vital, Serum 2, Arturia Pigments and Surge XT in Scratch, Preset and Audio. Existing settings and batches remain compatible.
+- Free exports three native presets. Pro adds 32 variations, component locks, shortlists and ZIP export.
 
 - Added synth-specific light and dark palettes for Vital, Serum 2 and Pigments across all three modes in Preset Mutator Free and Pro.
 
@@ -15,6 +16,10 @@ All notable changes to this website are documented in this file.
 - Released stable Serum 2 and Arturia Pigments support in Preset Mutator Free and Pro across Scratch, Preset and Audio. Improved Serum 2 filter tracking and Pigments Darker variations while preserving saved settings.
 
 - Updated Preset Mutator Free and Pro with a compact workspace, source comparisons and clearer save controls. Pro adds a filterable shortlist and list and grid views. Both editions preserve older recipes while improving pitch, timing and motion for new variations.
+
+## [Unreleased]
+
+### Changed
 
 - Gave Song Mutator's four styles distinct effects and kept the original sound for previously saved variations.
 

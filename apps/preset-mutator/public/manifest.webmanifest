@@ -2,7 +2,7 @@
   "id": "/preset-mutator/",
   "name": "Preset Mutator Free",
   "short_name": "Preset Mutator Free",
-  "description": "Create Vital, Serum 2, and Arturia Pigments presets from audio, existing presets, or scratch ideas.",
+  "description": "Create Vital, Serum 2, Arturia Pigments and Surge XT presets from audio, existing presets, or scratch ideas.",
   "start_url": "/preset-mutator/",
   "scope": "/preset-mutator/",
   "display": "standalone",

@@ -357,15 +357,15 @@ export const landingCopyOverrides = {
     ]
   },
   "preset-mutator": {
-    subtitle: "Local-first preset starts for Vital, Serum 2, Arturia Pigments, and Surge XT.",
+    subtitle: "Create native presets for Vital, Serum 2, Arturia Pigments and Surge XT in your browser.",
     shortMeta: "Free browser tool • 3 variants per run • Vital • Serum 2 • Arturia Pigments • Surge XT",
     ctaLine: "Open the free browser tool and export three preset variants.",
     finalCtaTitle: "Open Preset Mutator Free.",
     finalCtaText: "Create three preset variants from scratch intent, one source preset, or a short audio source.",
     longDescription: [
-      "Preset Mutator Free creates preset starts from scratch ideas, existing presets, or short audio sources. Vital, Serum 2, Arturia Pigments, and Surge XT exports are stable in all three modes.",
-      "Generate a playable direction, then finish the sound inside the matching synth. Free exports three individual presets per run; Pro creates 32-variant ZIP packs for Vital, Serum 2, Pigments, and Surge XT.",
-      "Your source presets and audio stay in your browser. Free needs no account or activation. Pro verifies a purchased Gumroad license key online; earlier signed tokens remain supported."
+      "Start from a sound idea in Scratch, change an existing patch in Preset or select a passage in Audio. Shape the tone, movement and attack, then play the results in your synth.",
+      "Free gives you three individual presets per run. Pro gives you 32 variations and lets you lock parts of the sound, shortlist favorites and export a ZIP.",
+      "Your source presets and audio stay in your browser. Free needs no account. Activate Pro online with your Gumroad license key."
     ],
     specifications: [
       { label: "Product type", value: "Browser sound-design tool" },

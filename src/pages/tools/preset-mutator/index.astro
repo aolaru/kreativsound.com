@@ -4,6 +4,7 @@ import PresetMutatorDetails from "../../../components/PresetMutatorDetails.astro
 import ProductAtAGlance from "../../../components/ProductAtAGlance.astro";
 import { productPages } from "../../../lib/product-pages";
 import { presetMutatorPro } from "../../../lib/product-facts";
+import releases from "../../../data/tool-releases.json";
 
 const appUrl = "/preset-mutator/";
 const product = productPages.find((item) => item.slug === "preset-mutator")!;
@@ -11,6 +12,7 @@ const softwareSchema = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: "Preset Mutator Free",
+  softwareVersion: releases.presetMutatorFree.version,
   applicationCategory: "MultimediaApplication",
   operatingSystem: "Web browser",
   description: "Preset Mutator Free creates Vital, Serum 2, Arturia Pigments, and Surge XT preset starting points from scratch ideas, existing presets, or short audio sources.",
@@ -39,10 +41,10 @@ const softwareSchema = {
   <article class="card page-main product-page product-page-modern tools-page preset-mutator-sales-page">
     <section class="product-hero preset-mutator-sales-hero">
       <div class="product-hero-copy">
-        <p class="product-kicker">Browser tool</p>
+        <p class="product-kicker">Browser tool · v{releases.presetMutatorFree.version}</p>
         <h1 class="page-title">Preset Mutator Free</h1>
-        <p class="page-lead">Create Vital, Serum 2, Arturia Pigments, or Surge XT preset starts from scratch, from one preset, or from one short audio source.</p>
-        <p class="product-summary">Preset Mutator Free is a local-first browser tool for quick synth sketches: playable starts you can finish inside Vital, Serum 2, Pigments, or Surge XT.</p>
+        <p class="page-lead">Start with a sound idea, a preset you like or a few seconds of audio. Create three variations for Vital, Serum 2, Arturia Pigments or Surge XT.</p>
+        <p class="product-summary">Shape the tone, motion and attack, then download the presets and play them in your synth. Save the settings to pick up where you left off.</p>
         <div class="product-specs-inline" aria-label="Preset Mutator Free summary">
           <div class="product-spec-inline">
             <span class="product-spec-label">Stable formats</span>
@@ -91,11 +93,11 @@ const softwareSchema = {
       </article>
       <article>
         <i class="fa-solid fa-ban" aria-hidden="true"></i>
-        <p>No AI generation: presets are built from local rules and curated seed data.</p>
+        <p>Preset Mutator uses sound design rules and curated starting patches. No generative AI is involved.</p>
       </article>
       <article>
         <i class="fa-solid fa-download" aria-hidden="true"></i>
-        <p>The free tool exports three individual presets per run; Pro expands the workflow into a 32-variant ZIP pack.</p>
+        <p>Download three individual presets with Free. With Pro, export your favorites or all 32 variations in a ZIP.</p>
       </article>
     </section>
 
@@ -113,11 +115,11 @@ const softwareSchema = {
       <article class="product-panel product-panel-modern">
         <p class="product-section-kicker">Audio source</p>
         <h2>Audio to Preset</h2>
-        <p>Analyze one short sound locally and turn it into Vital, Serum 2, Pigments, or Surge XT preset directions. Best for simple tones, textures, drones, and focused one-shots.</p>
+        <p>Loop a passage and use its tone and dynamics to shape your presets. Try a sustained note, a drone or a single drum hit.</p>
       </article>
       <article class="product-panel product-panel-modern product-panel-accent">
         <p class="product-section-kicker">Formats</p>
-        <h2>Three stable formats</h2>
+        <h2>Four stable formats</h2>
         <p>Export native Vital, Serum 2, Arturia Pigments, and Surge XT presets in all three modes with Free or Pro.</p>
       </article>
     </section>
@@ -132,7 +134,7 @@ const softwareSchema = {
           <h3>Free</h3>
           <ul>
             <li>3 preset variants per workflow for Vital, Serum 2, Pigments, and Surge XT.</li>
-            <li>Manual download of generated presets.</li>
+            <li>Download individual presets and save your variation settings to reopen later.</li>
             <li>Local browser processing and no account requirement.</li>
             <li>Optional diagnostic reports are created locally for support.</li>
           </ul>
@@ -144,7 +146,7 @@ const softwareSchema = {
             <li>Save and reopen a generated batch, shortlist favorites, and export selected presets or the full 32-preset ZIP pack.</li>
             <li>Lock oscillators, envelopes, filters, or effects and choose Stay close, Explore, or Reimagine.</li>
             <li>Optional local diagnostic reports help troubleshoot results.</li>
-            <li>One-time $19.95 purchase; activate with your Gumroad license key.</li>
+            <li>Pay ${presetMutatorPro.price.amount} once and activate with your Gumroad license key.</li>
           </ul>
         </article>
       </div>

@@ -1,5 +1,7 @@
 ---
 import { presetMutatorActivation, presetMutatorFormats } from "../lib/preset-mutator-support";
+import releases from "../data/tool-releases.json";
+const editions = [releases.presetMutatorFree, releases.presetMutatorPro];
 ---
 <section class="product-landing-section product-lite-comparison" aria-labelledby="preset-mutator-formats-title">
   <h2 id="preset-mutator-formats-title">Supported synths</h2>
@@ -19,7 +21,13 @@ import { presetMutatorActivation, presetMutatorFormats } from "../lib/preset-mut
       </tbody>
     </table>
   </div>
-  <p>Free exports 3 individual presets per run. Pro generates up to 32 variants, lets you save and reopen batches, shortlist favorites, and export your selection as a ZIP pack. All four synths work in Scratch, Preset and Audio. You’ll need the matching synth to play your presets.</p>
+  <p>All four synths work in Scratch, Preset and Audio. The controls follow the synth’s colors in light and dark mode. Open the exported presets in the matching instrument to hear and edit them.</p>
+  <p>Save a <code>.mutator.json</code> file to recreate a set. Earlier settings still open. Keep the original preset or audio file so you can select it again when prompted.</p>
+  <nav aria-label="Preset Mutator release notes" class="release-links">
+    {editions.map((edition) => (
+      <a href={edition.changelog}>{edition.name} v{edition.version} changelog</a>
+    ))}
+  </nav>
 </section>
 <section class="product-landing-section" aria-labelledby="preset-mutator-activation-title">
   <h2 id="preset-mutator-activation-title">Activate Pro</h2>
@@ -31,4 +39,6 @@ import { presetMutatorActivation, presetMutatorFormats } from "../lib/preset-mut
 <style>
   th small { display: block; font-weight: normal; overflow-wrap: anywhere; }
   li + li { margin-top: .4rem; }
+  .release-links { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
+  .release-links a { text-decoration: underline; text-underline-offset: .2em; }
 </style>
