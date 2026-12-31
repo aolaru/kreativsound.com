@@ -27,6 +27,127 @@ body.pm {
   --track: #666471;
   background: #101015;
 }
+/* Vital's default skin uses lavender actions and mint modulation. */
+[data-synth="vital"] body.pm {
+  --surface: #fbfcfd;
+  --well: #edf0f2;
+  --text: #1d2125;
+  --muted: #505760;
+  --line: #cbd0d5;
+  --ink: #6141ad;
+  --tint: #ede6ff;
+  --track: #a4adb5;
+  --cta: #aa88ff;
+  --cta-hover: #ba9fff;
+  --neon-blue: #906de9;
+  --neon-mid: var(--cta);
+  --mod: #00765e;
+  --wave-selection: #1de9b64d;
+  background: #e1e6e9;
+}
+[data-theme=dark][data-synth="vital"] body.pm {
+  --surface: #3e4245;
+  --well: #2c3033;
+  --text: #fff;
+  --muted: #d3d6d6;
+  --line: #5c6166;
+  --ink: #cdb9ff;
+  --tint: #42355e;
+  --track: #73797e;
+  --mod: #1de9b6;
+  background: #262a2d;
+}
+[data-synth="vital"] .pm .control-grid .control {
+  --ink: var(--mod);
+  --tint: color-mix(in srgb, var(--ink) 9%, var(--surface));
+}
+
+/* Serum 2 pairs blue modulation controls with green oscillator displays. */
+[data-synth="serum2"] body.pm {
+  --surface: #f7fafc;
+  --well: #e4ecf1;
+  --text: #14171a;
+  --muted: #435664;
+  --line: #bccbd5;
+  --ink: #005c8c;
+  --tint: #d8eeff;
+  --track: #98afbf;
+  --cta: #54b2fa;
+  --cta-hover: #78c6ff;
+  --neon-blue: #005c8c;
+  --neon-mid: var(--cta);
+  --wave-selection: #5ebb1a55;
+  --wave-handle: #8ce755;
+  background: #d2dce3;
+}
+[data-theme=dark][data-synth="serum2"] body.pm {
+  --surface: #272c32;
+  --well: #191d21;
+  --text: #f3f7fa;
+  --muted: #b7c8d3;
+  --line: #465361;
+  --ink: #72c6ff;
+  --tint: #213440;
+  --track: #637787;
+  background: #14171a;
+}
+[data-synth="serum2"] .pm .preset-knob-indicator { --cta: #5ebb1a }
+[data-synth="serum2"] .pm .pm-role { color: #387100 }
+[data-theme=dark][data-synth="serum2"] .pm .pm-role { color: #8ce755 }
+
+/* Pigments Light and Classic. Keep modulation colors attached to their controls. */
+[data-synth="pigments"] body.pm {
+  --surface: #f5f5f5;
+  --well: #e8e8e8;
+  --text: #202020;
+  --muted: #474747;
+  --line: #c5c5c5;
+  --ink: #164fae;
+  --tint: #dce8ff;
+  --track: #aaa;
+  --cta: #4f8bff;
+  --cta-hover: #75a4ff;
+  --neon-blue: #1b69ff;
+  --neon-mid: var(--cta);
+  --keyboard: #a800af;
+  --lfo: #806100;
+  --envelope: #a44900;
+  --function: #027000;
+  --random: #6631cf;
+  --wave-selection: #4f8bff55;
+  --wave-handle: #ff86d6;
+  background: #dedede;
+}
+[data-theme=dark][data-synth="pigments"] body.pm {
+  --surface: #28292b;
+  --well: #202020;
+  --text: #eeeef4;
+  --muted: #bdbdc2;
+  --line: #49494c;
+  --ink: #00c1fa;
+  --tint: #103645;
+  --track: #6c6b6b;
+  --cta: #00c1fa;
+  --cta-hover: #9fdcff;
+  --neon-blue: var(--cta);
+  --neon-mid: #9fdcff;
+  --keyboard: #ff4cc2;
+  --lfo: #ecc346;
+  --envelope: #ee7648;
+  --function: #44f255;
+  --random: #b39aff;
+  --wave-selection: #00c1fa4d;
+  background: #060606;
+}
+[data-synth="pigments"] .pm .control-grid .control {
+  --tint: color-mix(in srgb, var(--ink) 8%, var(--surface));
+}
+[data-synth="pigments"] .pm .control:has(#brightness-range,#brightness-bias) { --ink:var(--keyboard) }
+[data-synth="pigments"] .pm .control:has(#motion-range,#movement-bias) { --ink:var(--lfo) }
+[data-synth="pigments"] .pm .control:has(#attack-range,#attack-bias) { --ink:var(--envelope) }
+[data-synth="pigments"] .pm .control:has(#width-range,#width-bias) { --ink:var(--function) }
+[data-synth="pigments"] .pm .control:has(#texture-range,#dirt-range,#dirt-bias) { --ink:var(--random) }
+
 /* Surge XT uses orange for the primary controls and blue for modulation. */
 [data-synth="surge-xt"] body.pm {
   --surface: #f9fafb;
@@ -38,19 +159,10 @@ body.pm {
   --tint: #e0efff;
   --track: #a0a9b3;
   --cta: #ff9300;
-  --soft: var(--muted);
-  --panel: var(--surface);
-  --panel-strong: var(--well);
-  --accent: var(--ink);
-  --accent-strong: var(--ink);
-  --accent-bright: var(--ink);
-  --synth-accent: var(--ink);
-  --synth-accent-bright: var(--ink);
-  --synth-border: var(--ink);
-  --synth-soft: var(--tint);
+  --cta-hover: #ffac3d;
+  --wave-selection: #2e86fe55;
   --neon-blue: #005cb6;
   --neon-mid: #2e86fe;
-  --neon-pink: var(--cta);
   background: #d9dde1;
 }
 [data-theme=dark][data-synth="surge-xt"] body.pm {
@@ -64,36 +176,52 @@ body.pm {
   --track: #696969;
   background: #131313;
 }
-[data-synth="surge-xt"] .pm .mutator-suite-nav { --suite-surface: var(--surface) }
-[data-synth="surge-xt"] .pm .app-version { color:var(--muted) }
-[data-synth="surge-xt"] .pm :is(.paid-feature-actions,.paid-feature-unlock,.metric-grid > div,.analysis-toggle) {
+
+/* Source selection, imports and reopened variations all set data-synth. */
+[data-synth] body.pm {
+  --soft: var(--muted);
+  --panel: var(--surface);
+  --panel-strong: var(--well);
+  --accent: var(--ink);
+  --accent-strong: var(--ink);
+  --accent-bright: var(--ink);
+  --synth-accent: var(--ink);
+  --synth-accent-bright: var(--ink);
+  --synth-border: var(--ink);
+  --synth-soft: var(--tint);
+  --neon-pink: var(--cta);
+  accent-color: var(--ink);
+}
+[data-synth] .pm .mutator-suite-nav { --suite-surface: var(--surface) }
+[data-synth] .pm .app-version { color:var(--muted) }
+[data-synth] .pm :is(.paid-feature-actions,.paid-feature-unlock,.metric-grid > div,.analysis-toggle) {
   background:var(--well); border-color:var(--line); color:var(--text);
 }
-[data-synth="surge-xt"] .pm #paid-feature-key { background:var(--surface); border-color:var(--line) }
-[data-synth="surge-xt"] .pm #paid-feature-unlock-button,
-[data-synth="surge-xt"] .pm .pro-upsell-link { background:var(--ink); color:var(--surface); border-color:var(--ink); box-shadow:none }
-[data-synth="surge-xt"] .pm .hero .mode-tab.is-active,
-[data-synth="surge-xt"] body.pm .workflow-grid .synth-target-option[aria-pressed=true],
-[data-synth="surge-xt"] .pm .analytics-consent-actions button:first-child {
+[data-synth] .pm #paid-feature-key { background:var(--surface); border-color:var(--line) }
+[data-synth] .pm #paid-feature-unlock-button,
+[data-synth] .pm .pro-upsell-link { background:var(--ink); color:var(--surface); border-color:var(--ink); box-shadow:none }
+[data-synth] .pm .hero .mode-tab.is-active,
+[data-synth] body.pm .workflow-grid .synth-target-option[aria-pressed=true],
+[data-synth] .pm .analytics-consent-actions button:first-child {
   color: #131313; background: var(--cta); border-color: var(--cta);
 }
-[data-synth="surge-xt"] .pm .workflow-grid .synth-target-option[aria-pressed=true] small { color:inherit }
-[data-synth="surge-xt"] .pm .preset-knob-ring {
+[data-synth] .pm .workflow-grid .synth-target-option[aria-pressed=true] small { color:inherit }
+[data-synth] .pm .preset-knob-ring {
   background: conic-gradient(from 225deg, var(--neon-blue), var(--neon-mid) 270deg, transparent 270deg);
 }
-[data-synth="surge-xt"] .pm .preset-knob-indicator { background:var(--cta); box-shadow:none }
-[data-synth="surge-xt"] .pm .preset-knob-tick.is-major { background:var(--ink) }
-[data-synth="surge-xt"] .pm .pm-actions :is(#generate-button,#analyze-generate,#generate-pack),
-[data-synth="surge-xt"] .pm .pm-actions .mutator-suite-action .button-label { color:#131313 }
-[data-synth="surge-xt"] body.pm .pm-actions .mutator-suite-action:enabled:hover {
-  --cta: #ffac3d;
+[data-synth] .pm .preset-knob-indicator { background:var(--cta); box-shadow:none }
+[data-synth] .pm .preset-knob-tick.is-major { background:var(--ink) }
+[data-synth] .pm .pm-actions :is(#generate-button,#analyze-generate,#generate-pack),
+[data-synth] .pm .pm-actions .mutator-suite-action .button-label { color:#131313 }
+[data-synth] body.pm .pm-actions .mutator-suite-action:enabled:hover {
+  --cta: var(--cta-hover);
   background: var(--cta);
 }
 /* Tint the existing waveform without decoding the source on synth changes. */
-[data-synth="surge-xt"] .pm .workflow-grid .pm-loaded #waveform { background:#202020; filter:grayscale(1) }
-[data-synth="surge-xt"] .pm #passage-region { background:#2e86fe55; border-color:var(--cta); box-shadow:0 0 0 100vw #13131399 }
-[data-synth="surge-xt"] .pm #passage-region::before,
-[data-synth="surge-xt"] .pm #passage-region::after { background:var(--cta); box-shadow:0 0 0 1px #131313 }
+[data-synth] .pm .workflow-grid .pm-loaded #waveform { background:#202020; filter:grayscale(1) }
+[data-synth] .pm #passage-region { background:var(--wave-selection); border-color:var(--wave-handle,var(--cta)); box-shadow:0 0 0 100vw #13131399 }
+[data-synth] .pm #passage-region::before,
+[data-synth] .pm #passage-region::after { background:var(--wave-handle,var(--cta)); box-shadow:0 0 0 1px #131313 }
 body.pm [hidden] { display: none !important }
 body.pm :is(button,input,summary,select,a,.upload,[role=slider]):focus-visible {
   outline: 3px solid #388af6;

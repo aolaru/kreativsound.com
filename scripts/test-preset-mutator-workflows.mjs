@@ -568,6 +568,30 @@ try {
     assert.deepEqual(await download(variant), mutated);
     console.log("PASS", pro ? "Pro" : "Free", "Surge XT parameters, binary assets, and recipe round trip");
   }
+  // Check the rendered workspace, since the base styles also set synth colors.
+  for (const edition of ["preset-mutator", "preset-mutator-pro"]) {
+    await page.goto(origin + "/" + edition + "/");
+    const root = page.locator("html");
+    const initialTheme = await root.getAttribute("data-theme");
+    for (const theme of ["light", "dark"]) {
+      if (await root.getAttribute("data-theme") !== theme) await page.locator("#theme-toggle").click();
+      for (const [synth, color] of Object.entries({
+        serum2: "rgb(84, 178, 250)",
+        pigments: theme === "light" ? "rgb(79, 139, 255)" : "rgb(0, 193, 250)",
+        "surge-xt": "rgb(255, 147, 0)",
+        vital: "rgb(170, 136, 255)",
+      })) {
+        await page.locator(`[data-synth-target="${synth}"]`).click();
+        await page.waitForFunction(expected =>
+          getComputedStyle(document.querySelector(".mode-tab.is-active")).backgroundColor === expected,
+          color, { timeout: 3000 });
+        const colors = await page.locator(".control-grid output").evaluateAll(nodes => nodes.map(el => getComputedStyle(el).color));
+        assert.equal(new Set(colors).size, synth === "pigments" ? 5 : 1);
+      }
+    }
+    if (await root.getAttribute("data-theme") !== initialTheme) await page.locator("#theme-toggle").click();
+    console.log("PASS", edition, "synth colors and theme switching");
+  }
   // Workspace controls are presentation state only. Use a short numeric fixture
   // here so these UI checks don't need a second large native batch export.
   for (const pro of [false, true]) {
