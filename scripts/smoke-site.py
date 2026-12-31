@@ -82,6 +82,11 @@ def main() -> int:
             errors.append("product catalog: missing pilot products")
         if "obsidian-serum-2-presets" not in catalog_products:
             errors.append("product catalog: missing expanded catalog products")
+        for slug in ("pattern-mutator", "wave-mutator", "song-mutator", "kreativ-sound-companion"):
+            if slug not in catalog_products:
+                errors.append(f"product catalog: missing {slug}")
+        if catalog_products.get("abyss-pro-53-presets", {}).get("price", {}).get("amount") != 0:
+            errors.append("product catalog: ABYSS should be free")
         if len(catalog_products.get("legacy-loops-collection", {}).get("demoUrls", [])) != 5:
             errors.append("product catalog: Legacy collection should link to all five demos")
         for slug, amount in {"ghostform": 0, "burnshaper": 19.95, "preset-mutator": 0, "preset-mutator-pro": 19.95, "kreativ-kollection-v2": 59.95, "legacy-loops-collection": 9.95, "acid-legacy": 3.95, "circuit-legacy": 3.95, "pulse-legacy": 3.95, "rust-legacy": 3.95, "haze-legacy": 3.95}.items():
@@ -275,7 +280,7 @@ def main() -> int:
             if route in ("/", "/plugins/", "/plugins/burnshaper"):
                 require(dom, offers["burnshaper"]["price"], route, errors)
             if route in ("/sounds/obsidian-serum-2-presets", "/sounds/obsidian-lite-serum-2-presets"):
-                for text in ("Version 1.1", "two-page", "separate PDF", "alongside 1.0", "Some macros depend on note range", "listening demos predate 1.1"):
+                for text in ("Version 1.2", "Version 1.1", "two-page", "PDF manual available separately", "alongside 1.1", "Some macros depend on note range", "listening demos predate 1.1"):
                     require(dom, text, route, errors)
                 if dom.find('id="product-installation-title"') > dom.find('id="obsidian-release-title"'):
                     errors.append(f"{route}: release notes must follow Installation")

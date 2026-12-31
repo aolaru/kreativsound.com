@@ -32,8 +32,8 @@ const vital: ProductInstallation = {
 
 const serum2: ProductInstallation = {
   steps: [
-    "Unzip the download and read the edition-specific two-page manual and Version 1.1 Notes. Back up important projects before switching presets.",
-    "Copy the versioned 1.1 bank folder into Serum 2's Presets/User folder and refresh its browser. Install alongside 1.0 rather than replacing it; the original 1.0 downloads remain available.",
+    "Unzip the download and read the included 1.2 text guides. Back up important projects before switching presets.",
+    "Copy the versioned 1.2 bank folder into Serum 2's Presets/User folder and refresh its browser. Install alongside 1.1 rather than replacing it; earlier downloads remain available.",
     "Load a .SerumPreset file from the imported bank. Serum 1 is not supported. Some macros depend on note range, velocity, wheel position, or other controls; keep originals when saving variations."
   ]
 };

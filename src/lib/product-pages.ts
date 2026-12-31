@@ -103,12 +103,12 @@ const productPageOverrides: Record<string, ProductPageOverride> = {
   },
   "obsidian-serum-2-presets": {
     headline: "OBSIDIAN",
-    description: "OBSIDIAN 1.1: 128 dark cinematic Serum 2 presets, including all 32 Lite sounds, refined macros and routing, a new manual, and side-by-side update guidance.",
+    description: "OBSIDIAN 1.2: 128 dark cinematic Serum 2 presets, including all 32 Lite sounds, with refined levels, performance response and stereo compatibility.",
     kicker: "Serum 2 preset bank"
   },
   "obsidian-lite-serum-2-presets": {
     headline: "OBSIDIAN Lite",
-    description: "OBSIDIAN Lite 1.1: 32 free dark cinematic Serum 2 presets matching Full 1.1, with refined macros, a new manual, and side-by-side update guidance.",
+    description: "OBSIDIAN Lite 1.2: 32 free dark cinematic Serum 2 presets matching Full 1.2, with refined levels, performance response and stereo balance.",
     kicker: "Free Serum 2 preset bank"
   },
   "analog-drift-mini-v-presets": {
