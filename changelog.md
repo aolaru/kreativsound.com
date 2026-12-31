@@ -6,6 +6,8 @@ All notable changes to this website are documented in this file.
 
 ### Changed
 
+- Added Surge XT’s orange and blue controls to Scratch, Preset and Audio in both light and dark mode in Preset Mutator Free and Pro.
+
 - Released stable Surge XT support across Preset Mutator Free and Pro, including Audio mode. Fixed oscillator recall in new patches and refined Vital and Surge XT variations while preserving older settings.
 
 - Released stable Serum 2 and Arturia Pigments support in Preset Mutator Free and Pro across Scratch, Preset and Audio. Improved Serum 2 filter tracking and Pigments Darker variations while preserving saved settings.

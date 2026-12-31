@@ -27,6 +27,73 @@ body.pm {
   --track: #666471;
   background: #101015;
 }
+/* Surge XT uses orange for the primary controls and blue for modulation. */
+[data-synth="surge-xt"] body.pm {
+  --surface: #f9fafb;
+  --well: #e8ebee;
+  --text: #131313;
+  --muted: #484f56;
+  --line: #c1c7ce;
+  --ink: #005cb6;
+  --tint: #e0efff;
+  --track: #a0a9b3;
+  --cta: #ff9300;
+  --soft: var(--muted);
+  --panel: var(--surface);
+  --panel-strong: var(--well);
+  --accent: var(--ink);
+  --accent-strong: var(--ink);
+  --accent-bright: var(--ink);
+  --synth-accent: var(--ink);
+  --synth-accent-bright: var(--ink);
+  --synth-border: var(--ink);
+  --synth-soft: var(--tint);
+  --neon-blue: #005cb6;
+  --neon-mid: #2e86fe;
+  --neon-pink: var(--cta);
+  background: #d9dde1;
+}
+[data-theme=dark][data-synth="surge-xt"] body.pm {
+  --surface: #242424;
+  --well: #333;
+  --text: #fafafa;
+  --muted: #c4c8cb;
+  --line: #494949;
+  --ink: #85bfff;
+  --tint: #153659;
+  --track: #696969;
+  background: #131313;
+}
+[data-synth="surge-xt"] .pm .mutator-suite-nav { --suite-surface: var(--surface) }
+[data-synth="surge-xt"] .pm .app-version { color:var(--muted) }
+[data-synth="surge-xt"] .pm :is(.paid-feature-actions,.paid-feature-unlock,.metric-grid > div,.analysis-toggle) {
+  background:var(--well); border-color:var(--line); color:var(--text);
+}
+[data-synth="surge-xt"] .pm #paid-feature-key { background:var(--surface); border-color:var(--line) }
+[data-synth="surge-xt"] .pm #paid-feature-unlock-button,
+[data-synth="surge-xt"] .pm .pro-upsell-link { background:var(--ink); color:var(--surface); border-color:var(--ink); box-shadow:none }
+[data-synth="surge-xt"] .pm .hero .mode-tab.is-active,
+[data-synth="surge-xt"] body.pm .workflow-grid .synth-target-option[aria-pressed=true],
+[data-synth="surge-xt"] .pm .analytics-consent-actions button:first-child {
+  color: #131313; background: var(--cta); border-color: var(--cta);
+}
+[data-synth="surge-xt"] .pm .workflow-grid .synth-target-option[aria-pressed=true] small { color:inherit }
+[data-synth="surge-xt"] .pm .preset-knob-ring {
+  background: conic-gradient(from 225deg, var(--neon-blue), var(--neon-mid) 270deg, transparent 270deg);
+}
+[data-synth="surge-xt"] .pm .preset-knob-indicator { background:var(--cta); box-shadow:none }
+[data-synth="surge-xt"] .pm .preset-knob-tick.is-major { background:var(--ink) }
+[data-synth="surge-xt"] .pm .pm-actions :is(#generate-button,#analyze-generate,#generate-pack),
+[data-synth="surge-xt"] .pm .pm-actions .mutator-suite-action .button-label { color:#131313 }
+[data-synth="surge-xt"] body.pm .pm-actions .mutator-suite-action:enabled:hover {
+  --cta: #ffac3d;
+  background: var(--cta);
+}
+/* Tint the existing waveform without decoding the source on synth changes. */
+[data-synth="surge-xt"] .pm .workflow-grid .pm-loaded #waveform { background:#202020; filter:grayscale(1) }
+[data-synth="surge-xt"] .pm #passage-region { background:#2e86fe55; border-color:var(--cta); box-shadow:0 0 0 100vw #13131399 }
+[data-synth="surge-xt"] .pm #passage-region::before,
+[data-synth="surge-xt"] .pm #passage-region::after { background:var(--cta); box-shadow:0 0 0 1px #131313 }
 body.pm [hidden] { display: none !important }
 body.pm :is(button,input,summary,select,a,.upload,[role=slider]):focus-visible {
   outline: 3px solid #388af6;
