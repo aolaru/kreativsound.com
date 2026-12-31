@@ -1,12 +1,14 @@
 import { mountWaveform, analysisBuffer } from "/preset-waveform.js";
 import { mountWorkspace, renderResults } from "/preset-workspace.js";
 import { generatedParameters, targetPack, targetPreset } from "../../../preset-engine/generated.js";
+import { buildSurgeAudioPack, surgeAudioProfile, surgeScratchReadings } from "../../../preset-engine/surge-scratch.js";
+import { writeSurgeProgram } from "../../../preset-engine/surge-format.js";
 import { analyzeAudio } from "../engine/audio-analysis.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
 import { bindPresetVariation, presetSourceIdentity } from "../variation-settings.js?v=2";
 import { PresetMutatorKnob } from "../preset-mutator-knob.js";
-import { applySynthTheme, familyLabel, formatHz, synthTargetDetails, escapeHtml } from "../engine/common.js";
-import { buildAudioFreePack, buildAudioProfile as createAudioProfile } from "../engine/audio-engine.js";
+import { applySynthTheme, createRng, familyLabel, formatHz, hashString, slugifyFilename, synthTargetDetails, escapeHtml } from "../engine/common.js";
+import { AUDIO_FREE_VARIANT_LIMIT, buildAudioFreePack, buildAudioProfile as createAudioProfile } from "../engine/audio-engine.js";
 import { createVitalPresetBlob, SEED_BY_FAMILY } from "../engine/vital-export.js";
 import { createSerum2PresetBlob } from "../engine/serum2-export.js";
 import { createPigmentsPresetBlob } from "../engine/pigments-export.js";
@@ -231,7 +233,7 @@ function setGenerateLoadingState(isLoading) {
 }
 
 function buildProfile(analysis) {
-  return createAudioProfile(analysis, {
+  const profile = createAudioProfile(analysis, {
     inputMode: elements.inputMode.value,
     brightnessBias: elements.brightnessBias.value,
     movementBias: elements.movementBias.value,
@@ -240,6 +242,7 @@ function buildProfile(analysis) {
     widthBias: elements.widthBias.value,
     mutationAmount: elements.mutationAmount.value,
   });
+  return elements.synthSelect.value === "surge-xt" ? surgeAudioProfile(profile, analysis) : profile;
 }
 
 function seedUrlForFamily(family) {
@@ -304,7 +307,16 @@ async function loadPigmentsSeedPreset() {
   return bytes.slice();
 }
 
-async function buildPresetBlob(preset, synth = elements.synthSelect.value) {
+function displayedSynth() {
+  const target = elements.synthSelect.value;
+  const generated = state.resultSets[state.activeSetIndex]?.synth;
+  return generated && (generated === "surge-xt" || target === "surge-xt") ? generated : target;
+}
+
+async function buildPresetBlob(preset, synth = displayedSynth()) {
+  if (preset.synth === "surge-xt") {
+    return { fileName: preset.downloadName, blob: new Blob([writeSurgeProgram(preset)], { type: "application/octet-stream" }) };
+  }
   preset = targetPreset(preset, synth);
   if (synth === "serum2") {
     return createSerum2PresetBlob(await loadSerumSeedPreset(), preset);
@@ -329,12 +341,19 @@ function renderMetricGrid(target, items) {
 }
 
 function renderPresets(presets) {
-  const synth = elements.synthSelect.value;
+  const synth = displayedSynth();
+  const target = synthTargetDetails(synth);
+  elements.resultsFormatNote.textContent = synth === "surge-xt"
+    ? "Export native .fxp patches shaped by the audio analysis."
+    : synth === "pigments"
+      ? "Download importable .pgtx banks built from the analyzed direction and a Pigments 7 seed."
+      : `Download ${target.extension} presets built from the analyzed direction and a ${target.name} seed.`;
   renderResults({
-    items: presets, display: preset => targetPreset(preset, synth), synth: synthTargetDetails(synth),
-    parameters: preset => preset.accurate ? generatedParameters(targetPreset(preset, synth), synth) : preset.parameters,
+    items: presets, display: preset => targetPreset(preset, synth), synth: target,
+    parameters: preset => preset.synth === "surge-xt" ? surgeScratchReadings(preset)
+      : preset.accurate ? generatedParameters(targetPreset(preset, synth), synth) : preset.parameters,
     download: downloadPreset,
-    report: (card, preset) => diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value }),
+    report: (card, preset) => diagnostics.bindResult(card, preset, { synth }),
   });
 }
 
@@ -361,7 +380,7 @@ function clearResultSets() {
 }
 
 function storeResultSet(presets, passage, settingsVersion) {
-  state.resultSets.push({ seed: state.variationSeed, presets, passage,
+  state.resultSets.push({ seed: state.variationSeed, presets, passage, synth: elements.synthSelect.value,
     settingsVersion, controls: variationSettings.readControls() });
   if (state.resultSets.length > 3) {
     state.resultSets.shift();
@@ -563,7 +582,7 @@ function setupSyntheticSource() {
   analyticsEvent("example_loaded", { source_type: "synthetic_audio" });
 }
 
-function generatePresets(seed = state.variationSeed + 1, track = true, settingsVersion = 5) {
+function generatePresets(seed = state.variationSeed + 1, track = true, settingsVersion = 7) {
   if (!state.originalBuffer) {
     return;
   }
@@ -578,7 +597,11 @@ function generatePresets(seed = state.variationSeed + 1, track = true, settingsV
   state.variationSeed = seed;
   diagnostics.beginGeneration({ synth: elements.synthSelect.value, seed: state.variationSeed, profile: state.profile, analysis: state.analysis }, { sourceFile: state.diagnosticSourceFile });
   // Versions 1 and 2 always used the first recipe, even for later sets.
-  const presets = targetPack(buildAudioFreePack, state.profile, settingsVersion >= 3 ? seed : 0, { accurate: settingsVersion >= 3, nativeRecipe: settingsVersion >= 4, settingsVersion });
+  const presets = elements.synthSelect.value === "surge-xt"
+    ? buildSurgeAudioPack(state.profile, seed, {
+      settingsVersion, count: AUDIO_FREE_VARIANT_LIMIT, rngFor: key => createRng(hashString(key)), nameFile: slugifyFilename,
+    })
+    : targetPack(buildAudioFreePack, state.profile, settingsVersion >= 3 ? seed : 0, { accurate: settingsVersion >= 3, nativeRecipe: settingsVersion >= 4, settingsVersion });
   diagnostics.capture(presets, { synth: elements.synthSelect.value, seed: state.variationSeed, profile: state.profile, analysis: state.analysis }, { sourceFile: state.diagnosticSourceFile, buildPreset: buildPresetBlob });
   storeResultSet(presets, passage, settingsVersion);
 
@@ -655,9 +678,6 @@ function syncSynthTargetUi(announce = false) {
   const synth = synthTargetDetails(elements.synthSelect.value);
   applySynthTheme(elements.synthSelect.value);
   elements.exportFormatProof.textContent = `${synth.name} ${synth.extension} files`;
-  elements.resultsFormatNote.textContent = elements.synthSelect.value === "pigments"
-    ? "Download importable `.pgtx` banks built from the analyzed direction and a Pigments 7 seed."
-    : `Download real \`${synth.extension}\` files built from the analyzed direction and a neutralized ${synth.name} seed.`;
   renderPresets(state.presets);
   if (announce) {
     updateStatus(`${synth.name}${synth.beta ? " beta" : ""} target selected.`);
@@ -698,7 +718,7 @@ const variationSettings = bindPresetVariation({
     inputMode: elements.inputMode, amount: elements.mutationAmount, brightness: elements.brightnessBias,
     motion: elements.movementBias, attack: elements.attackBias, width: elements.widthBias, dirt: elements.dirtBias,
   },
-  getSynth: () => elements.synthSelect.value,
+  getSynth: displayedSynth,
   getSet: () => state.resultSets[state.activeSetIndex],
   getSource: () => state.sourceIdentity,
   hasExample: () => Boolean(state.originalBuffer && !state.diagnosticSourceFile),
@@ -748,4 +768,5 @@ if (SELF_TEST_ENABLED) {
   loadSyntheticSource();
 }
 
-mountWorkspace({ knob: mutationKnob, settings: variationSettings, setPassage: waveform.setPassage });
+mountWorkspace({ knob: mutationKnob, settings: variationSettings, setPassage: waveform.setPassage,
+  synthSelect: elements.synthSelect, displayedSynth });

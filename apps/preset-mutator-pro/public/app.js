@@ -406,8 +406,9 @@ function generateBatch(seed, variationOptions, restored) {
     ? buildSurgeScratchPack(profile, seed, {
       count: PRO_PACK_COUNT, rngFor: key => createRng(hashString(key)), nameFile: sanitizeFileName,
       scale: directionScale(variationOptions), locks: variationOptions.locks,
+      settingsVersion: restored?.settingsVersion ?? 7,
     })
-    : targetPack(buildScratchProPack, profile, seed, { ...variationOptions, accurate: restored?.settingsVersion !== 1, nativeRecipe: !restored || restored.settingsVersion >= 4, settingsVersion: restored?.settingsVersion ?? 5 }).map(preset => ({ ...preset, synth }));
+    : targetPack(buildScratchProPack, profile, seed, { ...variationOptions, accurate: restored?.settingsVersion !== 1, nativeRecipe: !restored || restored.settingsVersion >= 4, settingsVersion: restored?.settingsVersion ?? 7 }).map(preset => ({ ...preset, synth }));
   diagnostics.capture(state.presets, { synth: elements.synthSelect.value, seed, profile, variationOptions }, { buildPreset: buildPresetBlob });
   proBatch.capture(seed, variationOptions, restored);
   renderPresets(state.presets);

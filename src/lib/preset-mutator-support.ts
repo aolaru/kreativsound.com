@@ -2,7 +2,8 @@
 export const presetMutatorFormats = [
   { synth: "Vital", extension: ".vital", free: "Stable", pro: "Stable" },
   { synth: "Serum 2", extension: ".SerumPreset", free: "Stable", pro: "Stable" },
-  { synth: "Arturia Pigments", extension: ".pgtx", free: "Stable", pro: "Stable" }
+  { synth: "Arturia Pigments", extension: ".pgtx", free: "Stable", pro: "Stable" },
+  { synth: "Surge XT", extension: ".fxp", free: "Stable", pro: "Stable" }
 ];
 
 export const presetMutatorActivation = {

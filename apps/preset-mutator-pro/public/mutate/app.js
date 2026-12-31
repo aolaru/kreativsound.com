@@ -307,7 +307,7 @@ function buildStrategyWeights() {
   });
 }
 
-function generateVariants(variationOptions, generationSeed, accurate, settingsVersion) {
+function generateVariants(variationOptions, generationSeed, accurate, settingsVersion, presetName) {
   const controls = {
     amount: elements.amountRange.value,
     tone: elements.brightnessRange.value,
@@ -326,7 +326,7 @@ function generateVariants(variationOptions, generationSeed, accurate, settingsVe
       seed: generationSeed,
       rngFor: key => createRng(hashString(key)),
       nameFile: slugifyFilename,
-      directedValue,
+      directedValue, settingsVersion,
       direction: variationOptions.direction,
       scale: directionScale(variationOptions),
       locks: variationOptions.locks,
@@ -350,7 +350,7 @@ function generateVariants(variationOptions, generationSeed, accurate, settingsVe
     });
   }
   return createPresetVariants({
-    preservePitch: elements.preservePitch.checked,
+    preservePitch: elements.preservePitch.checked, settingsVersion, presetName,
     accurate, variationOptions,
     sourcePreset: state.sourcePreset,
     strategy: buildStrategyWeights(),
@@ -566,7 +566,7 @@ async function handleGenerate() {
 }
 
 function generateBatch(seed, variationOptions, restored) {
-  state.generatedVariants = generateVariants(variationOptions, seed, restored?.settingsVersion !== 1, restored?.settingsVersion ?? 5);
+  state.generatedVariants = generateVariants(variationOptions, seed, restored?.settingsVersion !== 1, restored?.settingsVersion ?? 7, restored?.presetName);
   diagnostics.capture(state.generatedVariants, { synth: state.sourceFormat, seed, controls: buildStrategyWeights(), variationOptions }, { sourceFile: state.sourceFile, buildPreset: buildVariantBlob });
   state.lastGenerationMode = "pro";
   proBatch.capture(seed, variationOptions, restored);
@@ -760,6 +760,7 @@ const proBatch = mountProBatch({
     updateControlLabels();
     renderStrategyMetrics();
     generateBatch(settings.seed, settings, settings);
+    syncBatchAvailability();
   },
   exportSelected: downloadVariantPack,
 });

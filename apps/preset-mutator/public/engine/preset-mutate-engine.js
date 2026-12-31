@@ -1,4 +1,4 @@
-import { mutateVital } from "../../../preset-engine/mutation.js";
+import { mutateVital, vitalResultRole, vitalSourceName } from "../../../preset-engine/mutation.js";
 import { focusedMutation, focusedRoleDescription } from "./focused-mutation.js";
 import { clamp, cloneJson, createRng, hashString, slugifyFilename } from "./common.js";
 
@@ -271,12 +271,13 @@ function developVitalMotion(settings, amount, changedParameters) {
   }
 }
 
-export function generatePresetVariants({ accurate = true, preservePitch = true, sourcePreset, strategy, controls = {}, variationSeed = 0, focused = false }) {
+export function generatePresetVariants({ settingsVersion, presetName, accurate = true, preservePitch = true, sourcePreset, strategy, controls = {}, variationSeed = 0, focused = false }) {
   const source = sourcePreset;
   if (!source?.data?.settings) {
     return [];
   }
 
+  const sourceName = settingsVersion >= 6 ? vitalSourceName(source, presetName) : undefined;
   const summary = source.summary || presetSummary(source.data);
   const scalarKeys = summary.scalarKeys || safeScalarParameterKeys(source.data.settings);
   const roles = FREE_VARIANT_ROLES;
@@ -338,19 +339,22 @@ export function generatePresetVariants({ accurate = true, preservePitch = true, 
     const data = cloneJson(source.data);
     const settings = data.settings;
     const changedParameters = accurate ? mutateVital({
-      settings, keys: scalarKeys, configFor: parameterConfigForKey, role, strategy, rng, preservePitch,
+      settingsVersion, settings, keys: scalarKeys, configFor: parameterConfigForKey, role, strategy, rng, preservePitch,
       scale: 1,
     }) : legacyChanges(settings, rng, role, index);
 
-    const baseName = summary.name.replace(/\s+\/\s+(Closest|Darker|More Motion|Bolder|Wilder|.+\s\d+)$/i, "").trim();
-    data.preset_name = `${baseName} / ${role.nameSuffix}`;
-    data.comments = accurate || focused ? focusedRoleDescription(role.key) : buildVariantDescription(role, strategy);
+    const resultRole = settingsVersion >= 6 ? vitalResultRole(role, index, changedParameters, strategy.amount ?? .5) : role;
+    const directionUnavailable = resultRole !== role && strategy.amount !== 0;
+    const baseName = (sourceName ?? summary.name).replace(/\s+\/\s+(Closest|Darker|More Motion|Bolder|Wilder|.+\s\d+)$/i, "").trim();
+    data.preset_name = `${baseName} / ${resultRole.nameSuffix}`;
+    data.comments = resultRole !== role ? resultRole.groupDescription :
+      accurate || focused ? focusedRoleDescription(role.key) : buildVariantDescription(role, strategy);
 
     return {
-      role,
+      role: resultRole, sourceName, directionUnavailable,
       groupKey: role.groupKey || "variants",
-      groupLabel: role.groupLabel || "Variants",
-      groupDescription: role.groupDescription || "Three starter mutations generated from the loaded preset.",
+      groupLabel: resultRole.groupLabel || "Variants",
+      groupDescription: resultRole.groupDescription || "Three starter mutations generated from the loaded preset.",
       name: data.preset_name,
       description: data.comments,
       changedParameters,

@@ -71,7 +71,9 @@ function makePolarWavetable() {
 
 const polarWavetable = makePolarWavetable();
 
-function nativeProgram(profile, pitch, start, edit, locks) {
+function nativeProgram(profile, pitch, start, edit, locks, settingsVersion) {
+  const balanced = settingsVersion >= 6;
+  const refined = settingsVersion >= 7;
   const parameters = {};
   const add = (key, value, type, attributes, modulation) => {
     parameters[key] = { value: Math.fround(value), type, attributes, modulation };
@@ -88,8 +90,10 @@ function nativeProgram(profile, pitch, start, edit, locks) {
   integer("scenemode", 0);
   integer("scene_active", 0);
   integer("fx_bypass", 0);
-  scalar("volume", -8);
-  scalar("a_volume", 0.76);
+  // Surge scene and mixer levels are nonlinear. Balance the quieter
+  // wavetable at its source instead of raising every program's master.
+  scalar("volume", balanced ? (profile.family === "bass" ? (refined ? 2 : -2) : 0) : -8);
+  scalar("a_volume", balanced ? 1 : 0.76);
   // Wide routing keeps the two unison channels separate through the filter
   // so the scene width control is audible before the reverb.
   integer("a_fb_config", 7);
@@ -110,7 +114,28 @@ function nativeProgram(profile, pitch, start, edit, locks) {
   integer("a_osc2_keytrack", 1);
   integer("a_osc2_octave", start.layerOctave);
   integer("a_osc2_param0", 0);
-  scalar("a_level_o1", start.level);
+  // Surge can retain controls from the preceding oscillator type on first
+  // load. Write the native defaults for every unused slot of both voices.
+  if (refined) {
+    scalar("a_osc2_param1", 0);
+    integer("a_osc2_param2", 0);
+    scalar("a_osc2_param3", -60, { deactivated: 1 });
+    scalar("a_osc2_param4", 70, { deactivated: 1 });
+    scalar("a_osc2_param5", .1);
+    integer("a_osc2_param6", 1);
+    scalar("a_osc1_param4", 0);
+    if (start.oscillator === "fm") {
+      scalar("a_osc1_param5", 0);
+    } else if (wavetable) {
+      scalar("a_osc1_param1", 0);
+      scalar("a_osc1_param3", 0);
+    } else {
+      scalar("a_osc1_param1", .5);
+      scalar("a_osc1_param2", .5);
+    }
+  }
+  const level = { pad: .67, pluck: .62, texture: .73, bass: .60 };
+  scalar("a_level_o1", balanced ? level[profile.family] : start.level);
   scalar("a_level_o2", start.layer);
   scalar("a_level_noise", start.noise * oscillators.noise);
   scalar("a_pan2", lerp(profile.family === "bass" ? [0.06, 0.36] : [0.2, 1], effects.width));
@@ -128,7 +153,7 @@ function nativeProgram(profile, pitch, start, edit, locks) {
     if (wavetable) scalar("a_osc1_param2", oscillators.noise * 0.39);
     else scalar("a_osc1_param3", profile.family === "bass" ? 0.16 : 0.05);
     scalar("a_osc1_param5", 0.035 + oscillators.width * 0.20);
-    integer("a_osc1_param6", profile.family === "bass" ? 1 : (oscillators.width > 0.72 ? 5 : start.voices));
+    integer("a_osc1_param6", profile.family === "bass" ? 1 : (!refined && oscillators.width > 0.72 ? 5 : start.voices));
   }
 
   scalar("a_env1_attack", lerp(start.attack, 1 - envelopes.attack));
@@ -137,7 +162,7 @@ function nativeProgram(profile, pitch, start, edit, locks) {
   scalar("a_env1_release", lerp(start.release, envelopes.sustain));
   integer("a_filter1_type", profile.family === "bass" ? 2 : 1);
   integer("a_filter1_subtype", 0);
-  scalar("a_filter1_cutoff", lerp(start.cutoff, filters.brightness), undefined, { source: 17, depth: 0.8 + filters.movement * start.sweep });
+  scalar("a_filter1_cutoff", lerp(start.cutoff, filters.brightness), undefined, { source: 17, depth: 0.8 + filters.movement * start.sweep * (refined ? 1.45 : 1) });
   scalar("a_filter1_keytrack", start.keytrack);
   scalar("a_filter1_resonance", start.resonance + filters.noise * 0.17);
   integer("a_filter2_type", 0);
@@ -155,7 +180,7 @@ function nativeProgram(profile, pitch, start, edit, locks) {
   integer("fx1_type", 11);
   const mix = lerp(start.space, clamp(effects.width * 0.54 + effects.wetness * 0.8));
   for (const [index, value] of [-5, effects.width * 0.8 - 0.4, start.decayReverb,
-    0.83, 0.91, effects.movement * 0.55, 0.34, 0.42, effects.width * 8 - 4, mix].entries()) {
+    0.83, 0.91, effects.movement * 0.55, 0.34, 0.42, refined ? (effects.width - .5) * 18 : effects.width * 8 - 4, mix].entries()) {
     scalar("fx1_p" + index, value);
   }
   return parameters;
@@ -165,24 +190,70 @@ export function surgeScratchOctave(profile) {
   return families[profile.family].octave + ({ low: -1, mid: 0, high: 1 }[profile.register] ?? 0);
 }
 
-export function buildSurgeScratchPack(profile, seed, { count, rngFor, nameFile, scale = 1, locks = {} }) {
+export function buildSurgeScratchPack(profile, seed, options) {
   const start = families[profile.family];
-  const pitch = surgeScratchOctave(profile);
-  const amount = clamp(profile.mutationAmount) * scale;
   // Strip characters XML cannot serialize as patch metadata.
   const intent = profile.intent.replace(/[^\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, " ").trim();
-  const baseName = Array.from(intent || start.name).slice(0, 54).join("");
+  return buildSurgePack(profile, seed, options, {
+    pitch: surgeScratchOctave(profile), baseName: Array.from(intent || start.name).slice(0, 54).join(""),
+    recipe: "surge-scratch-v1",
+  });
+}
+
+export function surgeAudioProfile(profile, analysis) {
+  // Spread the low end of the centroid range so different tonal passages
+  // still produce meaningfully different cutoff values.
+  const tone = clamp(Math.log2(1 + analysis.centroidHz / 180) / 5);
+  return {
+    ...profile,
+    brightness: clamp(tone * 0.65 + profile.brightness * 0.35),
+    noise: clamp(profile.noise + profile.dirtBias * 0.23),
+    width: clamp(profile.width + profile.widthBias * 0.24),
+    wetness: clamp(profile.wetness + profile.sustain * 0.22),
+    drive: clamp(profile.noise * 0.3 + profile.dirtBias * 0.23),
+  };
+}
+
+export function buildSurgeAudioPack(profile, seed, options) {
+  const start = families[profile.family];
+  const pitch = profile.pitchHz > 0
+    ? clamp(Math.round(Math.log2(profile.pitchHz / 261.6256)), -2, profile.family === "bass" ? 0 : 1)
+    : start.octave;
+  return buildSurgePack(profile, seed, options, {
+    pitch, baseName: start.name + " Audio", recipe: "surge-audio-v1",
+  });
+}
+
+function buildSurgePack(profile, seed, { count, rngFor, nameFile, scale = 1, locks = {}, settingsVersion = 7 }, { pitch, baseName, recipe }) {
+  const start = families[profile.family];
+  const balanced = settingsVersion >= 6;
+  const amount = clamp(profile.mutationAmount) * scale;
   return Array.from({ length: count }, (_, index) => {
-    // Match the existing Scratch result groups, with four passes in Pro.
-    const [roleLabel, offsets] = roles[index % roles.length];
-    const rng = rngFor(`surge-scratch-v1:${profile.family}:${seed}:${index}`);
+    // Keep result groups consistent across the native workflows.
+    const [role, offsets] = roles[index % roles.length];
+    const blocked = (["Darker", "Brighter"].includes(role) && locks.filters && locks.oscillators) ||
+      (["More Motion", "Steadier"].includes(role) && locks.filters && locks.effects &&
+        (locks.oscillators || start.oscillator !== "wavetable")) ||
+      (["Wider", "Tighter"].includes(role) && locks.effects &&
+        (locks.oscillators || start.oscillator === "fm" || profile.family === "bass"));
+    const roleLabel = !balanced ? role : !amount ? "Baseline" : blocked ? "Variation" : role;
+    // The four Pro passes vary articulation, voicing and space independently.
+    const lane = balanced ? [
+      {}, { attack: .16, sustain: -.12, noise: .09 },
+      { attack: -.14, sustain: .14, wetness: .12, width: .08 },
+      { noise: .16, drive: .2, movement: .09, brightness: .07 },
+    ][Math.floor(index / roles.length) % 4] : {};
+    const rng = rngFor(`${recipe}:${profile.family}:${seed}:${index}`);
     const edit = { ...profile };
     for (const key of ["brightness", "movement", "attack", "sustain", "width", "wetness", "noise", "drive"]) {
       const jitter = (rng() * 2 - 1) * (roleLabel === "Closest" ? 0.024 : 0.073);
-      edit[key] = clamp(profile[key] + ((offsets[key] ?? 0) + jitter) * amount);
+      const offset = offsets[key] ?? (lane[key] ?? 0) * (role === "Closest" ? .25 : 1);
+      const directed = settingsVersion >= 7 && ["brightness", "movement", "width"].includes(key) && offsets[key] !== undefined;
+      const weight = directed && Math.abs(offset) >= .2 ? 2 : 1;
+      edit[key] = clamp(profile[key] + (offset * weight + jitter) * amount);
     }
     const name = `${baseName} ${index + 1}`;
-    const parameters = nativeProgram(profile, pitch, start, edit, locks);
+    const parameters = nativeProgram(profile, pitch, start, edit, locks, settingsVersion);
     return {
       synth: "surge-xt", name, family: start.name, familyKey: profile.family, roleLabel, parameters,
       summary: start.description, wavetable: profile.family === "texture" ? polarWavetable : null,

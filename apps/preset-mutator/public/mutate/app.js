@@ -290,7 +290,7 @@ function buildStrategyWeights() {
   });
 }
 
-function generateVariants(focused, accurate, settingsVersion) {
+function generateVariants(focused, accurate, settingsVersion, presetName) {
   diagnostics.beginGeneration({ synth: state.sourceFormat, seed: state.variationSeed, controls: buildStrategyWeights() }, { sourceFile: state.sourceFile });
   if (state.sourceFormat === "surge-xt") {
     return generateSurgeVariants({
@@ -300,7 +300,7 @@ function generateVariants(focused, accurate, settingsVersion) {
       seed: state.variationSeed,
       rngFor: key => createRng(hashString(key)),
       nameFile: slugifyFilename,
-      directedValue,
+      directedValue, settingsVersion,
     });
   }
   if (state.sourceFormat === "pigments") {
@@ -328,7 +328,7 @@ function generateVariants(focused, accurate, settingsVersion) {
     });
   }
   return createPresetVariants({
-    preservePitch: elements.preservePitch.checked,
+    preservePitch: elements.preservePitch.checked, settingsVersion, presetName,
     sourcePreset: state.sourcePreset,
     focused, accurate,
     strategy: buildStrategyWeights(),
@@ -515,9 +515,9 @@ function setGenerationLoadingState(isLoading) {
   variationSettings.sync();
 }
 
-function buildResultSet(seed, settingsVersion = { serum2: 4, pigments: 5 }[state.sourceFormat] ?? 3) {
+function buildResultSet(seed, settingsVersion = { serum2: 4, pigments: 5 }[state.sourceFormat] ?? 7, presetName) {
   state.variationSeed = seed;
-  const variants = generateVariants(settingsVersion === 2, settingsVersion >= 3, settingsVersion);
+  const variants = generateVariants(settingsVersion === 2, settingsVersion >= 3, settingsVersion, presetName);
   diagnostics.capture(variants, { synth: state.sourceFormat, seed, controls: buildStrategyWeights() }, { sourceFile: state.sourceFile, buildPreset: buildVariantBlob });
   storeResultSet(variants, settingsVersion);
   state.lastGenerationMode = "standard";
@@ -673,7 +673,7 @@ const variationSettings = bindPresetVariation({
     state.awaitingVariationSource = pending;
     updateSourceUi();
   },
-  apply({ seed, controls, settingsVersion }) {
+  apply({ seed, controls, settingsVersion, presetName }) {
     variationSettings.setControls(controls);
     mutationKnob.update(controls.amount, { immediate: true });
     updateControlLabels();
@@ -682,7 +682,7 @@ const variationSettings = bindPresetVariation({
     clearResultSets();
     diagnostics.clear();
     renderVariants();
-    if (seed !== null) buildResultSet(seed, settingsVersion);
+    if (seed !== null) buildResultSet(seed, settingsVersion, presetName);
     else elements.status.textContent = "Settings opened. Generate 3 variants when ready.";
   },
 });

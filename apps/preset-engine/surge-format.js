@@ -89,6 +89,30 @@ function mutationTargets(parameters, wavetables, revision) {
     }
     addScene("env1_sustain", "amp sustain", "detail", "envelopes", 0, 1, .09);
     addScene("width", "width", "space", "effects", -1, 1, .18);
+    // In revision 24, pan2 is the signed width of the stereo scene.
+    // Avoid reinterpreting a legacy second pan or altering mono routing.
+    if (revision === 24 && numeric(scene + "_fb_config") === 7) {
+      addScene("pan2", "stereo width", "space", "effects", -1, 1, .42);
+    }
+    // Envelope 2 is a motion source on many wavetable patches. Only
+    // change its timing if it actually sweeps an audible oscillator.
+    const sweeps = [1, 2, 3].some(osc => {
+      if (numeric(scene + "_mute_o" + osc) === 1 || numeric(scene + "_osc" + osc + "_type") !== 2) return false;
+      const routes = elements.get(scene + "_osc" + osc + "_param0")?.querySelectorAll('modrouting[source="16"]');
+      return Array.from(routes ?? []).some(route => {
+        const depth = Number(route.getAttribute("depth"));
+        return route.getAttribute("muted") !== "1" && Number.isFinite(depth) && depth !== 0;
+      });
+    });
+    if (revision === 24 && sweeps && numeric(scene + "_env2_sustain") < 1) {
+      addScene("env2_decay", "wavetable envelope decay", "motion", "envelopes", -8, 5, 2);
+      // Give a fast table scan a perceptible rising edge. Do not change
+      // the amplitude envelope, modulation routes or tempo-synced attacks.
+      const key = scene + "_env2_attack";
+      if (elements.get(key)?.getAttribute("temposync") !== "1") {
+        addScene("env2_attack", "wavetable envelope attack", "motion", "envelopes", -8, -4, 3.5);
+      }
+    }
 
     if (numeric(scene + "_ws_type") > 0 && enabled(scene + "_ws_type")) {
       addScene("ws_drive", "waveshaper drive", "dirt", "effects", -24, 24, 4);
@@ -108,7 +132,21 @@ function mutationTargets(parameters, wavetables, revision) {
     const disabled = numeric("fx_disable") || 0;
     for (let slot = 1; slot <= 16; slot++) {
       if (disabled & (1 << (slot - 1))) continue;
-      const effect = effectControls[numeric("fx" + slot + "_type")] ?? [];
+      // Reuse a live high band on a global EQ, including our own exports.
+      const fx = "fx" + slot + "_";
+      if ([7, 8, 15, 16].includes(slot) && numeric(fx + "type") === 6 &&
+          numeric(fx + "p7") >= 12 && numeric(fx + "p10") > 0) {
+        add(fx + "p6", "EQ high gain (FX " + slot + ")", "tone", "effects", -24, 24, 10);
+      }
+      const type = numeric(fx + "type");
+      const effect = effectControls[type] ?? [];
+      // Only widen wet effects, leaving already exaggerated side gains alone.
+      const width = { 1: 11, 2: 10, 9: 7, 11: 8 }[type];
+      if (width && numeric(fx + "p" + (type === 11 ? 9 : width - 1)) > 0) {
+        const key = fx + "p" + width;
+        add(key, "Stereo width (FX " + slot + ")", "space", "effects", -24, 9, 7);
+        if (targets.has(key)) targets.get(key).widthDb = true;
+      }
       for (const [index, label, zone, low, high, maxStep] of effect) {
         const key = "fx" + slot + "_p" + index;
         if (elements.get(key)?.getAttribute("temposync") === "1") continue;
@@ -116,7 +154,12 @@ function mutationTargets(parameters, wavetables, revision) {
       }
     }
   }
-  return targets;
+  // Global inserts in signal order are 7, 8, 15, 16. Never overwrite
+  // existing slot data or enable a disabled effect.
+  const eqSlot = revision === 24 && numeric("fx_bypass") === 0 &&
+    [16, 15, 8, 7].find(slot => !(numeric("fx_disable") & (1 << (slot - 1))) &&
+      ![...elements.keys()].some(key => key.startsWith("fx" + slot + "_")));
+  return { targets, eqSlot };
 }
 
 export function parseSurgePatch(input, fileName) {
@@ -140,9 +183,9 @@ export function parseSurgePatch(input, fileName) {
     throw new Error("The Surge XT patch contains unreadable XML text.");
   }
   const { meta, parameters, revision } = readXml(xml);
-  const targets = mutationTargets(parameters, wavetables, revision);
+  const { targets, eqSlot } = mutationTargets(parameters, wavetables, revision);
   return {
-    bytes, xml, xmlEnd, format: "surge-xt", fileName, targets,
+    bytes, xml, xmlEnd, format: "surge-xt", fileName, targets, eqSlot,
     data: { settings: Object.fromEntries([...targets].map(([key, target]) => [key, target.value])) },
     summary: {
       name: meta.getAttribute("name") || fileName.replace(/\.fxp$/i, ""),
@@ -156,45 +199,120 @@ export function parseSurgePatch(input, fileName) {
   };
 }
 
-export function generateSurgeVariants({ source, roles, strategy, seed, rngFor, nameFile, directedValue, direction, scale = 1, locks = {} }) {
+export function generateSurgeVariants({ source, roles, strategy, seed, rngFor, nameFile, directedValue, direction, scale = 1, locks = {}, settingsVersion = 7 }) {
   const baseName = source.summary.name.replace(/\s+\/\s+(Closest|Darker|Brighter|More Motion|Steadier|Cleaner|Dirtier|Wider)( \d+)?$/i, "");
   const centerOnly = direction === "stay-close";
-  return roles.map(role => {
-    const rng = rngFor(`surge-xt:${source.variationSourceKey ?? source.fileName}:${role.key}:${seed}`);
+  const updated = settingsVersion >= 6;
+  const refined = settingsVersion >= 7;
+  const used = new Set();
+  function generate(role, index, retry = 0, alternative = false) {
+    const group = role.groupKey ?? role.key;
+    const goal = { darker: "tone", brighter: "tone", "more-motion": "motion", steadier: "motion",
+      cleaner: "dirt", dirtier: "dirt", wider: "space" }[group];
+    const keySeed = `surge-xt:${source.variationSourceKey ?? source.fileName}:${role.key}:${seed}`;
+    const rng = rngFor(retry ? keySeed + ":" + retry : keySeed);
     const settings = { ...source.data.settings };
     const changedParameters = [];
     const amount = Math.max(0, Math.min(1, strategy.amount));
+    let reached = !goal;
+    const tilt = group === "darker" ? -1 : group === "brighter" ? 1 : strategy.tone ?? 0;
+    const canColor = updated && amount && tilt && !locks.effects && !locks.filters && source.eqSlot &&
+      ![...source.targets.values()].some(t => t.zone === "tone");
     for (const [key, target] of source.targets) {
+      if (key.endsWith("_env2_attack") && (!refined || goal !== "motion" || locks.oscillators || locks.filters)) continue;
+      if (target.widthDb && (!refined || group !== "wider")) continue;
+      if (!updated && (key.endsWith("_pan2") || key.endsWith("_env2_decay") ||
+          (target.zone === "tone" && target.component === "effects"))) continue;
+      if (updated && target.zone === "tone" && locks.filters) continue;
+      if (updated && key.endsWith("_width")) continue;
+      if (updated && key.endsWith("_env2_decay") && (locks.oscillators || locks.filters)) continue;
+      // Preserve oscillator colour under a deliberate EQ tilt.
+      if (canColor && goal === "tone" && (target.component === "oscillators" ||
+          (target.component === "envelopes" && !strategy[target.zone]))) continue;
       if (locks[target.component]) continue;
       if (centerOnly && (target.component === "oscillators" || (target.component === "envelopes" && !key.endsWith("_sustain")))) continue;
       const bias = Math.max(-1, Math.min(1, strategy[target.zone] ?? 0));
       // Surge has wide native ranges. Scale the gesture before limiting it
       // so variants don't all hit the same cap on controls such as cutoff.
-      const sensitivity = Math.min(1, target.maxStep / ((target.high - target.low) * .28));
-      const raw = directedValue(target.value, target, role, { ...strategy, [target.zone]: bias, amount }, rng, scale * sensitivity);
+      const sensitivity = key.endsWith("_env2_attack") ? 3 :
+        Math.min(1, target.maxStep / ((target.high - target.low) * .28));
+      const pan = updated && key.endsWith("_pan2");
+      // A shorter scan envelope traverses more of the table during a note.
+      const scan = refined && key.endsWith("_env2_decay") && goal === "motion";
+      const reverse = (pan && target.value < 0) || scan;
+      const weight = !refined ? 1 : group === "closest" ? .4 :
+        goal === target.zone ? (goal === "tone" ? 1.25 : 1.9) : .6;
+      const bounds = pan ? { ...target, low: 0 } :
+        scan ? { ...target, low: -target.high, high: -target.low } : target;
+      const raw = (reverse ? -1 : 1) * directedValue(reverse ? -target.value : target.value,
+        bounds, role, { ...strategy, [target.zone]: bias, amount }, rng, scale * sensitivity * weight);
       if (raw === target.value) continue;
       const limit = target.maxStep * amount * Math.min(scale, 1.35);
       const next = Math.fround(Math.max(target.value - limit, Math.min(target.value + limit, raw)));
       if (Math.fround(target.value) !== next) {
         settings[key] = next;
         changedParameters.push(key);
+        if (target.zone === goal) reached = true;
       }
+    }
+    let eq;
+    if (canColor) {
+      const strength = Math.min(1, amount * scale * (role.multiplier ?? 1));
+      const gain = Math.fround(tilt * strength * (tilt < 0 ? 14 : 8) * (.84 + .3 * rng()));
+      eq = { slot: source.eqSlot, gain };
+      if (goal === "tone") reached = true;
+    }
+    if (updated && amount) {
+      const signature = JSON.stringify([settings, eq]);
+      if (used.has(signature) || (!eq && !changedParameters.length)) {
+        // A sparse patch may have a single parameter already at its limit.
+        // Retry with reproducible jitter, then try an honestly labelled alternative.
+        if (retry < 6) return generate(role, index, retry + 1, alternative);
+        if (!alternative && goal) {
+          const label = "Variation " + (index + 1);
+          const fallback = generate({ ...role, groupKey: "other", label, nameSuffix: label,
+            groupLabel: "Other variations" }, index, 0, true);
+          return { ...fallback, directionUnavailable: true };
+        }
+        throw new Error("Too few distinct changes are possible. Unlock another component or try another direction.");
+      }
+      used.add(signature);
+    }
+    const directionUnavailable = updated && !reached && amount > 0;
+    if (updated && (!amount || directionUnavailable)) {
+      const label = (amount ? "Variation " : "Original ") + (index + 1);
+      role = { ...role, nameSuffix: label, label, groupLabel: amount ? "Other variations" : "Original" };
     }
     const name = `${baseName} / ${role.nameSuffix}`;
     return {
       role, groupKey: role.groupKey ?? role.key, groupLabel: role.groupLabel ?? role.label,
-      name, changedParameters, data: { settings }, source,
+      name, changedParameters, data: { settings }, source, eq, directionUnavailable,
       downloadName: nameFile(`${Array.from(baseName).slice(0, 54).join("")} - ${role.nameSuffix}`) + ".fxp",
     };
-  });
+  }
+  return roles.map((role, index) => generate(role, index));
 }
 
-export function writeSurgeVariant({ source, name, changedParameters, data }) {
+export function writeSurgeVariant({ source, name, changedParameters, data, eq }) {
   const { document, meta, parameters } = readXml(source.xml);
   meta.setAttribute("name", name);
   const changes = new Set(changedParameters);
   for (const parameter of parameters.children) {
     if (changes.has(parameter.tagName)) parameter.setAttribute("value", data.settings[parameter.tagName]);
+  }
+  if (eq) {
+    // Surge's parametric EQ defaults to bypassed bands. Use two broad
+    // overlapping cuts/boosts, with output trim for positive gains.
+    const add = (suffix, type, value) => {
+      const node = document.createElement("fx" + eq.slot + "_" + suffix);
+      node.setAttribute("type", type);
+      node.setAttribute("value", value);
+      if (suffix === "p3" || suffix === "p6") node.setAttribute("deactivated", "0");
+      parameters.append(node);
+    };
+    add("type", 0, 6);
+    [0, -20, 2, eq.gain * .42, 19, 2, eq.gain, 44, 3, -Math.max(0, eq.gain) * .85, 1]
+      .forEach((value, i) => add("p" + i, 2, value));
   }
   const xml = encoder.encode(new XMLSerializer().serializeToString(document));
   const tail = source.bytes.subarray(source.xmlEnd);

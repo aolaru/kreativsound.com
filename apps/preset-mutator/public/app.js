@@ -360,13 +360,13 @@ function setLoading(isLoading) {
   variationSettings.sync();
 }
 
-function buildResultSet(seed, settingsVersion = elements.synthSelect.value === "surge-xt" ? 3 : 5) {
+function buildResultSet(seed, settingsVersion = 7) {
   const profile = currentProfile();
   const context = { synth: elements.synthSelect.value, seed, profile };
   diagnostics.beginGeneration(context);
   const presets = context.synth === "surge-xt"
     ? buildSurgeScratchPack(profile, seed, {
-      count: 3, rngFor: key => createRng(hashString(key)), nameFile: slugifyFilename,
+      settingsVersion, count: 3, rngFor: key => createRng(hashString(key)), nameFile: slugifyFilename,
     })
     : targetPack(buildScratchFreePack, profile, seed, { accurate: settingsVersion >= 3, nativeRecipe: settingsVersion >= 4, settingsVersion }).map(preset => ({ ...preset, synth: context.synth }));
   diagnostics.capture(presets, context, { buildPreset: buildPresetBlob });

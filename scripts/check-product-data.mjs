@@ -44,7 +44,7 @@ function assertUnique(values, label, errors) {
 }
 
 const errors = [];
-for (const synth of ["Vital", "Serum 2", "Arturia Pigments"]) {
+for (const synth of ["Vital", "Serum 2", "Arturia Pigments", "Surge XT"]) {
   const format = presetMutatorFormats.find(row => row.synth === synth);
   if (format?.free !== "Stable" || format?.pro !== "Stable") {
     errors.push(`${synth}: Free and Pro support must both be Stable.`);

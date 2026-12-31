@@ -142,7 +142,7 @@ def main() -> int:
             "/tools/pattern-mutator/": ["Pattern Mutator Free", "Generate. Lock. Mutate.", "Set the musical boundaries", "Download MIDI", "Selected velocity"],
             "/tools/pattern-mutator/changelog/": ["Pattern Mutator Free", "Changelog", "Current release", f"v{pattern_mutator['version']}", "Back to Pattern Mutator Free"],
             "/tools/wave-mutator/changelog/": ["Wave Mutator Free", "Changelog", "Current beta release", f"v{wave_mutator['version']}", "Current beta limits"],
-            "/tools/preset-mutator/": ["Preset Mutator Free", "Free + Pro", "Open Preset Mutator Pro", "Get Pro for $19.95", "32 preset variants per workflow for Vital, Serum 2, and Pigments.", "Stay close, Explore, or Reimagine", "Optional diagnostic reports are created locally for support.", "Supported synths", "Activate Pro", "Gumroad license-key verification", "earlier signed Pro tokens still work"],
+            "/tools/preset-mutator/": ["Preset Mutator Free", "Free + Pro", "Open Preset Mutator Pro", "Get Pro for $19.95", "32 preset variants per workflow for Vital, Serum 2, Pigments, and Surge XT.", "Stay close, Explore, or Reimagine", "Optional diagnostic reports are created locally for support.", "Supported synths", "Activate Pro", "Gumroad license-key verification", "earlier signed Pro tokens still work"],
             "/sounds/preset-mutator": ["Serum 2", "Arturia Pigments", "Supported synths", "Activate Pro", "Gumroad license-key verification"],
             "/learn/": ["Sounds", "Practical guides now live with Updates.", "Browse practical guides", "Search guides"],
             "/music/": ["Music", "Olaru", "Memories", "bandcamp.com/EmbeddedPlayer/album=3005188030"],
@@ -281,7 +281,7 @@ def main() -> int:
                     errors.append(f"{route}: release notes must follow Installation")
             if route in ("/tools/preset-mutator/", "/sounds/preset-mutator"):
                 forbid(dom, "Not included", route, errors)
-                for synth in ("Vital", "Serum 2", "Arturia Pigments"):
+                for synth in ("Vital", "Serum 2", "Arturia Pigments", "Surge XT"):
                     row = re.search(rf'<tr\b[^>]*>\s*<th\b[^>]*>{synth}[\s\S]*?</tr>', dom)
                     if not row or re.findall(r'<td\b[^>]*>\s*(Stable)\s*</td>', row.group()) != ["Stable", "Stable"]:
                         errors.append(f"{route}: {synth} must be stable in both Free and Pro.")

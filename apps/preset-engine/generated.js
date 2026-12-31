@@ -81,7 +81,7 @@ export function finishVitalSettings(settings, preset, cleanSeed) {
   }
   delete settings.noise_level;
   delete settings.noise_on;
-  if (cleanSeed && settings.modulations?.length) {
+  if (cleanSeed && !preset.vitalRecipe && settings.modulations?.length) {
     // Replace inherited routes with one controlled, bipolar filter sweep.
     const motion = limit((map.chorus_feedback - .08) / .4);
     settings.modulations[0] = { source: "lfo_1", destination: "filter_1_cutoff" };
@@ -93,6 +93,105 @@ export function finishVitalSettings(settings, preset, cleanSeed) {
     settings.lfo_1_sync = 0;
     settings.lfo_1_frequency = -3 + 4 * motion;
   }
+}
+
+// Apply amount to the finished map, including the architecture and recipe
+// offsets. This path is independent of the Serum and Pigments maps.
+export function vitalIntensity(preset, reference, profile, settingsVersion = 6) {
+  const amount = limit(profile.mutationAmount ?? .5);
+  const refined = settingsVersion >= 7;
+  const blend = refined && preset.roleLabel === "Closest" ? amount * .35 : amount;
+  const base = reference.parameterMap;
+  const m = { ...base };
+  const locks = preset.componentLocks ?? {};
+  const family = preset.familyKey;
+  const bass = family === "bass";
+  for (const [key, value] of Object.entries(preset.parameterMap)) {
+    if (amount && Number.isFinite(value)) {
+      const start = base[key] ?? 0;
+      m[key] = start + (value - start) * blend;
+    }
+  }
+  const register = { low: -1, mid: 0, high: 1 }[preset.register];
+  const octave = register !== undefined ? register - Number(bass)
+    : profile.pitchHz > 0 ? limit(Math.round(Math.log2(profile.pitchHz / 261.6256)), -2, bass ? 0 : 1)
+      : -Number(bass);
+  const spread = amount * (preset.variationDirection === "stay-close" ? .35 : 1);
+  const role = preset.roleLabel;
+  const tone = role === "Darker" ? -1 : role === "Brighter" ? 1 : 0;
+  const motion = role === "More Motion" ? 1 : role === "Steadier" ? -1 : 0;
+  const brightness = limit(profile.brightness + (m.filter_1_cutoff - base.filter_1_cutoff) / 85);
+  const color = locks.oscillators ? profile.brightness : limit(brightness + tone * spread * .32);
+  const movement = limit(profile.movement + (m.chorus_feedback - base.chorus_feedback) / .4);
+  m._motion = locks.filters ? profile.movement : limit(movement + motion * spread * .23);
+  m.lfo_1_frequency = -3 + 4 * m._motion;
+  m.osc_1_transpose = 12 * octave;
+  m.osc_1_wave_frame = 24 + 207 * color;
+  m.osc_1_level = limit(m.osc_1_level, .42, bass ? .76 : .68);
+  m.osc_2_level = limit(m.osc_2_level * .68, .07, bass ? .28 : .34);
+  m.osc_3_level = limit((m.osc_3_level ?? 0) * .45 + (m.noise_level ?? 0) * .22, 0, .13);
+  m.osc_3_on = Number(m.osc_3_level > 0);
+  m.osc_3_unison_voices = 1;
+  m.osc_3_unison_detune = 0;
+  m.volume = { bass: 4900, pad: 4250, pluck: 4250, texture: 4250 }[family];
+  const root = 60 + m.osc_1_transpose;
+  const tilt = locks.filters ? profile.brightness : limit(brightness + tone * spread * .28);
+  m.filter_1_cutoff = limit(root + (bass ? 17 : 23) + tilt * 42, 59, 120);
+  m.filter_1_keytrack = .9;
+  m.filter_1_resonance = limit(m.filter_1_resonance, .05, .32);
+  m.filter_1_drive = limit(m.filter_1_drive, 0, 2);
+  m.chorus_dry_wet = limit(m.chorus_dry_wet, .02, bass ? .1 : .32);
+  m.delay_dry_wet = limit(m.delay_dry_wet, 0, bass ? .07 : .22);
+  m.reverb_dry_wet = limit(m.reverb_dry_wet, .025, bass ? .1 : .42);
+  m.distortion_mix = limit(m.distortion_mix, .03, .22);
+  m.flanger_dry_wet = m.phaser_dry_wet = 0;
+  if (refined) {
+    // Apply the tilt in semitones after mapping the source. Normalized
+    // brightness may already be at its minimum on dark audio passages.
+    if (bass) m.env_1_attack = Math.min(m.env_1_attack, .06);
+    if (amount && tone && !locks.filters) {
+      const center = limit(root + (bass ? 17 : 23) + profile.brightness * 42, 59, 120);
+      m.filter_1_cutoff = limit(center + tone * spread * 25, Math.max(47, root + 6), 130);
+    }
+    if (amount && tone && !locks.oscillators) {
+      m.osc_1_wave_frame = limit(24 + 207 * profile.brightness + tone * spread * 145, 0, 256);
+      m._secondFrame = 80 + tone * spread * 76;
+      m.osc_2_level = limit(m.osc_2_level * (1 + tone * spread * .56), .035, bass ? .28 : .42);
+      if (tone < 0) m.osc_3_level *= 1 - .75 * spread;
+    }
+    if (amount && motion && !locks.filters && !locks.effects) {
+      m._motion = limit(profile.movement + motion * spread * .56);
+      m.lfo_1_frequency = -3 + 4 * m._motion + motion * spread;
+      m._filterSweep = limit(.011 + .047 * profile.movement + motion * spread * .102, .002, .14);
+      if (motion > 0 && !locks.oscillators) m._frameSweep = spread * (bass ? .2 : .38);
+    }
+    const width = (role === "Wider" ? 1 : role === "Tighter" ? -1 : 0) * spread;
+    if (width && !locks.oscillators) {
+      for (const voice of ["osc_1_", "osc_2_"]) {
+        if (bass && voice === "osc_2_") continue;
+        m[voice + "stereo_spread"] = limit(m[voice + "stereo_spread"] + width * (bass ? .3 : .8));
+        m[voice + "unison_detune"] = limit(m[voice + "unison_detune"] + width * (bass ? .04 : .12), .01, .4);
+      }
+    }
+    if (amount && !locks.effects && (width || motion)) {
+      const lift = width + motion * spread * .46;
+      m.chorus_mod_depth = limit(m.chorus_mod_depth + lift * .55);
+      m.chorus_dry_wet = limit(m.chorus_dry_wet + lift * (bass ? .08 : .32), .01, bass ? .14 : .48);
+    }
+  }
+  const result = { ...preset, vitalRecipe: true, parameterMap: m };
+  if ((tone && locks.filters && locks.oscillators) ||
+      (motion && locks.effects) ||
+      (["Wider", "Tighter"].includes(role) && locks.effects && locks.oscillators)) {
+    result.roleLabel = "Variation";
+  }
+  if (!amount) {
+    result.templateFile = reference.templateFile;
+    result.roleLabel = "Baseline";
+    result.summary = reference.summary;
+  }
+  if (preset.variationReference) result.variationReference = vitalIntensity(reference, reference, { ...profile, mutationAmount: 0 }, settingsVersion);
+  return prepareGenerated(result);
 }
 
 // Apply intensity after architecture changes and direction offsets. The same
@@ -144,8 +243,12 @@ export function targetPack(build, profile, seed, options) {
   const vital = build(profile, seed, { ...options, nativeRecipe: false });
   if (!options.nativeRecipe) return vital;
   const native = build(profile, seed, options);
+  // Serum and Pigments recipes use the names from the original Vital
+  // diversity pass. The new Pro scoring can select a different retry.
+  const names = options.settingsVersion >= 6 && vital.length > 3
+    ? build(profile, seed, { ...options, nativeRecipe: false, settingsVersion: 5 }) : vital;
   return vital.map((preset, i) => {
-    const nativePreset = { ...native[i], name: preset.name };
+    const nativePreset = { ...native[i], name: names[i].name };
     if (options.settingsVersion === 4) {
       // A locked Pro filter is rebuilt from the baseline on export.
       nativePreset.settingsVersion = 4;

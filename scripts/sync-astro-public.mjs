@@ -212,7 +212,7 @@ function versionPresetWorkspace(directory) {
     "preset-workspace.js", "preset-workspace.css", "preset-waveform.js", "mutator-suite.js",
     "preset-mutator-diagnostics.js", "preset-mutator-diagnostic-core.js",
     "preset-engine/native-variation.js", "preset-engine/serum.js", "preset-engine/pigments.js",
-    "preset-engine/character.js", "preset-engine/generated.js", "preset-engine/mutation.js",
+    "preset-engine/character.js", "preset-engine/generated.js", "preset-engine/vital.js", "preset-engine/mutation.js",
     "preset-engine/surge-format.js", "preset-engine/surge-scratch.js",
   ];
   const targets = new Set([

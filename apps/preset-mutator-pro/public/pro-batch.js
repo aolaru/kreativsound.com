@@ -1,5 +1,12 @@
 import { COMPONENTS, VARIATION_DIRECTIONS } from "./engine/variation-controls.js";
 
+// A displayed set can be retargeted. A v4/v5 set still holds the old Vital map.
+function recipeVersion(synth, mode, version, passage) {
+  if (version < 4) return version;
+  if (synth === "vital" || synth === "surge-xt") return version >= 6 ? version : passage ? 3 : 2;
+  return Math.min(version, synth === "serum2" && mode === "mutate" ? 4 : 5);
+}
+
 const FORMAT = "kreativ-sound-mutator-settings";
 const MODES = { scratch: "Scratch", mutate: "Preset", audio: "Audio" };
 const SYNTHS = ["vital", "serum2", "pigments"];
@@ -22,7 +29,7 @@ function readBatch(text, mode, fields) {
   let file;
   try { file = JSON.parse(text); }
   catch { throw new Error("This file is not valid JSON."); }
-  if (file?.format !== FORMAT || file.version !== 1 || file.tool !== "preset-mutator-pro" || ![1, 2, 3, 4, 5].includes(file.settingsVersion)) {
+  if (file?.format !== FORMAT || file.version !== 1 || file.tool !== "preset-mutator-pro" || ![1, 2, 3, 4, 5, 6, 7].includes(file.settingsVersion)) {
     throw new Error("Choose a supported Preset Mutator Pro settings file.");
   }
   const settings = file.settings;
@@ -36,14 +43,17 @@ function readBatch(text, mode, fields) {
       !Number.isFinite(passage?.end) || passage.start < 0 || passage.end <= passage.start)) {
     throw new Error("This file contains an invalid audio passage.");
   }
-  if (file.settingsVersion >= 4 && !["pigments", "serum2"].includes(synth)) {
+  if (file.settingsVersion >= 6 && !["vital", "surge-xt"].includes(synth)) {
+    throw new Error("This recipe requires Vital or Surge XT.");
+  }
+  if ([4, 5].includes(file.settingsVersion) && !["pigments", "serum2"].includes(synth)) {
     throw new Error("This recipe requires Serum 2 or Pigments.");
   }
   if (file.settingsVersion === 5 && synth === "serum2" && mode === "mutate") {
     throw new Error("Serum 2 settings version 5 requires Scratch or Audio mode.");
   }
   const supportsSynth = SYNTHS.includes(synth) ||
-    (synth === "surge-xt" && (mode === "mutate" || mode === "scratch") && file.settingsVersion === 2);
+    (synth === "surge-xt" && file.settingsVersion >= 2);
   if (!supportsSynth || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff ||
       typeof example !== "boolean" || (example && mode !== "audio") ||
       !Object.hasOwn(VARIATION_DIRECTIONS, direction) || !locks ||
@@ -70,6 +80,11 @@ function readBatch(text, mode, fields) {
     if (!valid) throw new Error("This file contains invalid batch controls.");
     verified[key] = value;
   }
+  const presetName = settings.presetName;
+  if (presetName !== undefined && (file.settingsVersion < 6 || mode !== "mutate" || synth !== "vital" ||
+      typeof presetName !== "string" || !presetName.trim() || presetName.length > 128 || /[\x00-\x1f/\\]/.test(presetName))) {
+    throw new Error("Invalid Vital preset name.");
+  }
   const needsSource = mode !== "scratch" && !example;
   if (!Array.isArray(file.sources) || file.sources.length !== (needsSource ? 1 : 0)) {
     throw new Error("This file contains an invalid source reference.");
@@ -80,7 +95,7 @@ function readBatch(text, mode, fields) {
       typeof source.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(source.sha256))) {
     throw new Error("This file contains an invalid source reference.");
   }
-  return { synth, seed, controls: verified, direction, locks: Object.fromEntries(COMPONENTS.map(key => [key, locks[key]])),
+  return { synth, seed, presetName, controls: verified, direction, locks: Object.fromEntries(COMPONENTS.map(key => [key, locks[key]])),
     selected, example, source, settingsVersion: file.settingsVersion,
     passage: usesPassage ? { start: passage.start, end: passage.end } : null };
 }
@@ -141,11 +156,12 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
     selected.clear();
     // Older Pro clients must reject a passage instead of analyzing the full source.
     const passage = getPassage?.();
-    settingsVersion = restored?.settingsVersion ?? (getSynth() === "surge-xt" ? 2 : 5);
+    settingsVersion = restored?.settingsVersion ?? 7;
     for (const index of restored?.selected || []) selected.add(index);
     const controls = restored?.controls ?? Object.fromEntries(Object.entries(fields).map(([key, element]) =>
       [key, element.type === "checkbox" ? element.checked : ["select-one", "text"].includes(element.type) ? element.value : Number(element.value)]));
     batch = { mode, synth: getSynth(), seed, controls, direction, locks: { ...locks }, example: Boolean(hasExample?.()) };
+    if (batchResults[0]?.sourceName) batch.presetName = batchResults[0].sourceName;
     if (passage) batch.passage = passage;
     sync();
   }
@@ -193,8 +209,7 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
     }
     const file = {
       format: FORMAT, version: 1, tool: "preset-mutator-pro",
-      settingsVersion: settingsVersion < 4 ? settingsVersion : getSynth() === "vital" ? (batch.passage ? 3 : 2)
-        : getSynth() === "serum2" && mode === "mutate" ? 4 : settingsVersion,
+      settingsVersion: recipeVersion(getSynth(), mode, settingsVersion, batch.passage),
       settings: { ...batch, synth: getSynth(), selected: [...selected].sort((a, b) => a - b) },
       sources: source ? [source] : [],
     };
@@ -264,7 +279,7 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
       return Boolean(pending) || !selected.size ||
         window.confirm("Replace this batch and clear your shortlist? Save batch settings first to keep your selections.");
     },
-    get legacyRecipe() { return settingsVersion === 1 || settingsVersion < ({ serum2: mode === "mutate" ? 4 : 5, pigments: 5 }[getSynth()] ?? 1); },
+    get legacyRecipe() { return settingsVersion < recipeVersion(getSynth(), mode, 7); },
     get opening() { return opening; },
     get awaitingSource() { return Boolean(pending); },
     verifySource(source, synth) {

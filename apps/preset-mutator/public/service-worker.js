@@ -1,4 +1,4 @@
-const CACHE_NAME = "preset-mutator-shell-v27";
+const CACHE_NAME = "preset-mutator-shell-v28";
 const CACHE_PREFIX = "preset-mutator-shell-";
 const SHELL_ASSETS = [
   "/preset-workspace.js",
@@ -6,6 +6,7 @@ const SHELL_ASSETS = [
   "/preset-engine/character.js",
   "/preset-workspace.css",
   "/preset-engine/generated.js",
+  "/preset-engine/vital.js",
   "/preset-engine/mutation.js",
   "/preset-engine/native-variation.js",
   "/preset-engine/serum.js",

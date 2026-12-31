@@ -50,8 +50,29 @@ const vitalControls = [
   [/^osc_[123]_level$|^env_1_(sustain|release|decay)$|^filter_[12]_resonance$/, "detail"],
 ];
 
-export function mutateVital({ settings, keys, configFor, role, strategy, rng, scale, locks = {}, stayClose, preservePitch }) {
+// A filename is only needed for unnamed imports. Store the sanitized stem
+// in the recipe so a renamed but byte-identical source keeps its identity.
+export function vitalSourceName(source, presetName) {
+  if (typeof source.data.preset_name === "string" && source.data.preset_name.trim()) return;
+  return presetName || String(source.fileName || "").replace(/\.vital$/i, "")
+    .replace(/[\x00-\x1f/\\]/g, " ").slice(0, 128).trim() || "Untitled";
+}
+
+export function vitalResultRole(role, index, changed, amount) {
+  const [goal] = targets[role.groupKey ?? role.key] ?? [];
+  const available = !goal || changed.some(key =>
+    vitalControls.some(([pattern, zone]) => zone === goal && pattern.test(key)) ||
+    (goal === "motion" && /^(modulation_|lfo_)/.test(key)) ||
+    (goal === "tone" && /(_transpose$|^eq_high_gain$)/.test(key)));
+  if (amount && available) return role;
+  const label = (amount ? "Variation " : "Original ") + (index + 1);
+  return { ...role, nameSuffix: label, label, groupLabel: amount ? "Other variations" : "Original",
+    groupDescription: amount ? "Changes to other available controls." : "Original settings." };
+}
+
+export function mutateVital({ settingsVersion, settings, keys, configFor, role, strategy, rng, scale, locks = {}, stayClose, preservePitch }) {
   const changes = [];
+  const refined = settingsVersion >= 7;
   const group = role.groupKey ?? role.key;
   const amount = Math.max(0, Math.min(1, strategy.amount ?? .5));
   if (!amount) return changes;
@@ -63,6 +84,13 @@ export function mutateVital({ settings, keys, configFor, role, strategy, rng, sc
   };
   for (const key of keys) {
     if (!activeVital(settings, key)) continue;
+    if (settingsVersion >= 6 && key.startsWith("filter_")) {
+      const prefix = key.slice(0, 9);
+      if (settings[prefix + "mix"] === 0) continue;
+      // A cutoff on a high-pass, comb or formant filter is not a brightness knob.
+      if (key.endsWith("_cutoff") && (![0, 1, 2].includes(settings[prefix + "model"] ?? 0) ||
+          (settings[prefix + "blend"] ?? 0) > .5)) continue;
+    }
     const zone = vitalControls.find(([pattern]) => pattern.test(key))?.[1];
     if (!zone) continue;
     const current = settings[key];
@@ -73,9 +101,29 @@ export function mutateVital({ settings, keys, configFor, role, strategy, rng, sc
       bounds.low = Math.max(bounds.low, current - .12);
       bounds.high = Math.min(bounds.high, current + .12);
     }
+    // Change the magnitude of the spread without crossing zero. A negative
+    // value reverses the order of the unison voices across the table.
     const signedSpread = key.endsWith("_frame_spread") && current < 0;
-    const next = directedValue(signedSpread ? -current : current, bounds, role, strategy, rng, scale);
+    if (refined && key.endsWith("_frame_spread")) bounds.low = 0;
+    const weight = !refined ? 1 : group === "closest" ? .4 :
+      targets[group]?.[0] === zone ? (zone === "tone" ? 1.25 : 1.8) : .65;
+    const next = directedValue(signedSpread ? -current : current, bounds, role, strategy, rng, scale * weight);
     update(key, signedSpread ? -next : next);
+  }
+  // In mid/side mode the centre of the output control is neutral. Avoid
+  // changing stereo mode, enabling a module or pushing an already wide mix.
+  if (refined && group === "wider" && !locks.effects && !locks.oscillators &&
+      settings.stereo_mode === 1 && Number.isFinite(settings.stereo_routing) &&
+      settings.stereo_routing >= -.5 && settings.stereo_routing < .09 &&
+      changes.some(key => /stereo_spread|reverb_|delay_/.test(key))) {
+    update("stereo_routing", Math.min(.09, settings.stereo_routing + .12 * amount * scale * (role.multiplier ?? 1)));
+  }
+  // An active high shelf also colours signal that bypasses the filter.
+  if (settingsVersion >= 6 && !locks.effects && !locks.filters && settings.eq_on === 1 &&
+      settings.eq_high_mode === 0 && (refined || !changes.some(key => key.endsWith("_cutoff"))) &&
+      (group === "darker" || group === "brighter" || strategy.tone)) {
+    update("eq_high_gain", directedValue(settings.eq_high_gain, { low: -15, high: 15, zone: "tone" },
+      role, strategy, rng, refined && group === "closest" ? scale * .4 : scale));
   }
   // An opt-in shift affects a secondary voice only, in whole octaves.
   if (!preservePitch && !stayClose && group !== "closest" && amount >= .5 && !locks.oscillators) {
@@ -88,7 +136,9 @@ export function mutateVital({ settings, keys, configFor, role, strategy, rng, sc
   // Respect existing routes, including negative depths. Shared modulation
   // is frozen under component locks and pitch destinations are never edited.
   if (!Object.values(locks).some(Boolean) && ["more-motion", "steadier"].includes(group)) {
-    const delta = (group === "more-motion" ? 1 : -1) * amount * scale * (.24 + rng() * .1);
+    const depthChange = amount * scale * (refined ? .55 + rng() * .2 : .24 + rng() * .1);
+    // Full-strength Reimagine can exceed 100%. Never reverse an existing route.
+    const delta = group === "more-motion" ? depthChange : -Math.min(1, depthChange);
     const routes = Array.isArray(settings.modulations) ? settings.modulations : [];
     const rates = new Set();
     routes.forEach((route, index) => {
@@ -173,20 +223,21 @@ export function pigmentsZone(key, zone) {
 
 export function summarizeVariantFocus(variant) {
   if (variant.directionUnavailable) return "This direction has no available controls. Other unlocked settings varied instead.";
+  if (variant.eq) return "Added a two-band tone adjustment in unused Surge XT FX slot " + variant.eq.slot + ".";
   if (!variant.changedParameters.length) return "Source settings unchanged. Try increasing intensity or choosing a different source.";
   const changed = variant.changedParameters.join(" ").toLowerCase();
   const role = variant.role.groupKey ?? variant.role.key.replace(/-\d+$/, "");
   const target = {
-    darker: /cutoff|tilt|transpose/, brighter: /cutoff|tilt|transpose/,
+    darker: /cutoff|tilt|transpose|eq_high_gain|fx\d+_p6/, brighter: /cutoff|tilt|transpose|eq_high_gain|fx\d+_p6/,
     "more-motion": /modulation|depth|spread|lfo|chorus|phaser|flanger|decay/,
     steadier: /modulation|depth|spread|lfo|chorus|phaser|flanger|decay/,
     cleaner: /drive|distortion|fm|noise|cluster/, dirtier: /drive|distortion|fm|noise|cluster/,
-    wider: /stereo|width|reverb|delay|mix/,
+    wider: /stereo|width|pan2|reverb|delay|mix/,
   }[role];
   if (target && !target.test(changed)) return "The main controls for this direction were unavailable. See the changes below.";
   const focus = [];
 
-  if (/(cutoff|tilt|resonance|transpose|tune|keytrack|pre_)/.test(changed)) {
+  if (/(cutoff|tilt|eq_high_gain|fx\d+_p6|resonance|transpose|tune|keytrack|pre_)/.test(changed)) {
     focus.push("tone");
   }
   if (/(attack|decay|release|wave_frame|feedback|depth|modulation|lfo|frame_spread)/.test(changed)) {
@@ -195,7 +246,7 @@ export function summarizeVariantFocus(variant) {
   if (/(distortion|drive|_fm)/.test(changed)) {
     focus.push("grit");
   }
-  if (/(stereo|width|spread|mix|reverb|delay|chorus|dry_wet|size)/.test(changed)) {
+  if (/(stereo|width|pan2|spread|mix|reverb|delay|chorus|dry_wet|size)/.test(changed)) {
     focus.push("space");
   }
 

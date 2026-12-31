@@ -86,7 +86,7 @@ try {
   await label("Generate 3 Variants").click();
   await page.waitForFunction(() => document.querySelectorAll(".preset-card").length === 3);
   const scratchSettings = JSON.parse(await download(label("Save variation settings")));
-  assert.equal(scratchSettings.settingsVersion, 3);
+  assert.equal(scratchSettings.settingsVersion, 7);
   const firstScratch = page.locator(".preset-card .download-button").first();
   const scratchBytes = await download(firstScratch);
   const release = JSON.parse(scratchBytes).settings.env_1_release ** 4;
@@ -109,7 +109,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll(".preset-card").length === 3);
   assert.match(await page.locator("#analysis-metrics").textContent(), /880 Hz/);
   const passageSettings = await download(label("Save variation settings"));
-  assert.equal(JSON.parse(passageSettings).settingsVersion, 3);
+  assert.equal(JSON.parse(passageSettings).settingsVersion, 7);
   assert.deepEqual(JSON.parse(passageSettings).settings.passage, { start: .55, end: .95 });
   const freeAudio = await download(page.locator(".preset-card .download-button").first());
   await page.goto(origin + "/preset-mutator/audio/");
@@ -132,7 +132,7 @@ try {
   assert.notDeepEqual(await download(page.locator(".preset-card .download-button").first()), freeAudio);
   await label("Generate New Set").click();
   await page.waitForFunction(() => document.querySelector("#result-set-label").textContent.includes("2 of 2"));
-  assert.equal(JSON.parse(await download(label("Save variation settings"))).settingsVersion, 3);
+  assert.equal(JSON.parse(await download(label("Save variation settings"))).settingsVersion, 7);
   await label("View Previous Set").click();
   assert.deepEqual(JSON.parse(await download(label("Save variation settings"))), oldAudio);
   console.log("PASS Free Audio analyzes the selected passage and recreates its preset after source relinking");
@@ -142,10 +142,11 @@ try {
   await label("Generate 3 Variants").click();
   await page.waitForFunction(() => document.querySelectorAll(".preset-card").length === 3);
   const freePresetSettings = await download(label("Save variation settings"));
-  const v3 = JSON.parse(freePresetSettings);
-  assert.equal(v3.settingsVersion, 3);
-  assert.equal(v3.settings.controls.preservePitch, true);
-  const legacyControls = { ...v3.settings.controls };
+  const currentVital = JSON.parse(freePresetSettings);
+  assert.equal(currentVital.settingsVersion, 7);
+  assert.equal(currentVital.settings.controls.preservePitch, true);
+  assert.equal(currentVital.settings.presetName, "source");
+  const legacyControls = { ...currentVital.settings.controls };
   delete legacyControls.preservePitch;
   const freePreset = await download(page.locator(".preset-card .download-button").nth(1));
   const inspector = page.locator(".preset-card").nth(1);
@@ -153,13 +154,19 @@ try {
   const cutoff = inspector.locator(".pm-full .pm-reading").filter({ hasText: "filter 1 cutoff" });
   assert.equal(Number(await cutoff.locator("b").textContent()), Number(JSON.parse(freePreset).settings.filter_1_cutoff.toFixed(4)));
   assert.ok(JSON.parse(freePreset).settings.filter_1_cutoff < JSON.parse(fixture).settings.filter_1_cutoff);
-  for (const settingsVersion of [1, 2]) {
-    const legacy = { ...v3, settingsVersion, settings: { ...v3.settings, controls: legacyControls } };
+  for (const settingsVersion of [1, 2, 3]) {
+    const legacy = { ...currentVital, settingsVersion, settings: { ...currentVital.settings, controls: legacyControls } };
+    delete legacy.settings.presetName;
+    if (settingsVersion === 3) legacy.settings.controls = currentVital.settings.controls;
     await open(page.locator("[data-variation-file]"), Buffer.from(JSON.stringify(legacy)));
     await page.getByText("Saved variation reopened.").waitFor();
     assert.deepEqual(JSON.parse(await download(label("Save variation settings"))), legacy);
     assert.notDeepEqual(await download(page.locator(".preset-card .download-button").nth(1)), freePreset);
   }
+  const previousVital = { ...currentVital, settingsVersion: 6 };
+  await open(page.locator("[data-variation-file]"), Buffer.from(JSON.stringify(previousVital)));
+  await page.getByText("Saved variation reopened.").waitFor();
+  assert.deepEqual(JSON.parse(await download(label("Save variation settings"))), previousVital);
   await open(page.locator("[data-variation-file]"), freePresetSettings);
   await page.getByText("Saved variation reopened.").waitFor();
   assert.deepEqual(await download(page.locator(".preset-card .download-button").nth(1)), freePreset);
@@ -172,6 +179,45 @@ try {
   await open(page.locator("[data-variation-file]"), pitchSettings);
   await page.waitForFunction(() => !document.querySelector("#preserve-pitch").checked);
   console.log("PASS Free Preset uses distinct focused roles and reopens original and updated engine versions");
+
+  const checks = await page.evaluate(async () => {
+    const { writeSurgeProgram, parseSurgePatch, generateSurgeVariants, writeSurgeVariant } =
+      await import("/preset-engine/surge-format.js");
+    const { directedValue } = await import("/preset-engine/mutation.js");
+    const { createRng, hashString } = await import("/preset-mutator/engine/common.js");
+    const param = (value, type = 2) => ({ value, type });
+    const source = (extra = {}) => parseSurgePatch(writeSurgeProgram({ name: "Test", family: "pad", summary: "",
+      parameters: { fx_bypass: param(0, 0), a_fb_config: param(7, 0), a_pan2: param(-.4),
+        a_env1_attack: param(-3), a_filter1_type: param(0, 0), a_filter1_cutoff: param(40), ...extra } }), "test.fxp");
+    const change = (patch, key, options) => generateSurgeVariants({ source: patch, seed: 782,
+      roles: [{ key, nameSuffix: key }], directedValue, strategy: { amount: .5 },
+      rngFor: str => createRng(hashString(str)), nameFile: name => name, ...options })[0];
+    const patch = source();
+    const dark = change(patch, "darker");
+    const next = parseSurgePatch(writeSurgeVariant(dark), "next.fxp");
+    const again = change(next, "darker");
+    const legacy = change(patch, "darker", { settingsVersion: 3 });
+    const wet = source({ fx1_type: param(11, 0), fx1_p9: param(.3), fx1_p8: param(0) });
+    const bypass = source({ fx_bypass: param(1, 0) });
+    const zero = change(patch, "darker", { strategy: { amount: 0 } });
+    return {
+      eq: dark.eq.slot === 16 && dark.eq.gain < 0 && !next.targets.has("a_filter1_cutoff"),
+      reuse: !again.eq && again.data.settings.fx16_p6 < dark.eq.gain,
+      occupied: change(source({ fx16_type: param(2, 0) }), "darker").eq.slot === 15,
+      disabled: change(bypass, "darker").directionUnavailable,
+      locks: ["filters", "effects"].every(lock => change(patch, "darker", { locks: { [lock]: true } }).directionUnavailable),
+      widthDb: change(wet, "wider").data.settings.fx1_p8 > 0,
+      oldWidth: !change(wet, "wider", { settingsVersion: 6 }).changedParameters.includes("fx1_p8"),
+      lockedWidth: !change(wet, "wider", { locks: { effects: true } }).changedParameters.includes("fx1_p8"),
+      width: change(patch, "wider").data.settings.a_pan2 < -.4,
+      saturated: change(source({ a_pan2: param(1) }), "wider").directionUnavailable,
+      noMotion: change(patch, "more-motion").directionUnavailable,
+      zero: !zero.eq && !zero.changedParameters.length,
+      legacy: !legacy.eq && !legacy.changedParameters.includes("a_pan2"),
+    };
+  });
+  for (const [key, passed] of Object.entries(checks)) assert.equal(passed, true, key);
+  console.log("PASS Surge XT filterless patches, EQ reuse, width, unavailable directions and legacy controls");
 
   for (const [mode, path] of [["scratch", ""], ["mutate", "mutate/"], ["audio", "audio/"]]) {
     const url = origin + "/preset-mutator-pro/" + path;
@@ -193,7 +239,7 @@ try {
     const batch = await download(label("Save batch settings"));
     const data = JSON.parse(batch);
     assert.equal(data.tool, "preset-mutator-pro");
-    assert.equal(data.settingsVersion, 2);
+    assert.equal(data.settingsVersion, 7);
     if (mode === "mutate") assert.equal(data.settings.controls.preservePitch, true);
     assert.equal(data.settings.mode, mode);
     assert.equal(data.settings.synth, "vital");
@@ -223,8 +269,10 @@ try {
     assert.deepEqual(after, before);
     assert.deepEqual(fullAfter, fullBefore);
     const oldBatch = { ...data, settingsVersion: 1 };
+    delete oldBatch.settings.presetName;
     delete oldBatch.settings.controls.preservePitch;
     await open(page.locator("[data-pro-batch] input[type=file]"), Buffer.from(JSON.stringify(oldBatch)));
+    if (mode === "mutate") assert(await page.locator("#download-pack").isEnabled());
     assert.deepEqual(JSON.parse(await download(label("Save batch settings"))), oldBatch);
     assert.equal(await page.locator("[data-shortlist]:checked").count(), 2);
     const oldSelected = await namedPresets(await download(label("Export selected")));
@@ -247,7 +295,7 @@ try {
       assert.equal(JSON.parse(settings).settings.synth, synth);
       assert.equal(JSON.parse(settings).settingsVersion, 5);
       await page.locator('[data-synth-target="vital"]').click();
-      assert.equal(JSON.parse(await download(save)).settingsVersion, pro ? 2 : 3);
+      assert.equal(JSON.parse(await download(save)).settingsVersion, 7);
       await page.locator(`[data-synth-target="${synth}"]`).click();
       assert.deepEqual(await download(first), native);
       if (synth === "pigments") {
@@ -327,6 +375,8 @@ try {
     const save = label(pro ? "Save batch settings" : "Save variation settings");
     const recipeInput = page.locator(pro ? "[data-pro-batch] input[type=file]" : "[data-variation-file]");
     await target.click();
+    assert.equal(await page.locator("html").getAttribute("data-synth"), "surge-xt");
+    assert.doesNotMatch(await page.locator("body").textContent(), /\bbeta\b/i);
     await page.locator("#family-select").selectOption("texture");
     await page.locator("#register-select").selectOption("low");
     await page.locator("#intent-text").fill("Glass & Ghost");
@@ -362,6 +412,7 @@ try {
     assert.deepEqual(await download(exportButton), original);
     const recipe = await download(save);
     const saved = JSON.parse(recipe);
+    assert.equal(saved.settingsVersion, 7);
     assert.equal(saved.settings.synth, "surge-xt");
     assert.deepEqual(saved.sources, []);
     assert.equal(saved.settings.controls.intent, "Glass & Ghost");
@@ -380,6 +431,95 @@ try {
     console.log("PASS", pro ? "Pro" : "Free", "Surge XT Scratch uses original patches and reopens without a source");
   }
   for (const pro of [false, true]) {
+    const url = origin + "/preset-mutator" + (pro ? "-pro" : "") + "/audio/";
+    const target = page.locator("#synth-select");
+    const save = label(pro ? "Save batch settings" : "Save variation settings");
+    const input = page.locator(pro ? "[data-pro-batch] input[type=file]" : "[data-variation-file]");
+    const patch = page.locator(".preset-card .download-button:visible").first();
+    const reopened = page.getByText(pro ? "Saved Pro batch reopened." : "Saved variation reopened.", { exact: true });
+    await page.goto(url);
+    await source("audio");
+    await page.locator("#analysis-passage").waitFor();
+    await target.selectOption("surge-xt");
+    assert.equal(await page.locator("html").getAttribute("data-synth"), "surge-xt");
+    assert.doesNotMatch(await page.locator("body").textContent(), /\bbeta\b/i);
+    await page.locator("#input-mode").selectOption("texture");
+    await page.locator("#passage-start").fill(".55");
+    await page.locator("#passage-end").fill(".95");
+    if (pro) await page.getByRole("checkbox", { name: "Envelopes" }).check();
+    await page.locator(".mutator-suite-action").click();
+    await page.waitForFunction(count => document.querySelectorAll(".preset-card").length === count, pro ? 32 : 3);
+    assert.match(await page.locator("#analysis-metrics").textContent(), /880 Hz/);
+    assert.match(await patch.innerText(), /\.fxp/);
+    const first = await download(patch);
+    const xmlEnd = 92 + first.readUInt32LE(64);
+    const xml = first.toString("utf8", 92, xmlEnd);
+    assert.equal(first.toString("ascii", 0, 4), "CcnK");
+    assert.match(xml, /name="KS Polar Dust Audio 1" author="Kreativ Sound"/);
+    assert.match(xml, /a_octave type="0" value="1"/);
+    assert.equal(first.readUInt32LE(68), 8204);
+    assert.equal(first.length, xmlEnd + 8204);
+
+    let pack;
+    if (pro) {
+      await page.locator("[data-shortlist]:visible").first().check();
+      pack = await namedPresets(await download(page.locator("#download-pack")));
+      assert.equal(Object.keys(pack).length, 32);
+      assert(Object.keys(pack).every(name => name.endsWith(".fxp")));
+      const envelope = /<a_env1_attack [^>]+>/.exec(xml)[0];
+      assert(Object.values(pack).every(bytes => Buffer.from(bytes, "base64").includes(envelope)));
+    }
+    await target.selectOption("vital");
+    assert.deepEqual(await download(patch), first);
+    await label("Restore displayed settings").click();
+    assert.equal(await target.inputValue(), "surge-xt");
+    const variation = await download(save);
+    const saved = JSON.parse(variation);
+    assert.equal(saved.settingsVersion, 7);
+    assert.equal(saved.settings.synth, "surge-xt");
+    assert.deepEqual(saved.settings.passage, { start: .55, end: .95 });
+    assert.equal(saved.sources.length, 1);
+    assert.equal(saved.sources[0].role, "audio");
+
+    await page.goto(url);
+    await page.waitForFunction(() => !document.querySelector("[data-open], [data-open-variation]").disabled);
+    await open(input, variation);
+    await label("Choose original source").waitFor();
+    await source("audio", true);
+    await reopened.waitFor();
+    assert.equal(await target.inputValue(), "surge-xt");
+    assert.equal(await page.locator("#passage-start").inputValue(), "0.55");
+    assert.deepEqual(await download(patch), first);
+    if (pro) {
+      assert.equal(await page.locator("[data-shortlist]:checked").count(), 1);
+      assert.deepEqual(await namedPresets(await download(page.locator("#download-pack"))), pack);
+    }
+
+    // Same family, controls, source, and seed. Change only the selected audio.
+    saved.settings.passage = { start: .05, end: .45 };
+    await open(input, Buffer.from(JSON.stringify(saved)));
+    await page.waitForFunction(() => document.querySelector("#analysis-metrics").textContent.includes("220 Hz"));
+    const second = await download(patch);
+    const secondXml = second.toString("utf8", 92, 92 + second.readUInt32LE(64));
+    assert.match(secondXml, /a_octave type="0" value="0"/);
+    assert.notEqual(/<a_filter1_cutoff [^>]+>/.exec(secondXml)[0], /<a_filter1_cutoff [^>]+>/.exec(xml)[0]);
+    assert.deepEqual(second.subarray(92 + second.readUInt32LE(64)), first.subarray(xmlEnd));
+
+    await label("Use whole clip").click();
+    await page.locator(".mutator-suite-action").click();
+    await page.getByText(pro ? "32 Pro variants ready." : "3 variants ready. Download the ones that feel closest to your track.", { exact: true }).first().waitFor();
+    const wholePatch = await download(patch);
+    const wholeVariation = await download(save);
+    const wholeSaved = JSON.parse(wholeVariation);
+    assert.equal(wholeSaved.settingsVersion, 7);
+    assert.equal(wholeSaved.settings.synth, "surge-xt");
+    assert(!Object.hasOwn(wholeSaved.settings, "passage"));
+    await open(input, wholeVariation);
+    await reopened.waitFor();
+    assert.deepEqual(await download(patch), wholePatch);
+    console.log("PASS", pro ? "Pro" : "Free", "Surge XT Audio maps distinct passages and restores native exports");
+  }
+  for (const pro of [false, true]) {
     const url = origin + "/preset-mutator" + (pro ? "-pro" : "") + "/mutate/";
     await page.goto(url);
     if (pro) await page.waitForFunction(() => !document.querySelector("[data-open]").disabled);
@@ -390,6 +530,8 @@ try {
     await page.getByText("The Surge XT file size does not match its header.").waitFor();
     await input.setInputFiles(patch);
     await page.locator("#surge-pitch-note").waitFor();
+    assert.equal(await page.locator("html").getAttribute("data-synth"), "surge-xt");
+    assert.doesNotMatch(await page.locator("body").textContent(), /\bbeta\b/i);
     await page.locator(".pm-number").fill("80");
     await page.locator(".pm-number").press("Enter");
     if (pro) await page.getByRole("checkbox", { name: "Envelopes" }).check();
@@ -415,6 +557,7 @@ try {
       assert.deepEqual(Buffer.from(Object.values(shortlist)[0], "base64"), mutated);
     }
     const recipe = await download(label(pro ? "Save batch settings" : "Save variation settings"));
+    assert.equal(JSON.parse(recipe).settingsVersion, 7);
     assert.equal(JSON.parse(recipe).settings.synth, "surge-xt");
     await page.goto(url);
     await page.waitForFunction(() => !document.querySelector("[data-open], [data-open-variation]").disabled);
@@ -520,7 +663,7 @@ try {
     await label("Use whole clip").click();
     assert(await region.isHidden());
     const saved = await download(save);
-    assert.equal(JSON.parse(saved).settingsVersion, 3);
+    assert.equal(JSON.parse(saved).settingsVersion, 7);
     assert.deepEqual(JSON.parse(saved).settings.passage, { start: .55, end: .95 });
     await restore.click();
     assert(await region.isVisible());

@@ -117,15 +117,13 @@ def main() -> int:
             require(worker, "/preset-mutator-diagnostic-core.js?v=surge-xt", edition + " offline cache", errors)
             for mode in ["", "mutate/", "audio/"]:
                 page = fetch_html(root + mode)
+                if re.search(r"\bbeta\b", page, re.I):
+                    errors.append(f"{edition}/{mode} still advertises a beta synth")
                 if mode == "mutate/":
-                    require(page, "Surge XT support is in beta.", edition + "/" + mode, errors)
+                    require(page, "Surge XT .fxp", edition + "/" + mode, errors)
                 else:
-                    for key, name in [("serum2", "Serum 2"), ("pigments", "Arturia Pigments")]:
+                    for key, name in [("serum2", "Serum 2"), ("pigments", "Arturia Pigments"), ("surge-xt", "Surge XT")]:
                         require(page, f'<option value="{key}">{name}</option>', edition + "/" + mode, errors)
-                    if not mode:
-                        require(page, 'value="surge-xt">Surge XT (Beta)</option>', edition, errors)
-                        if page.count('class="target-badge">Beta</span>') != 1:
-                            errors.append(f"{edition}: only Surge XT should have a beta badge")
                 version = re.search(r'app\.js(\?v=[0-9a-f]{12})"', page)
                 if not version:
                     errors.append(f"{edition}/{mode} missing release version on entry script")
@@ -135,7 +133,7 @@ def main() -> int:
                 require(worker, mode + "app.js" + suffix, edition, errors)
                 modules = [settings + ".js", "preset-mutator-knob.js", "preset-workspace.js", "engine/common.js"]
                 if mode == "audio/":
-                    modules.append("preset-waveform.js")
+                    modules.extend(["preset-waveform.js", "preset-engine/surge-scratch.js", "preset-engine/surge-format.js"])
                 if mode == "":
                     modules.extend(["preset-engine/character.js", "preset-engine/surge-scratch.js", "preset-engine/surge-format.js"])
                 if mode == "mutate/":

@@ -10,7 +10,7 @@ export async function checkPresetRegressions(edition) {
   const read = (file) => readFile(new URL(file, base), "utf8");
   const common = await load("engine/common.js");
   for (const synth of ["vital", "serum2", "pigments", "surge-xt"]) {
-    assert.equal(common.synthTargetDetails(synth).beta, synth === "surge-xt", edition + " " + synth);
+    assert.equal(common.synthTargetDetails(synth).beta, false, edition + " " + synth);
   }
   const mutate = await load("engine/preset-mutate-engine.js");
   const scratch = await load("engine/scratch-engine.js");
@@ -91,7 +91,7 @@ export async function checkPresetRegressions(edition) {
   });
   assert(!elements.sourceMetrics.innerHTML.includes(marker), `${edition}: imported metadata must render as text`);
   const workspace = await readFile(new URL("../public/preset-workspace.js", import.meta.url), "utf8");
-  assert(workspace.includes('node("h3", "pm-name", item.name)') && workspace.includes("element.textContent = text"));
+  assert(workspace.includes('node("h3", "pm-name", model.name)') && workspace.includes("element.textContent = text"));
   assert(!workspace.includes("innerHTML"), "Result metadata must be rendered as text");
   for (const file of ["app.js", "audio/app.js", "mutate/app.js"]) {
     assert((await read(file)).includes("renderResults({"), edition + ": use the safe shared result renderer");

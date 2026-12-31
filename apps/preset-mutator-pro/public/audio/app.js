@@ -1,13 +1,16 @@
 import { mountWaveform, analysisBuffer } from "/preset-waveform.js";
 import { mountWorkspace, renderResults } from "/preset-workspace.js";
 import { generatedParameters, targetPack, targetPreset } from "../../../preset-engine/generated.js";
+import { buildSurgeAudioPack, surgeAudioProfile, surgeScratchReadings } from "../../../preset-engine/surge-scratch.js";
+import { writeSurgeProgram } from "../../../preset-engine/surge-format.js";
 import { mountProBatch, batchSourceIdentity } from "../pro-batch.js";
 import { analyzeAudio } from "../engine/audio-analysis.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
 import { PresetMutatorKnob } from "../preset-mutator-knob.js";
 import { mountProVariationControls } from "../pro-variation-controls.js";
-import { addPresetToZip, applySynthTheme, createGenerationSeed, ensureJsZip, familyLabel, formatHz, sanitizeFileName, synthTargetDetails, escapeHtml } from "../engine/common.js";
+import { addPresetToZip, applySynthTheme, createGenerationSeed, createRng, ensureJsZip, familyLabel, formatHz, hashString, sanitizeFileName, synthTargetDetails, escapeHtml } from "../engine/common.js";
 import { AUDIO_PRO_PACK_COUNT, buildAudioProfile as createAudioProfile, buildAudioProPack } from "../engine/audio-engine.js";
+import { directionScale } from "../engine/variation-controls.js";
 import { createVitalPresetBlob, SEED_BY_FAMILY } from "../engine/vital-export.js";
 import { createSerum2PresetBlob } from "../engine/serum2-export.js";
 import { createPigmentsPresetBlob } from "../engine/pigments-export.js";
@@ -33,6 +36,7 @@ const state = {
   analysis: null,
   profile: null,
   presets: [],
+  generatedSynth: null,
   isGenerating: false,
   proPreviewUnlocked: false,
   license: null,
@@ -50,6 +54,7 @@ const elements = {
   heroTitle: document.querySelector("#hero-title"),
   heroLede: document.querySelector("#hero-lede"),
   exportFormatProof: document.querySelector("#export-format-proof"),
+  resultsFormatNote: document.querySelector("#results-format-note"),
   fileInput: document.querySelector("#file-input"),
   fileName: document.querySelector("#file-name"),
   fileDuration: document.querySelector("#file-duration"),
@@ -246,7 +251,7 @@ function setGenerateLoadingState(isLoading) {
 }
 
 function buildProfile(analysis) {
-  return createAudioProfile(analysis, {
+  const profile = createAudioProfile(analysis, {
     inputMode: elements.inputMode.value,
     brightnessBias: elements.brightnessBias.value,
     movementBias: elements.movementBias.value,
@@ -255,12 +260,19 @@ function buildProfile(analysis) {
     widthBias: elements.widthBias.value,
     mutationAmount: elements.mutationAmount.value,
   });
+  return elements.synthSelect.value === "surge-xt" ? surgeAudioProfile(profile, analysis) : profile;
 }
 
 function buildProPack(profile, variationOptions, seed) {
-  diagnostics.beginGeneration({ synth: elements.synthSelect.value, seed, profile, analysis: state.analysis, variationOptions }, { sourceFile: state.diagnosticSourceFile });
-  const presets = targetPack(buildAudioProPack, profile, seed, variationOptions);
-  diagnostics.capture(presets, { synth: elements.synthSelect.value, seed, profile, analysis: state.analysis, variationOptions }, { sourceFile: state.diagnosticSourceFile, buildPreset: buildPresetBlob });
+  const synth = elements.synthSelect.value;
+  const context = { synth, seed, profile, analysis: state.analysis, variationOptions };
+  diagnostics.beginGeneration(context, { sourceFile: state.diagnosticSourceFile });
+  const presets = synth === "surge-xt" ? buildSurgeAudioPack(profile, seed, {
+    count: PRO_PACK_COUNT, rngFor: key => createRng(hashString(key)), nameFile: sanitizeFileName,
+    scale: directionScale(variationOptions), locks: variationOptions.locks,
+    settingsVersion: variationOptions.settingsVersion,
+  }) : targetPack(buildAudioProPack, profile, seed, variationOptions);
+  diagnostics.capture(presets, context, { sourceFile: state.diagnosticSourceFile, buildPreset: buildPresetBlob });
   return presets;
 }
 
@@ -319,7 +331,16 @@ async function loadPigmentsSeedPreset() {
   return bytes.slice();
 }
 
-async function buildPresetBlob(preset, synth = elements.synthSelect.value) {
+function displayedSynth() {
+  const target = elements.synthSelect.value;
+  const generated = state.presets.length && state.generatedSynth;
+  return generated && (generated === "surge-xt" || target === "surge-xt") ? generated : target;
+}
+
+async function buildPresetBlob(preset, synth = displayedSynth()) {
+  if (preset.synth === "surge-xt") {
+    return { fileName: preset.downloadName, blob: new Blob([writeSurgeProgram(preset)], { type: "application/octet-stream" }) };
+  }
   preset = targetPreset(preset, synth);
   if (synth === "serum2") {
     return createSerum2PresetBlob(await loadSerumSeedPreset(), preset);
@@ -344,13 +365,18 @@ function renderMetricGrid(target, items) {
 }
 
 function renderPresets(presets) {
-  const synth = elements.synthSelect.value;
+  const synth = displayedSynth();
+  const target = synthTargetDetails(synth);
+  elements.resultsFormatNote.textContent = synth === "surge-xt"
+    ? "Export native .fxp patches shaped by the audio analysis."
+    : `Download ${target.extension} presets built locally from the analyzed direction.`;
   renderResults({
     batch: proBatch,
-    items: presets, display: preset => targetPreset(preset, synth), synth: synthTargetDetails(synth),
-    parameters: preset => preset.accurate ? generatedParameters(targetPreset(preset, synth), synth) : preset.parameters,
+    items: presets, display: preset => targetPreset(preset, synth), synth: target,
+    parameters: preset => preset.synth === "surge-xt" ? surgeScratchReadings(preset)
+      : preset.accurate ? generatedParameters(targetPreset(preset, synth), synth) : preset.parameters,
     download: downloadPreset,
-    report: (card, preset) => diagnostics.bindResult(card, preset, { synth: elements.synthSelect.value }),
+    report: (card, preset) => diagnostics.bindResult(card, preset, { synth }),
   });
 }
 
@@ -383,7 +409,7 @@ async function downloadPresetPack(selected) {
   }
 
   const presets = Array.isArray(selected) ? selected : state.presets;
-  const synth = elements.synthSelect.value;
+  const synth = displayedSynth();
   const label = presets.length === PRO_PACK_COUNT ? "32-pack" : "shortlist";
   try {
     updateStatus(`Preparing the ${label} ZIP…`);
@@ -571,7 +597,8 @@ function generatePresetPack(variationOptions, seed = createGenerationSeed(), res
   state.analysis = analyzeAudio(analysisBuffer(state.originalBuffer, waveform.getPassage()));
   state.profile = buildProfile(state.analysis);
   state.lastGenerationMode = "pro";
-  state.presets = buildProPack(state.profile, { ...variationOptions, accurate: restored?.settingsVersion !== 1, nativeRecipe: !restored || restored.settingsVersion >= 4, settingsVersion: restored?.settingsVersion ?? 5 }, seed);
+  state.presets = buildProPack(state.profile, { ...variationOptions, accurate: restored?.settingsVersion !== 1, nativeRecipe: !restored || restored.settingsVersion >= 4, settingsVersion: restored?.settingsVersion ?? 7 }, seed);
+  state.generatedSynth = elements.synthSelect.value;
   proBatch.capture(seed, variationOptions, restored);
 
   renderMetricGrid(elements.analysisMetrics, [
@@ -781,7 +808,7 @@ const proBatch = mountProBatch({
   canUse: () => state.proPreviewUnlocked,
   isBusy: () => state.isGenerating || state.loadingSource,
   getResults: () => state.presets,
-  getSynth: () => elements.synthSelect.value,
+  getSynth: displayedSynth,
   onPendingChange: () => setReady(Boolean(state.originalBuffer)),
   apply(settings) {
     if (settings.example && (!state.originalBuffer || state.diagnosticSourceFile)) loadSyntheticSource();
@@ -810,4 +837,5 @@ void restoreLicense().then(() => {
   setReady(Boolean(state.originalBuffer));
 });
 
-mountWorkspace({ knob: mutationKnob, settings: proBatch, variationControls, setPassage: waveform.setPassage });
+mountWorkspace({ knob: mutationKnob, settings: proBatch, variationControls, setPassage: waveform.setPassage,
+  synthSelect: elements.synthSelect, displayedSynth });

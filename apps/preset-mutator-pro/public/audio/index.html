@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Preset Mutator Pro | Audio to Preset</title>
-    <meta name="description" content="Preset Mutator Pro access for verified customers. Analyze a source sound locally and export a 32-variant Vital, Serum 2, or Arturia Pigments preset pack." />
+    <meta name="description" content="Preset Mutator Pro access for verified customers. Analyze a source sound locally and export a 32-variant Vital, Serum 2, Arturia Pigments, or Surge XT preset pack." />
     <meta name="theme-color" content="#f8e9e9" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="robots" content="noindex, nofollow" />
@@ -12,12 +12,12 @@
     <meta property="og:site_name" content="Kreativ Sound" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Preset Mutator Pro | Audio to Preset" />
-    <meta property="og:description" content="Turn one short source sound into local Vital, Serum 2, or Arturia Pigments preset variants in the browser." />
+    <meta property="og:description" content="Turn one short source sound into local Vital, Serum 2, Arturia Pigments, or Surge XT preset variants in the browser." />
     <meta property="og:url" content="https://kreativsound.com/preset-mutator-pro/audio/" />
     <meta property="og:image" content="https://kreativsound.com/preset-mutator-pro/preset-mutator-mark.svg" />
     <meta property="twitter:card" content="summary" />
     <meta property="twitter:title" content="Preset Mutator Pro | Audio to Preset" />
-    <meta property="twitter:description" content="Turn one short source sound into local Vital, Serum 2, or Arturia Pigments preset variants in the browser." />
+    <meta property="twitter:description" content="Turn one short source sound into local Vital, Serum 2, Arturia Pigments, or Surge XT preset variants in the browser." />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -27,7 +27,7 @@
         "operatingSystem": "Web browser",
         "url": "https://kreativsound.com/preset-mutator-pro/audio/",
         "image": "https://kreativsound.com/preset-mutator-pro/preset-mutator-mark.svg",
-        "description": "Preset Mutator Audio to Preset analyzes one short source sound locally and exports Vital, Serum 2, or Arturia Pigments preset variants.",
+        "description": "Preset Mutator Audio to Preset analyzes one short source sound locally and exports Vital, Serum 2, Arturia Pigments, or Surge XT preset variants.",
         "isPartOf": {
           "@type": "SoftwareApplication",
           "name": "Preset Mutator Pro",
@@ -255,8 +255,9 @@
                 <option value="vital">Vital</option>
                 <option value="serum2">Serum 2</option>
                 <option value="pigments">Arturia Pigments</option>
+                <option value="surge-xt">Surge XT</option>
               </select>
-              <span class="control-note">Choose the preset format to download.</span>
+              <span class="control-note">Surge XT uses the selected passage to shape synth parameters. The preset contains no source audio.</span>
             </label>
 
             <label class="control interpretation-control">
@@ -382,7 +383,7 @@
       <section class="panel presets-panel" id="presets-panel" tabindex="-1">
         <div class="section-head">
           <h2>Variations</h2>
-        <p class="muted">Download real Vital, Serum 2, or Pigments files built locally from the analyzed direction.</p>
+          <p class="muted" id="results-format-note">Download presets built locally from the analyzed direction.</p>
         </div>
         <p class="self-test-note" id="self-test-note" hidden>Self-test mode generated synthetic demo variants.</p>
         <div class="pro-batch" data-pro-batch></div>
@@ -392,8 +393,8 @@
       </section>
 
       <footer class="app-footer">
-        <p>Kreativ Sound browser tool for Vital, Serum 2, and Arturia Pigments preset generation.</p>
-        <p class="app-version">Preset Mutator Pro v0.8.3 <span aria-hidden="true">&middot;</span> <a href="/preset-mutator-pro/changelog/">Changelog</a></p>
+        <p>Kreativ Sound browser tool for Vital, Serum 2, Arturia Pigments, and Surge XT preset generation.</p>
+        <p class="app-version">Preset Mutator Pro v0.8.4 <span aria-hidden="true">&middot;</span> <a href="/preset-mutator-pro/changelog/">Changelog</a></p>
       </footer>
     </main>
 

@@ -12,6 +12,8 @@ export type SiteUpdate = {
 };
 
 export const siteUpdates: SiteUpdate[] = [
+  { date: "2026-12-31", kind: "update", title: "Preset Mutator Free v0.9.6", description: "Surge XT is now stable in Scratch, Preset and Audio, including generation from selected audio passages.", href: "/preset-mutator/changelog/" },
+  { date: "2026-12-31", kind: "update", title: "Preset Mutator Pro v0.8.4", description: "Create 32 Surge XT variations in Scratch, Preset or Audio with stable support and more consistent oscillator recall.", href: "/preset-mutator-pro/changelog/" },
   { date: "2026-12-30", kind: "update", title: "Preset Mutator Free v0.9.5", description: "Serum 2 and Arturia Pigments are now stable in Scratch, Preset and Audio.", href: "/preset-mutator/changelog/" },
   { date: "2026-12-30", kind: "update", title: "Preset Mutator Pro v0.8.3", description: "Create and reopen Serum 2 and Arturia Pigments batches with stable support across Scratch, Preset and Audio.", href: "/preset-mutator-pro/changelog/" },
   { date: "2026-12-29", kind: "update", title: "Preset Mutator Free v0.9.4", description: "Create and reopen Surge XT variations in Scratch using four original Kreativ Sound starting patches.", href: "/preset-mutator/changelog/" },

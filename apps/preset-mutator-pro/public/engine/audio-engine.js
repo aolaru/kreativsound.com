@@ -1,4 +1,4 @@
-import { guideProfile, nativeIntensity, prepareGenerated } from "../../../preset-engine/generated.js";
+import { guideProfile, nativeIntensity, prepareGenerated, vitalIntensity } from "../../../preset-engine/generated.js";
 import { buildDiversePack, clamp, familyLabel, formatHz, lerp, noteName, vary } from "./common.js";
 import { chooseVelvetTemplate } from "./velvet-template-library.js";
 import { directionScale, finishGeneratedVariant, normalizeVariationOptions, shapeForDirection } from "./variation-controls.js";
@@ -321,6 +321,7 @@ export function buildAudioProPack(profile, generationSeed = 0, rawOptions = {}) 
     });
     const preset = finishGeneratedVariant(candidate, reference, options, index, native);
     if (native && preset.variationReference) preset.variationReference = baseline;
+    if (!native && rawOptions.settingsVersion >= 6) return vitalIntensity(preset, reference, profile, rawOptions.settingsVersion);
     if (native) return nativeIntensity(preset, reference, profile.mutationAmount);
     return profile.accurate ? prepareGenerated(preset) : preset;
   }, options.direction === "stay-close" ? 0.003 : 0.01);

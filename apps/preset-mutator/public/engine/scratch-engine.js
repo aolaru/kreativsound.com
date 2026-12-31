@@ -1,5 +1,5 @@
 import { scratchCharacter } from "../../../preset-engine/character.js";
-import { guideProfile, nativeIntensity, prepareGenerated } from "../../../preset-engine/generated.js";
+import { guideProfile, nativeIntensity, prepareGenerated, vitalIntensity } from "../../../preset-engine/generated.js";
 import { clamp, familyLabel, lerp, noteName, titleCase, vary } from "./common.js";
 
 export const SCRATCH_FREE_VARIANT_LIMIT = 3;
@@ -219,9 +219,9 @@ export function shapeScratchProfile(base, recipe, index, variationSeed = 0) {
   };
 }
 
-export function buildScratchFreePack(profile, variationSeed = 0, { accurate = true, nativeRecipe = accurate } = {}) {
+export function buildScratchFreePack(profile, variationSeed = 0, { accurate = true, nativeRecipe = accurate, settingsVersion } = {}) {
   if (accurate) profile = { ...profile, accurate, baseProfile: profile };
-  const reference = nativeRecipe ? mapScratchProfileToVital({ ...profile, architecture: "foundation" }, 0, "Baseline", 0) : null;
+  const reference = nativeRecipe || settingsVersion >= 6 ? mapScratchProfileToVital({ ...profile, architecture: "foundation" }, 0, "Baseline", 0) : null;
   return [
     { role: "Closest", spread: 0.04 },
     { role: "Darker", brightness: -0.16, body: 0.06, spread: 0.05 },
@@ -229,6 +229,7 @@ export function buildScratchFreePack(profile, variationSeed = 0, { accurate = tr
   ].map((recipe, index) => {
     const architecture = architectureFor(profile.family, index, variationSeed);
     const candidate = mapScratchProfileToVital({ ...shapeScratchProfile(profile, recipe, index, variationSeed), architecture }, index, recipe.role, 0.9, variationSeed);
+    if (!nativeRecipe && settingsVersion >= 6) return vitalIntensity(candidate, reference, profile, settingsVersion);
     return reference ? nativeIntensity(candidate, reference, profile.mutationAmount) : candidate;
   });
 }

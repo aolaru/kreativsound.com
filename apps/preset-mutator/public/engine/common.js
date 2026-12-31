@@ -26,12 +26,12 @@ export function registerSemitones(preset) {
 }
 
 export function applySynthTheme(synth) {
-  document.documentElement.dataset.synth = ["serum2", "pigments"].includes(synth) ? synth : "vital";
+  document.documentElement.dataset.synth = ["serum2", "pigments", "surge-xt"].includes(synth) ? synth : "vital";
 }
 
 export function synthTargetDetails(synth) {
   if (synth === "surge-xt") {
-    return { name: "Surge XT", extension: ".fxp", badge: "SURGE XT", beta: true };
+    return { name: "Surge XT", extension: ".fxp", badge: "SURGE XT", beta: false };
   }
   if (synth === "serum2") {
     return { name: "Serum 2", extension: ".SerumPreset", badge: "SERUM 2", beta: false };

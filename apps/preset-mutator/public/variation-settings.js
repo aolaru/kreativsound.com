@@ -1,3 +1,9 @@
+// Retargeting an older Serum/Pigments set must retain its original Vital map.
+function recipeVersion(synth, mode, version) {
+  if (synth === "vital" || synth === "surge-xt") return version >= 6 ? version : Math.min(version, 3);
+  return Math.min(version, synth === "serum2" && mode === "mutate" ? 4 : 5);
+}
+
 const FORMAT = "kreativ-sound-mutator-settings";
 const MAX_BYTES = 64 * 1024;
 const SYNTHS = ["vital", "serum2", "pigments"];
@@ -27,21 +33,24 @@ function readVariation(text, mode, fields) {
   if (file?.format !== FORMAT) throw new Error("Choose a Mutator Suite settings file.");
   if (file.version !== 1) throw new Error("This version of the Mutator Suite settings format is unsupported.");
   if (file.tool !== "preset-mutator") throw new Error("This settings file is for a different Mutator tool.");
-  if (![1, 2, 3, 4, 5].includes(file.settingsVersion)) throw new Error("This version of Preset Mutator settings is unsupported.");
+  if (![1, 2, 3, 4, 5, 6, 7].includes(file.settingsVersion)) throw new Error("This version of Preset Mutator settings is unsupported.");
   const { settings, sources } = file;
   if (typeof settings?.mode !== "string" || !Object.hasOwn(MODE_LABELS, settings.mode)) {
     throw new Error("The file is missing a valid Preset Mutator mode.");
   }
   if (settings.mode !== mode) throw new Error(`Open this file in Preset Mutator’s ${MODE_LABELS[settings.mode]} mode.`);
   const { synth, seed, controls, example } = settings;
-  if (file.settingsVersion >= 4 && !["pigments", "serum2"].includes(synth)) {
+  if (file.settingsVersion >= 6 && !["vital", "surge-xt"].includes(synth)) {
+    throw new Error("This recipe requires Vital or Surge XT.");
+  }
+  if ([4, 5].includes(file.settingsVersion) && !["pigments", "serum2"].includes(synth)) {
     throw new Error("This recipe requires Serum 2 or Pigments.");
   }
   if (file.settingsVersion === 5 && synth === "serum2" && mode === "mutate") {
     throw new Error("Serum 2 settings version 5 requires Scratch or Audio mode.");
   }
   const supportsSynth = SYNTHS.includes(synth) ||
-    (synth === "surge-xt" && (mode === "mutate" || mode === "scratch") && file.settingsVersion === 3);
+    (synth === "surge-xt" && [3, 6, 7].includes(file.settingsVersion));
   if (!supportsSynth || !(seed === null || (Number.isSafeInteger(seed) && seed >= 1 && seed <= 2 ** 32)) ||
       typeof example !== "boolean" || (example && mode !== "audio") || !controls || typeof controls !== "object") {
     throw new Error("This file contains invalid variation settings.");
@@ -74,6 +83,11 @@ function readVariation(text, mode, fields) {
     verified[key] = value;
   }
 
+  const presetName = settings.presetName;
+  if (presetName !== undefined && (file.settingsVersion < 6 || mode !== "mutate" || synth !== "vital" ||
+      typeof presetName !== "string" || !presetName.trim() || presetName.length > 128 || /[\x00-\x1f/\\]/.test(presetName))) {
+    throw new Error("Invalid Vital preset name.");
+  }
   const needsSource = mode !== "scratch" && !example;
   if (!Array.isArray(sources) || sources.length !== (needsSource ? 1 : 0)) {
     throw new Error("This file contains an invalid source reference.");
@@ -84,7 +98,7 @@ function readVariation(text, mode, fields) {
       typeof source.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(source.sha256))) {
     throw new Error("This file contains an invalid source reference.");
   }
-  return { synth, seed, controls: verified, example, source, settingsVersion: file.settingsVersion,
+  return { synth, seed, presetName, controls: verified, example, source, settingsVersion: file.settingsVersion,
     passage: usesPassage ? { start: passage.start, end: passage.end } : null };
 }
 
@@ -127,11 +141,13 @@ export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource,
     const set = getSet();
     const source = getSource();
     const passage = set ? set.passage : getPassage?.();
-    const recipe = set?.settingsVersion ?? 5;
+    const recipe = set?.settingsVersion ?? 7;
+    const presetName = set?.variants?.[0]?.sourceName;
     const file = {
       format: FORMAT, version: 1, tool: "preset-mutator",
-      settingsVersion: Math.min(recipe, { serum2: mode === "mutate" ? 4 : 5, pigments: 5 }[getSynth()] ?? 3),
+      settingsVersion: recipeVersion(getSynth(), mode, recipe),
       settings: {
+        ...(presetName ? { presetName } : {}),
         mode, synth: getSynth(), seed: set?.seed ?? null, controls: set?.controls ?? readControls(),
         example: Boolean(hasExample?.()),
         ...(passage ? { passage } : {}),
@@ -235,7 +251,7 @@ export function bindPresetVariation({ mode, fields, getSynth, getSet, getSource,
       }
     },
     get awaitingSource() { return !!pending; },
-    get legacyRecipe() { return getSet()?.settingsVersion < ({ serum2: mode === "mutate" ? 4 : 5, pigments: 5 }[getSynth()] ?? 3); },
+    get legacyRecipe() { return getSet()?.settingsVersion < recipeVersion(getSynth(), mode, 7); },
     get opening() { return opening; },
   };
 }

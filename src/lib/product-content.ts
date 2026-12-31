@@ -322,7 +322,7 @@ export const landingCopyOverrides = {
         title: "Creative Tools",
         items: [
           { name: "KS BurnShaper", detail: "Multiband distortion effect for macOS and Windows", url: "/plugins/burnshaper" },
-          { name: "Preset Mutator Pro", detail: "Browser-based preset generator for Vital, Serum 2 and Pigments", url: "/tools/preset-mutator/" }
+          { name: "Preset Mutator Pro", detail: "Browser-based preset generator for Vital, Serum 2, Pigments, and Surge XT", url: "/tools/preset-mutator/" }
         ]
       },
       {
@@ -357,19 +357,19 @@ export const landingCopyOverrides = {
     ]
   },
   "preset-mutator": {
-    subtitle: "Local-first preset starts for Vital, Serum 2, and Arturia Pigments.",
-    shortMeta: "Free browser tool • 3 variants per run • Vital • Serum 2 • Arturia Pigments",
+    subtitle: "Local-first preset starts for Vital, Serum 2, Arturia Pigments, and Surge XT.",
+    shortMeta: "Free browser tool • 3 variants per run • Vital • Serum 2 • Arturia Pigments • Surge XT",
     ctaLine: "Open the free browser tool and export three preset variants.",
     finalCtaTitle: "Open Preset Mutator Free.",
     finalCtaText: "Create three preset variants from scratch intent, one source preset, or a short audio source.",
     longDescription: [
-      "Preset Mutator Free creates preset starts from scratch ideas, existing presets, or short audio sources. Vital, Serum 2 and Arturia Pigments exports are stable in all three modes.",
-      "Generate a playable direction, then finish the sound inside the matching synth. Free exports three individual presets per run; Pro creates 32-variant ZIP packs for Vital, Serum 2, and Pigments.",
+      "Preset Mutator Free creates preset starts from scratch ideas, existing presets, or short audio sources. Vital, Serum 2, Arturia Pigments, and Surge XT exports are stable in all three modes.",
+      "Generate a playable direction, then finish the sound inside the matching synth. Free exports three individual presets per run; Pro creates 32-variant ZIP packs for Vital, Serum 2, Pigments, and Surge XT.",
       "Your source presets and audio stay in your browser. Free needs no account or activation. Pro verifies a purchased Gumroad license key online; earlier signed tokens remain supported."
     ],
     specifications: [
       { label: "Product type", value: "Browser sound-design tool" },
-      { label: "Formats", value: "Vital (.vital), Serum 2 (.SerumPreset), Arturia Pigments (.pgtx)" },
+      { label: "Formats", value: "Vital (.vital), Serum 2 (.SerumPreset), Arturia Pigments (.pgtx), Surge XT (.fxp)" },
       { label: "Output", value: "3 individual preset variants per run" },
       { label: "Best for", value: "Preset starts, preset mutation, and audio-to-preset experiments" },
       { label: "Processing", value: "Local browser processing" },
@@ -377,7 +377,7 @@ export const landingCopyOverrides = {
     ],
     requirements: [
       "A modern web browser is required to run Preset Mutator Free.",
-      "The matching instrument — Vital, Serum 2, or Arturia Pigments — is required to load and edit its generated presets.",
+      "The matching instrument — Vital, Serum 2, Arturia Pigments, or Surge XT — is required to load and edit its generated presets.",
       "Generated presets are best treated as starting points for sound design, not final mix-ready presets."
     ]
   },

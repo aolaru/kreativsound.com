@@ -1,4 +1,4 @@
-import { mutateVital } from "../../../preset-engine/mutation.js";
+import { mutateVital, vitalResultRole, vitalSourceName } from "../../../preset-engine/mutation.js";
 import { buildDiversePack, clamp, cloneJson, createRng, hashString, slugifyFilename } from "./common.js";
 import { velvetPriorityScore } from "./velvet-template-library.js";
 import { directionScale, mutationParameterAllowed, normalizeVariationOptions, reimagineBias } from "./variation-controls.js";
@@ -331,7 +331,7 @@ function controlValue(controls, key, fallback) {
   return String(controls?.[key] ?? Math.round(fallback * 100));
 }
 
-export function generatePresetVariants({ accurate = true, preservePitch = true, sourcePreset, strategy, controls = {}, generationSeed = 0, variationOptions = {} }) {
+export function generatePresetVariants({ settingsVersion, presetName, accurate = true, preservePitch = true, sourcePreset, strategy, controls = {}, generationSeed = 0, variationOptions = {} }) {
   const options = normalizeVariationOptions(variationOptions);
   if (!accurate) strategy = { ...strategy, amount: clamp(strategy.amount ?? 0.5) * directionScale(options) };
   const source = sourcePreset;
@@ -339,6 +339,7 @@ export function generatePresetVariants({ accurate = true, preservePitch = true, 
     return [];
   }
 
+  const sourceName = settingsVersion >= 6 ? vitalSourceName(source, presetName) : undefined;
   const summary = source.summary || presetSummary(source.data);
   const scalarKeys = (summary.scalarKeys || safeScalarParameterKeys(source.data.settings))
     .filter((key) => mutationParameterAllowed(key, parameterConfigForKey(key)?.zone, options));
@@ -396,19 +397,22 @@ export function generatePresetVariants({ accurate = true, preservePitch = true, 
     const data = { ...source.data, settings: { ...source.data.settings } };
     const settings = data.settings;
     const changedParameters = accurate ? mutateVital({
-      settings, keys: scalarKeys, configFor: parameterConfigForKey, role, strategy, rng, preservePitch,
+      settingsVersion, settings, keys: scalarKeys, configFor: parameterConfigForKey, role, strategy, rng, preservePitch,
       scale: directionScale(options), locks: options.locks, stayClose: options.direction === "stay-close",
     }) : legacyChanges(settings, rng, role, index, lane);
 
-    const baseName = summary.name.replace(/\s+\/\s+(Closest|Darker|More Motion|Bolder|Wilder|.+\s\d+)$/i, "").trim();
-    data.preset_name = `${baseName} / ${role.nameSuffix}`;
-    data.comments = buildVariantDescription(role, strategy);
+    const resultRole = settingsVersion >= 6 ? vitalResultRole(role, index, changedParameters, strategy.amount ?? .5) : role;
+    const directionUnavailable = resultRole !== role && strategy.amount !== 0;
+    const baseName = (sourceName ?? summary.name).replace(/\s+\/\s+(Closest|Darker|More Motion|Bolder|Wilder|.+\s\d+)$/i, "").trim();
+    data.preset_name = `${baseName} / ${resultRole.nameSuffix}`;
+    data.comments = resultRole !== role ? resultRole.groupDescription :
+      buildVariantDescription(role, strategy);
 
     return {
-      role,
+      role: resultRole, sourceName, directionUnavailable,
       groupKey: role.groupKey || "pro",
-      groupLabel: role.groupLabel || "Pro Variants",
-      groupDescription: role.groupDescription || "Pro mutations generated from the loaded preset.",
+      groupLabel: resultRole.groupLabel || "Pro Variants",
+      groupDescription: resultRole.groupDescription || "Pro mutations generated from the loaded preset.",
       accurate,
       mutationLane: lane.key,
       name: data.preset_name,

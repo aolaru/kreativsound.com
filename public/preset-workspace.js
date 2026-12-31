@@ -268,10 +268,15 @@ function renderCard(item, index, config) {
   const model = config.display?.(item) ?? item;
   const role = model.role?.label ?? model.roleLabel;
   title.append(node("span", "pm-role", String(index + 1).padStart(2, "0") + "  /  " + role),
-    node("h3", "pm-name", item.name));
+    node("h3", "pm-name", model.name));
   const values = node("div", "param-list");
   const details = node("details", "pm-details");
   const changes = source ? sourceChanges(source, item, config.readPigmentsParameter) : [];
+  if (source?.format === "surge-xt" && item.eq) {
+    changes.unshift(["New EQ " + item.eq.slot + " high gain (dB)", 0, item.eq.gain],
+      ["New EQ " + item.eq.slot + " mid gain (dB)", 0, item.eq.gain * .42]);
+    if (item.eq.gain > 0) changes.push(["EQ output trim (dB)", 0, -item.eq.gain * .85]);
+  }
   // Show familiar controls first, with the full native diff in the inspector.
   const priority = key => {
     const rank = [/cutoff|filter.*freq/i, /env.*attack/i, /reverb dry wet/i, /env.*release/i, /modulation|depth/i]
@@ -281,7 +286,7 @@ function renderCard(item, index, config) {
   changes.sort(([a], [b]) => priority(a) - priority(b));
   const rows = source ? changes.map(([key, before, after]) => [key, after, before]) : parameters(item);
   const summary = node("summary", "", source ? changes.length + (changes.length === 1 ? " change" : " changes") : "Details");
-  summary.setAttribute("aria-label", summary.textContent + " for " + item.name);
+  summary.setAttribute("aria-label", summary.textContent + " for " + model.name);
   details.append(summary, node("p", "", source ? focus(item) : model.summary));
   if (source) {
     if (changes.length) details.append(node("h4", "", "Original → variation · native values"));
@@ -299,7 +304,7 @@ function renderCard(item, index, config) {
   details.append(full);
   const actions = node("div", "preset-actions");
   const save = button("Download " + synth.extension, () => download(item), "download-button");
-  save.setAttribute("aria-label", "Download " + item.name + " " + synth.extension);
+  save.setAttribute("aria-label", "Download " + model.name + " " + synth.extension);
   actions.append(save);
   card.append(title, values, details, actions);
   // Diagnostics attach to the expanded inspector, keeping quick actions separate.

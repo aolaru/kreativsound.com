@@ -1,4 +1,5 @@
 import { generatedParameters, targetPack, targetPreset } from "../apps/preset-engine/generated.js";
+import { buildSurgeScratchPack, buildSurgeAudioPack } from "../apps/preset-engine/surge-scratch.js";
 import { pigmentFields } from "../apps/preset-engine/pigments.js";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -26,6 +27,30 @@ export async function checkRecipes(edition) {
   const audioProfile = audio.buildAudioProfile(analysis);
   const scratchPack = scratch.buildScratchFreePack ?? scratch.buildScratchProPack;
   const audioPack = audio.buildAudioFreePack ?? audio.buildAudioProPack;
+  for (const make of [buildSurgeScratchPack, buildSurgeAudioPack]) {
+    for (const family of ["pad", "pluck", "bass", "texture"]) {
+      const build = (settingsVersion, locks) => make({ ...scratchProfile, family, mutationAmount: .5 }, 14,
+        { settingsVersion, locks, count: pro ? 32 : 3, nameFile: name => name, rngFor: () => () => .5 });
+      const old = build(6);
+      const pack = build(7);
+      assert(!old[0].parameters.a_osc1_param4);
+      for (const { parameters: p } of pack) {
+        for (const osc of [1, 2]) for (let i = 0; i < 7; i++) {
+          assert(Number.isFinite(p["a_osc" + osc + "_param" + i].value));
+        }
+        assert.equal(p.a_osc1_param1.value, { pad: .5, bass: .5, pluck: 2, texture: 0 }[family]);
+        assert.equal(p.a_osc2_param3.attributes.deactivated, 1);
+      }
+      assert(pack[2].parameters.a_lfo0_rate.value > old[2].parameters.a_lfo0_rate.value);
+      if (pro) {
+        assert(pack[5].parameters.fx1_p8.value > pack[0].parameters.fx1_p8.value);
+        const locked = build(7, { oscillators: true, effects: true });
+        for (const { parameters } of locked) for (const key of Object.keys(parameters)) {
+          if (/^(a_osc|fx1_|a_pan2)/.test(key)) assert.deepEqual(parameters[key], locked[0].parameters[key]);
+        }
+      }
+    }
+  }
   const sourcePreset = { data: seed, fileName: "test.vital" };
   const strategy = mutation.buildPresetMutateStrategy({ amount: 45 });
   const input = { strategy, generationSeed: 1234, variationSeed: 1234 };
@@ -75,6 +100,59 @@ export async function checkRecipes(edition) {
     const recipe = settingsVersion => targetPack(build, profile, 7, { nativeRecipe: true, settingsVersion });
     const old = recipe(4);
     const current = recipe(5);
+    const render = item => vital.applyParameterMapToPreset(seed, item);
+    const previousVital = recipe(6);
+    const latest = recipe(7);
+    assert.deepEqual(previousVital.map(x => x.nativePreset), current.map(x => x.nativePreset));
+    const byRole = (items, role) => items.find(x => x.roleLabel === role).parameterMap;
+    const dark = byRole(latest, "Darker");
+    assert(dark.filter_1_cutoff < byRole(latest, "Closest").filter_1_cutoff);
+    const motion = byRole(latest, "More Motion");
+    assert(motion._frameSweep > 0);
+    assert(!byRole(previousVital, "More Motion")._frameSweep);
+    assert(render(latest.find(x => x.roleLabel === "More Motion")).settings.modulations.some(route =>
+      route.source === "lfo_1" && route.destination === "osc_1_wave_frame"));
+    if (pro) {
+      assert(byRole(latest, "Wider").chorus_dry_wet > byRole(latest, "Closest").chorus_dry_wet);
+      assert(byRole(latest, "Brighter").filter_1_cutoff > byRole(latest, "Closest").filter_1_cutoff);
+    }
+    assert.deepEqual(latest.map(x => x.nativePreset), current.map(x => x.nativePreset),
+      "Retargeting a new set must retain the saved Serum and Pigments recipes");
+    const zero = seed => build({ ...profile, mutationAmount: 0 }, seed, { nativeRecipe: false, settingsVersion: 7 });
+    const first = zero(1)[0];
+    for (const item of zero(12)) {
+      assert.deepEqual(item.parameterMap, first.parameterMap);
+      assert.equal(item.templateFile, first.templateFile);
+      assert.equal(item.roleLabel, "Baseline");
+    }
+    const sounds = new Set();
+    for (const item of latest) {
+      const { preset_name, settings } = render(item);
+      assert.equal(preset_name, item.name);
+      assert.equal(settings.osc_1_transpose % 12 || 0, 0);
+      assert.equal(settings.osc_1_on, 1);
+      assert.equal(settings.filter_1_on, 1);
+      assert.equal(settings.filter_2_on, 0);
+      assert.equal(settings.filter_fx_on, 0);
+      assert.equal(settings.sample_on, 0);
+      assert.equal(settings.lfo_1_sync_type, 0);
+      assert.equal(settings.lfo_1_sync, 0);
+      for (let i = 1; i <= 4; i++) {
+        assert(settings.modulations.some(({ source, destination }, j) =>
+          source === "macro_control_" + i && destination && settings["modulation_" + (j + 1) + "_amount"]));
+      }
+      sounds.add(JSON.stringify(item.parameterMap));
+    }
+    assert.equal(sounds.size, latest.length);
+    if (pro) {
+      const locked = build(profile, 14, { settingsVersion: 7, nativeRecipe: false, locks: { filters: true } });
+      for (const item of locked) {
+        const s = render(item).settings;
+        assert.equal(s.filter_1_cutoff, first.parameterMap.filter_1_cutoff);
+        assert.equal(s.filter_1_cutoff, item.parameterMap.filter_1_cutoff);
+        assert.equal(s.modulation_1_amount, render(first).settings.modulation_1_amount);
+      }
+    }
     const darkIndex = current.findIndex(item => targetPreset(item, "pigments").roleLabel === "Darker");
     assert(darkIndex >= 0);
     for (const index of [0, darkIndex]) {
@@ -250,6 +328,41 @@ export async function checkRecipes(edition) {
         case "wider": assert(result.osc_1_stereo_spread > .4); break;
       }
     }
+  }
+  const dark = (extra, options = {}) => probe(0, { settingsVersion: 6, ...options,
+    sourcePreset: { data: { settings: { ...settings, filter_1_blend: 2, ...extra } },
+      fileName: "Night Glass.vital", variationSourceKey: "identical" } })
+    .find(v => (v.role.groupKey ?? v.role.key) === "darker");
+  const unavailable = dark({});
+  assert.equal(unavailable.data.settings.filter_1_cutoff, 70);
+  assert.equal(unavailable.directionUnavailable, true);
+  assert.match(unavailable.name, /^Night Glass \/ Variation/);
+  const shelf = { eq_on: 1, eq_high_mode: 0, eq_high_gain: 0 };
+  const shelfResult = dark(shelf, { presetName: "Original" });
+  assert(shelfResult.data.settings.eq_high_gain < 0);
+  assert.match(shelfResult.name, /^Original \/ Darker/);
+  assert.equal(dark(shelf, { strategy: { ...strategy, amount: 0 } }).data.settings.eq_high_gain, 0);
+  if (pro) assert(dark(shelf, { variationOptions: { locks: { effects: true } } }).directionUnavailable);
+  const focus = (role, version, locks = {}) => probe(0, {
+    settingsVersion: version, variationOptions: { locks },
+    sourcePreset: { data: { settings: { ...settings, stereo_mode: 1, stereo_routing: 0, osc_1_frame_spread: -.4 } },
+      fileName: "probe.vital" },
+  }).find(item => (item.role.groupKey ?? item.role.key) === role).data.settings;
+  const moving = focus("more-motion", 7);
+  assert(moving.modulation_1_amount < focus("more-motion", 6).modulation_1_amount);
+  assert(moving.osc_1_frame_spread < -.4);
+  if (pro) {
+    assert(focus("steadier", 7).osc_1_frame_spread <= 0);
+    for (let generationSeed = 0; generationSeed < 4; generationSeed++) {
+      const strong = probe(0, { settingsVersion: 7, generationSeed, strategy: { ...strategy, amount: 1 },
+        variationOptions: { direction: "reimagine" } });
+      for (const item of strong.filter(v => v.role.groupKey === "steadier")) {
+        assert(item.data.settings.modulation_1_amount <= 0);
+      }
+    }
+    assert.equal(focus("wider", 6).stereo_routing, 0);
+    assert(focus("wider", 7).stereo_routing > 0);
+    assert.equal(focus("wider", 7, { effects: true }).stereo_routing, 0);
   }
   const shifts = probe(0, { preservePitch: false }).map(v => v.data.settings.osc_2_transpose);
   assert.equal(shifts[0], 0);

@@ -206,7 +206,7 @@ export const products: Product[] = [
     homeImageSrcSet: "/assets/home/preset-mutator-480.webp 480w, /assets/home/preset-mutator-720.webp 720w",
     format: "Free browser tool",
     count: "3 variants per run",
-    useCase: "Local-first preset starts for Vital, Serum 2, and Pigments"
+    useCase: "Local-first preset starts for Vital, Serum 2, Pigments, and Surge XT"
   },
   {
     title: "BRUTUS - Atmospheric Presets for impOSCar 2 & 3",

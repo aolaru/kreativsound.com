@@ -1,3 +1,4 @@
+import { voiceVital } from "../../../preset-engine/vital.js";
 import { finishVitalSettings } from "../../../preset-engine/generated.js";
 import { registerSemitones, clamp, cloneJson, sanitizeFileName } from "./common.js";
 
@@ -64,12 +65,13 @@ export function applyParameterMapToPreset(seedData, preset) {
   settings.osc_1_unison_voices = Math.round(clamp(settings.osc_1_unison_voices, 1, 8));
   settings.osc_2_unison_voices = Math.round(clamp(settings.osc_2_unison_voices, 1, 8));
   if (preset.accurate) finishVitalSettings(settings, preset, true);
-  const transpose = registerSemitones(preset);
+  if (preset.vitalRecipe) voiceVital(rendered, preset);
+  const transpose = preset.vitalRecipe ? 0 : registerSemitones(preset);
   for (let oscillator = 1; oscillator <= 3; oscillator += 1) {
     const key = `osc_${oscillator}_transpose`;
     settings[key] = clamp(Number(settings[key] || 0) + transpose, -48, 48);
   }
-  settings.preset_name = preset.name;
+  if (!preset.vitalRecipe) settings.preset_name = preset.name;
 
   rendered.settings = settings;
   rendered.author = "Preset Mutator Free";

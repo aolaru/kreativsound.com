@@ -84,14 +84,14 @@ const staticEntries: SearchEntry[] = [
     url: "/preset-mutator/",
     type: "Tool",
     thumbnail: "/preset-mutator/preset-mutator-mark.svg",
-    description: "Create three local preset variants for Vital, Serum 2, or Arturia Pigments from scratch ideas, existing presets, or short audio."
+    description: "Create three local preset variants for Vital, Serum 2, Arturia Pigments, or Surge XT from scratch ideas, existing presets, or short audio."
   },
   {
     title: "Preset Mutator Pro",
     url: "/preset-mutator-pro/",
     type: "Tool",
     thumbnail: "/preset-mutator-pro/preset-mutator-mark.svg",
-    description: "Activate with a Gumroad license key, generate 32 variants for Vital, Serum 2, or Arturia Pigments, and export ZIP preset packs."
+    description: "Activate with a Gumroad license key, generate 32 variants for Vital, Serum 2, Arturia Pigments, or Surge XT, and export ZIP preset packs."
   },
   {
     title: "Preset Mutator Free Changelog",
@@ -112,21 +112,21 @@ const staticEntries: SearchEntry[] = [
     url: "/tools/preset-mutator/",
     type: "Tool",
     thumbnail: "/preset-mutator/preset-mutator-mark.svg",
-    description: "Free exports 3 presets for Vital, Serum 2, and Pigments. Pro exports 32-variant ZIP packs for all three synths. Includes activation instructions."
+    description: "Free exports 3 presets for Vital, Serum 2, Pigments, and Surge XT. Pro exports 32-variant ZIP packs for all four synths. Includes activation instructions."
   },
   {
     title: "Audio to Preset",
     url: "/preset-mutator/audio/",
     type: "Tool",
     thumbnail: "/preset-mutator/preset-mutator-mark.svg",
-    description: "Analyze one short sound locally and export presets for Vital, Serum 2, or Pigments."
+    description: "Analyze one short sound locally and export presets for Vital, Serum 2, Pigments, or Surge XT."
   },
   {
     title: "Mutate Preset",
     url: "/preset-mutator/mutate/",
     type: "Tool",
     thumbnail: "/preset-mutator/preset-mutator-mark.svg",
-    description: "Load a Vital, Serum 2, or Pigments preset and create related variants locally."
+    description: "Load a Vital, Serum 2, Pigments, or Surge XT preset and create related variants locally."
   },
   {
     title: "Wave Mutator Free",

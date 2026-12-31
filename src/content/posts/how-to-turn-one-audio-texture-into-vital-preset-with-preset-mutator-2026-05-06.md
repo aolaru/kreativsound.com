@@ -26,7 +26,7 @@ draft: false
 
 <p>Preset Mutator is strongest when the input is focused. One clear audio texture gives the tool a better chance of generating useful Vital preset directions than a dense loop or finished mix.</p>
 
-<p>This guide uses Vital. Free and Pro also support stable Serum 2 and Arturia Pigments exports. Use the generated presets as starting points to refine in your synth.</p>
+<p>This guide uses Vital. Free and Pro also support stable Serum 2, Arturia Pigments, and Surge XT exports. Use the generated presets as starting points to refine in your synth.</p>
 
 <h2>1. Choose a short source</h2>
 <p>Use a sound that has one clear identity: a drone, pad, pluck, bass note, noisy layer, or tonal texture. Shorter material is easier to translate into envelope, tone, and movement decisions.</p>
