@@ -12,6 +12,8 @@ export type SiteUpdate = {
 };
 
 export const siteUpdates: SiteUpdate[] = [
+  { date: "2026-12-31", kind: "update", title: "Preset Mutator Free v1.0.1", description: "Each synth now has its own gradients on the controls and waveform in light and dark mode.", href: "/preset-mutator/changelog/" },
+  { date: "2026-12-31", kind: "update", title: "Preset Mutator Pro v1.0.1", description: "Synth gradients and tinted preset cards now appear in Scratch, Preset and Audio.", href: "/preset-mutator-pro/changelog/" },
   { date: "2026-12-31", kind: "update", title: "Preset Mutator Free v1.0.0", description: "Create three presets for Vital, Serum 2, Pigments or Surge XT in Scratch, Preset or Audio.", href: "/preset-mutator/changelog/" },
   { date: "2026-12-31", kind: "update", title: "Preset Mutator Pro v1.0.0", description: "Create 32 variations and export your shortlist or the full batch as a ZIP.", href: "/preset-mutator-pro/changelog/" },
   { date: "2026-12-31", kind: "update", title: "Preset Mutator Free v0.9.6", description: "Surge XT is now stable in Scratch, Preset and Audio, including generation from selected audio passages.", href: "/preset-mutator/changelog/" },

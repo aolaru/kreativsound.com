@@ -2,6 +2,12 @@
 
 All notable changes to this website are documented in this file.
 
+## Preset Mutator Free and Pro v1.0.1 · 2026-12-31
+
+- Restored gradients for Vital, Serum 2, Arturia Pigments and Surge XT across Scratch, Preset and Audio in light and dark mode.
+- Added subtle panel shading, illuminated intensity rings, gradient sliders and tinted preset cards. Waveform colors follow the selected synth without reloading the audio.
+- Preset generation, exports and saved settings are unchanged.
+
 ## Preset Mutator Free and Pro v1.0.0 · 2026-12-31
 
 - Both editions support Vital, Serum 2, Arturia Pigments and Surge XT in Scratch, Preset and Audio. Existing settings and batches remain compatible.

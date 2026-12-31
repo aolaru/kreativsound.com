@@ -579,6 +579,7 @@ try {
     const initialTheme = await root.getAttribute("data-theme");
     for (const theme of ["light", "dark"]) {
       if (await root.getAttribute("data-theme") !== theme) await page.locator("#theme-toggle").click();
+      const fills = new Set();
       for (const [synth, color] of Object.entries({
         serum2: "rgb(84, 178, 250)",
         pigments: theme === "light" ? "rgb(79, 139, 255)" : "rgb(0, 193, 250)",
@@ -589,9 +590,23 @@ try {
         await page.waitForFunction(expected =>
           getComputedStyle(document.querySelector(".mode-tab.is-active")).backgroundColor === expected,
           color, { timeout: 3000 });
+        const gradients = await page.evaluate(() => {
+          const image = selector => getComputedStyle(document.querySelector(selector)).backgroundImage;
+          return {
+            backdrop: image("body"), knob: image(".preset-knob-ring"), tab: image(".mode-tab.is-active"),
+            synth: image("[data-synth-target][aria-pressed=true]"), generate: image(".mutator-suite-action"),
+          };
+        });
+        assert.match(gradients.backdrop, /radial-gradient/);
+        assert.match(gradients.knob, /conic-gradient/);
+        assert.match(gradients.tab, /linear-gradient/);
+        assert.equal(gradients.synth, gradients.tab);
+        assert.equal(gradients.generate, gradients.tab);
+        fills.add(gradients.tab);
         const colors = await page.locator(".control-grid output").evaluateAll(nodes => nodes.map(el => getComputedStyle(el).color));
         assert.equal(new Set(colors).size, synth === "pigments" ? 5 : 1);
       }
+      assert.equal(fills.size, 4, "Each synth needs its own gradient");
     }
     if (await root.getAttribute("data-theme") !== initialTheme) await page.locator("#theme-toggle").click();
     console.log("PASS", edition, "synth colors and theme switching");
@@ -642,6 +657,15 @@ try {
     const start = page.locator("#passage-start");
     const end = page.locator("#passage-end");
     const wave = page.locator("#waveform");
+    const waveformFill = () => wave.evaluate(canvas => getComputedStyle(canvas.parentElement).backgroundImage);
+    const originalFill = await waveformFill();
+    assert.match(originalFill, /linear-gradient/);
+    const synthSelect = page.locator("#synth-select");
+    const originalSynth = await synthSelect.inputValue();
+    await synthSelect.selectOption(originalSynth === "vital" ? "serum2" : "vital");
+    assert.notEqual(await waveformFill(), originalFill);
+    await synthSelect.selectOption(originalSynth);
+    assert.equal(await waveformFill(), originalFill);
     const region = page.locator("#passage-region");
     const play = page.locator("#play-toggle");
     const loop = page.locator("#passage-loop");

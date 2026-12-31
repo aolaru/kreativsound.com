@@ -38,12 +38,13 @@ body.pm {
   --tint: #ede6ff;
   --track: #a4adb5;
   --cta: #aa88ff;
-  --cta-hover: #ba9fff;
-  --neon-blue: #906de9;
-  --neon-mid: var(--cta);
+  --spectrum-start: #c29aff;
+  --spectrum-mid: #936aff;
+  --spectrum-end: #47efc4;
+  --action-colors: #c7a6ff, #ac90ff 48%, #76ebd1;
   --mod: #00765e;
   --wave-selection: #1de9b64d;
-  background: #e1e6e9;
+  background-color: #e1e6e9;
 }
 [data-theme=dark][data-synth="vital"] body.pm {
   --surface: #3e4245;
@@ -55,7 +56,7 @@ body.pm {
   --tint: #42355e;
   --track: #73797e;
   --mod: #1de9b6;
-  background: #262a2d;
+  background-color: #262a2d;
 }
 [data-synth="vital"] .pm .control-grid .control {
   --ink: var(--mod);
@@ -73,12 +74,13 @@ body.pm {
   --tint: #d8eeff;
   --track: #98afbf;
   --cta: #54b2fa;
-  --cta-hover: #78c6ff;
-  --neon-blue: #005c8c;
-  --neon-mid: var(--cta);
+  --spectrum-start: #346bff;
+  --spectrum-mid: #309fff;
+  --spectrum-end: #29ecff;
+  --action-colors: #6a96ff, #54b2fa 48%, #45eafa;
   --wave-selection: #5ebb1a55;
   --wave-handle: #8ce755;
-  background: #d2dce3;
+  background-color: #d2dce3;
 }
 [data-theme=dark][data-synth="serum2"] body.pm {
   --surface: #272c32;
@@ -89,7 +91,7 @@ body.pm {
   --ink: #72c6ff;
   --tint: #213440;
   --track: #637787;
-  background: #14171a;
+  background-color: #14171a;
 }
 [data-synth="serum2"] .pm .preset-knob-indicator { --cta: #5ebb1a }
 [data-synth="serum2"] .pm .pm-role { color: #387100 }
@@ -106,9 +108,10 @@ body.pm {
   --tint: #dce8ff;
   --track: #aaa;
   --cta: #4f8bff;
-  --cta-hover: #75a4ff;
-  --neon-blue: #1b69ff;
-  --neon-mid: var(--cta);
+  --spectrum-start: #00cfff;
+  --spectrum-mid: #9063ff;
+  --spectrum-end: #ff50b9;
+  --action-colors: #53dfff, #aa90ff 52%, #ff80c8;
   --keyboard: #a800af;
   --lfo: #806100;
   --envelope: #a44900;
@@ -116,7 +119,7 @@ body.pm {
   --random: #6631cf;
   --wave-selection: #4f8bff55;
   --wave-handle: #ff86d6;
-  background: #dedede;
+  background-color: #dedede;
 }
 [data-theme=dark][data-synth="pigments"] body.pm {
   --surface: #28292b;
@@ -128,19 +131,16 @@ body.pm {
   --tint: #103645;
   --track: #6c6b6b;
   --cta: #00c1fa;
-  --cta-hover: #9fdcff;
-  --neon-blue: var(--cta);
-  --neon-mid: #9fdcff;
   --keyboard: #ff4cc2;
   --lfo: #ecc346;
   --envelope: #ee7648;
   --function: #44f255;
   --random: #b39aff;
   --wave-selection: #00c1fa4d;
-  background: #060606;
+  background-color: #060606;
 }
 [data-synth="pigments"] .pm .control-grid .control {
-  --tint: color-mix(in srgb, var(--ink) 8%, var(--surface));
+  --tint: color-mix(in srgb, var(--ink) 5%, var(--surface));
 }
 [data-synth="pigments"] .pm .control:has(#brightness-range,#brightness-bias) { --ink:var(--keyboard) }
 [data-synth="pigments"] .pm .control:has(#motion-range,#movement-bias) { --ink:var(--lfo) }
@@ -159,11 +159,12 @@ body.pm {
   --tint: #e0efff;
   --track: #a0a9b3;
   --cta: #ff9300;
-  --cta-hover: #ffac3d;
+  --spectrum-start: #ffae38;
+  --spectrum-mid: #ff701a;
+  --spectrum-end: #ffdb57;
+  --action-colors: #ffac40, #ff892b 46%, #ffda59;
   --wave-selection: #2e86fe55;
-  --neon-blue: #005cb6;
-  --neon-mid: #2e86fe;
-  background: #d9dde1;
+  background-color: #d9dde1;
 }
 [data-theme=dark][data-synth="surge-xt"] body.pm {
   --surface: #242424;
@@ -174,7 +175,7 @@ body.pm {
   --ink: #85bfff;
   --tint: #153659;
   --track: #696969;
-  background: #131313;
+  background-color: #131313;
 }
 
 /* Source selection, imports and reopened variations all set data-synth. */
@@ -189,10 +190,34 @@ body.pm {
   --synth-accent-bright: var(--ink);
   --synth-border: var(--ink);
   --synth-soft: var(--tint);
-  --neon-pink: var(--cta);
+  --spectrum: var(--spectrum-start), var(--spectrum-mid), var(--spectrum-end);
+  --action-fill: linear-gradient(112deg, var(--action-colors));
+  --wash: 22%;
+  --panel-light: #ffffffa6;
+  --elevation: 0 5px 16px #2116370a, 0 1px 3px #2116370a;
   accent-color: var(--ink);
+  background-image:
+    radial-gradient(ellipse 66% 560px at 4% 0%, color-mix(in srgb, var(--spectrum-start) var(--wash), transparent), transparent 82%),
+    radial-gradient(ellipse 60% 560px at 98% 4%, color-mix(in srgb, var(--spectrum-end) var(--wash), transparent), transparent 80%),
+    radial-gradient(ellipse 68% 700px at 46% 440px, color-mix(in srgb, var(--spectrum-mid) 15%, transparent), transparent);
+}
+[data-theme=dark][data-synth] body.pm {
+  --wash: 18%;
+  --panel-light: #ffffff0d;
+  --elevation: 0 8px 22px #0002, 0 2px 4px #0001;
+}
+[data-synth] .pm :is(.panel,.pm-actions) {
+  background-image: linear-gradient(165deg, var(--panel-light), transparent 44%, color-mix(in srgb, var(--spectrum-mid) 4%, transparent));
+  box-shadow: inset 0 1px var(--panel-light), var(--elevation);
+}
+[data-synth] .pm .workflow-grid .macro-panel {
+  background-image:
+    radial-gradient(ellipse 90% 60% at 0% 0%, color-mix(in srgb, var(--spectrum-start) 16%, transparent), transparent),
+    radial-gradient(ellipse 90% 60% at 100% 100%, color-mix(in srgb, var(--spectrum-end) 12%, transparent), transparent),
+    linear-gradient(160deg, var(--panel-light), transparent 42%, color-mix(in srgb, var(--spectrum-mid) 6%, transparent));
 }
 [data-synth] .pm .mutator-suite-nav { --suite-surface: var(--surface) }
+[data-synth] .pm .theme-toggle:hover:enabled { background:var(--tint); color:var(--ink); border-color:var(--line) }
 [data-synth] .pm .app-version { color:var(--muted) }
 [data-synth] .pm :is(.paid-feature-actions,.paid-feature-unlock,.metric-grid > div,.analysis-toggle) {
   background:var(--well); border-color:var(--line); color:var(--text);
@@ -200,25 +225,45 @@ body.pm {
 [data-synth] .pm #paid-feature-key { background:var(--surface); border-color:var(--line) }
 [data-synth] .pm #paid-feature-unlock-button,
 [data-synth] .pm .pro-upsell-link { background:var(--ink); color:var(--surface); border-color:var(--ink); box-shadow:none }
-[data-synth] .pm .hero .mode-tab.is-active,
-[data-synth] body.pm .workflow-grid .synth-target-option[aria-pressed=true],
 [data-synth] .pm .analytics-consent-actions button:first-child {
   color: #131313; background: var(--cta); border-color: var(--cta);
 }
+[data-synth] .pm .hero .mode-tab.is-active,
+[data-synth] body.pm .workflow-grid .synth-target-option[aria-pressed=true],
+[data-synth] .pm .pm-actions .section-actions :is(#generate-button,#analyze-generate,#generate-pack) {
+  color: #131313;
+  background: var(--action-fill) var(--cta);
+  border-color: transparent;
+  box-shadow: inset 0 1px #ffffff59, inset 0 0 0 1px #14102114, 0 2px 5px #14102112;
+}
 [data-synth] .pm .workflow-grid .synth-target-option[aria-pressed=true] small { color:inherit }
 [data-synth] .pm .preset-knob-ring {
-  background: conic-gradient(from 225deg, var(--neon-blue), var(--neon-mid) 270deg, transparent 270deg);
+  background: conic-gradient(from 225deg, var(--spectrum-start), var(--spectrum-mid) 135deg, var(--spectrum-end) 270deg, transparent 270deg);
+  box-shadow:
+    -12px 0 32px color-mix(in srgb, var(--spectrum-start) 28%, transparent),
+    12px 0 32px color-mix(in srgb, var(--spectrum-end) 24%, transparent),
+    0 10px 22px #110c2426;
 }
-[data-synth] .pm .preset-knob-indicator { background:var(--cta); box-shadow:none }
+[data-synth] .pm .preset-knob-indicator {
+  background:linear-gradient(#ffffffa6, transparent 62%) var(--cta);
+  box-shadow:0 0 10px color-mix(in srgb, var(--cta) 65%, transparent);
+}
 [data-synth] .pm .preset-knob-tick.is-major { background:var(--ink) }
-[data-synth] .pm .pm-actions :is(#generate-button,#analyze-generate,#generate-pack),
 [data-synth] .pm .pm-actions .mutator-suite-action .button-label { color:#131313 }
-[data-synth] body.pm .pm-actions .mutator-suite-action:enabled:hover {
-  --cta: var(--cta-hover);
-  background: var(--cta);
+[data-synth] .pm :is(.mutator-suite-action:enabled,.synth-target-option[aria-pressed=true],.mode-tab.is-active):hover {
+  filter: brightness(1.07);
 }
-/* Tint the existing waveform without decoding the source on synth changes. */
-[data-synth] .pm .workflow-grid .pm-loaded #waveform { background:#202020; filter:grayscale(1) }
+/* Blend only the peaks with the gradient. The playhead and passage handles
+   stay legible and the audio never needs to be decoded again for a color change. */
+[data-synth] .pm .pm-loaded .waveform-drop-inner {
+  background:linear-gradient(100deg, var(--spectrum));
+}
+[data-synth] .pm .workflow-grid .pm-loaded #waveform {
+  background:#161616;
+  filter:grayscale(1) brightness(1.3);
+  mix-blend-mode:multiply;
+}
+[data-synth] .pm #passage-head { box-shadow:0 0 0 1px #13131399 }
 [data-synth] .pm #passage-region { background:var(--wave-selection); border-color:var(--wave-handle,var(--cta)); box-shadow:0 0 0 100vw #13131399 }
 [data-synth] .pm #passage-region::before,
 [data-synth] .pm #passage-region::after { background:var(--wave-handle,var(--cta)); box-shadow:0 0 0 1px #131313 }
@@ -326,7 +371,6 @@ body.pm .workflow-grid button[aria-pressed=true], body.pm .pm-button[aria-presse
 .pm .preset-knob-shell { width:var(--size) }
 .pm .preset-knob-tick { transform: translate(-50%,-50%) rotate(var(--tick-angle)) translateY(calc(-.445 * var(--size))); height:7px }
 .pm .preset-knob-tick.is-major { height:10px }
-.pm .preset-knob-ring { box-shadow: 0 6px 16px #22213819 }
 .pm .preset-knob-indicator { height: 24% }
 .pm .pm-amount { display:flex; align-items:center; gap:5px; font-size:16px; font-weight:700; color:var(--muted) }
 .pm .workflow-grid .pm-amount input.pm-number { text-align:center; width:78px; height:34px; font-weight:700; padding:4px; font-size:18px }
@@ -350,7 +394,8 @@ body.pm .workflow-grid button[aria-pressed=true], body.pm .pm-button[aria-presse
 .pm .workflow-grid .control-grid input[type=range] {
   grid-column:1/-1; margin:0; width:100%; height:24px; cursor:pointer; appearance:none;
   background:linear-gradient(90deg,transparent calc(50% - 1px),var(--muted) 0 calc(50% + 1px),transparent 0) center/100% 14px no-repeat,
-    linear-gradient(90deg,var(--track) var(--start),var(--ink) var(--start) var(--end),var(--track) var(--end)) center/100% 4px no-repeat;
+    linear-gradient(90deg,var(--track) var(--start),var(--ink) var(--start),
+      color-mix(in srgb,var(--ink) 44%,var(--spectrum-mid)) var(--end),var(--track) var(--end)) center/100% 4px no-repeat;
 }
 .pm .control-grid input[type=range]::-webkit-slider-runnable-track { height: 4px; background:none }
 .pm .control-grid input[type=range]::-webkit-slider-thumb { appearance:none; border:2px solid var(--surface); background:var(--ink); border-radius:50%; width:18px; height:18px; margin-top:-7px; box-shadow:0 0 0 1px var(--ink) }
@@ -419,7 +464,6 @@ body.pm .workflow-grid button[aria-pressed=true], body.pm .pm-button[aria-presse
 .pm .pm-actions .actions { display:flex; flex-wrap:wrap; margin:0; gap:6px; padding:0; align-items:center }
 .pm .pm-actions .section-actions { grid-column:3; grid-row:1; justify-content:flex-end }
 body.pm .pm-actions .mutator-suite-action { font:700 15px/1.3 "Space Grotesk",sans-serif; border-radius:10px; color:white; background:var(--cta); min-height:48px; margin:0; padding:10px 22px; border:0; box-shadow:none; width:auto; letter-spacing:0; transform:none }
-body.pm .pm-actions .mutator-suite-action:enabled:hover { background:#981321 }
 .pm .pm-actions .status, .pm .pm-exports [data-count] { padding:0; min-height:0; margin:0; background:none; border:0; color:var(--muted); font:500 13px/1.4 "Space Grotesk",sans-serif; overflow-wrap:anywhere }
 .pm .pm-actions [role=status]:not(#status):not(:empty) { margin-top:6px; color:var(--ink) }
 .pm .pm-changes { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; grid-column:1/-1; background:var(--tint); color:var(--ink); padding:8px 12px; border-radius:9px }
@@ -438,9 +482,19 @@ body.pm #presets-panel.is-pack #preset-list { grid-template-columns:repeat(4,min
 body.pm #presets-panel.is-pack #preset-list.pm-list { grid-template-columns:minmax(0,1fr); gap:6px }
 .pm .presets-panel .preset-card {
   position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:14px 8px; align-items:center; padding:14px;
-  min-height:0; border:1px solid var(--line); background:var(--well); border-radius:12px; box-shadow:none; overflow:visible; color:var(--text);
+  min-height:0; border:1px solid var(--line); border-radius:12px; overflow:visible; color:var(--text);
+  border-top-color:color-mix(in srgb,var(--cta) 52%,var(--line));
+  background:linear-gradient(145deg,color-mix(in srgb,var(--cta) 8%,transparent),transparent 54%,
+    color-mix(in srgb,var(--spectrum-end) 5%,transparent)) var(--well);
+  box-shadow:inset 0 1px var(--panel-light);
 }
-.pm .presets-panel .preset-card:has(:checked) { background:var(--tint); border-color:var(--ink) }
+@media (hover:hover) {
+  .pm .presets-panel .preset-card:hover {
+    border-color:color-mix(in srgb,var(--ink) 58%,var(--line));
+    box-shadow:var(--elevation);
+  }
+}
+.pm .presets-panel .preset-card:has(:checked) { background-color:var(--tint); border-color:var(--ink) }
 .pm .pm-title { grid-column:1/-1; min-width:0 }
 .pm .pm-role { color:var(--ink); font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase }
 .pm .preset-card .pm-name { margin:3px 0 0; font-size:17px; overflow-wrap:anywhere; line-height:1.25; letter-spacing:-.4px; color:inherit }
@@ -497,7 +551,7 @@ body.pm:has(.analytics-consent) { display:flex; flex-direction:column }
 .pm .preset-card { scroll-margin-block:100px }
 .pm #status { color:var(--muted) }
 .pm .pm-actions .mutator-suite-action .button-label { color:white }
-.pm .pm-actions .section-actions :is(#generate-button,#analyze-generate,#generate-pack) { min-height:48px; font-size:15px; padding:10px 20px; box-shadow:none; background:var(--cta); border:0 }
+.pm .pm-actions .section-actions :is(#generate-button,#analyze-generate,#generate-pack) { min-height:48px; font-size:15px; padding:10px 20px; border:0 }
 @media (max-width:1120px) {
   .pm .panel { padding:13px }
   .pm .workflow-grid { gap:8px; grid-template-columns:minmax(0,1.15fr) minmax(270px,.88fr) minmax(0,1fr) }
@@ -581,6 +635,13 @@ body.pm:has(.analytics-consent) { display:flex; flex-direction:column }
 }
 @media (prefers-reduced-motion: reduce) {
   .pm *, .pm *::before, .pm *::after { transition:none !important; animation:none !important }
+}
+@media (forced-colors: active) {
+  [data-synth] .pm .workflow-grid .pm-loaded #waveform { mix-blend-mode:normal; filter:grayscale(1); forced-color-adjust:none }
+  [data-synth] .pm .preset-knob-ring { outline:2px solid ButtonText }
+  [data-synth] .pm .preset-knob-indicator { background:Highlight }
+  .pm .workflow-grid .control-grid input[type=range] { appearance:auto }
+  .pm :is(.mode-tab.is-active,.synth-target-option[aria-pressed=true]) { outline:2px solid Highlight; outline-offset:-2px }
 }
 .pm .pm-context { margin:0 auto 0 4px; font-size:13px; color:var(--muted); overflow-wrap:anywhere }
 .pm .pm-context::first-letter { text-transform:uppercase }
