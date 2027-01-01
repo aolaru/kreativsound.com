@@ -236,6 +236,18 @@ def main() -> int:
             "/tools/wave-mutator/song-mutator/",
         )
         suite_home = fetch_html(base_url + "/tools/")
+        room = "/tools/preset-mutator/listen/"
+        for route, dom in [("/tools/", suite_home), ("/tools/preset-mutator/", fetch_html(base_url + "/tools/preset-mutator/"))]:
+            require(dom, f'href="{room}"', route, errors)
+        player = fetch_html(base_url + room)
+        synths = set(re.findall(r'data-synth="([^"]+)"', player))
+        directions = set(re.findall(r'data-direction="([^"]+)"', player))
+        if synths != {"vital", "serum2", "pigments", "surge-xt"} or len(directions) != 9:
+            errors.append("Listening room needs four synths and nine directions")
+        recordings = {f"{synth}-{sound}.mp3" for synth in synths for sound in directions | {"original"}}
+        published = {p.name for p in (DIST / "preset-listen").iterdir()}
+        if recordings != published:
+            errors.append(f"Listening room recordings differ from the player: {recordings ^ published}")
         for route in suite_paths:
             require(suite_home, f'href="{route}"', "Mutator Suite home", errors)
             workspace = fetch_html(base_url + route)

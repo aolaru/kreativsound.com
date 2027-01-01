@@ -56,6 +56,7 @@ function demo({ buildScratchProfile, buildSurgeScratchPack, surgeScratchReadings
     </div>
     <audio controls preload="none" aria-label="Surge XT recording"></audio>
     <p role="status" id="demo-audio"></p>
+    <a class="pm-button" href="/tools/preset-mutator/listen/" target="_blank" rel="noopener">Hear all nine directions on four synths ↗</a>
     <h3>Try the 32-preset workflow</h3>
     <p>Choose a direction and lock the envelopes to hold attack constant. Each edit starts a new example batch and clears its stars.</p>
     <div class="pm-inline">
@@ -89,6 +90,7 @@ function demo({ buildScratchProfile, buildSurgeScratchPack, surgeScratchReadings
     });
   }
   audio.onplay = () => analyticsEvent("pro_demo_listen");
+  get('a[href="/tools/preset-mutator/listen/"]').onclick = () => audio.pause();
   audio.onerror = () => {
     if (box.open) get("#demo-audio").textContent = "Recording unavailable. Check your connection.";
   };

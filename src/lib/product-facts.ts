@@ -41,6 +41,6 @@ export const presetMutatorPro = {
   toolUrl: "https://kreativsound.com/preset-mutator-pro/",
   licenseUrl: "https://kreativsound.com/license/",
   supportUrl: "https://kreativsound.com/contact/",
-  demoUrl: "https://kreativsound.com/preset-mutator/#demo",
+  demoUrl: "https://kreativsound.com/tools/preset-mutator/listen/",
   notes: ["Serum 2, Arturia Pigments, and Surge XT exports are stable in all three modes."]
 };

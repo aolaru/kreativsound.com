@@ -94,6 +94,13 @@ const staticEntries: SearchEntry[] = [
     description: "Activate with a Gumroad license key, generate 32 variants for Vital, Serum 2, Arturia Pigments, or Surge XT, and export ZIP preset packs."
   },
   {
+    title: "Preset Mutator Pro Listening Room",
+    url: "/tools/preset-mutator/listen/",
+    type: "Tool",
+    thumbnail: "/preset-mutator-pro/preset-mutator-mark.svg",
+    description: "Compare all nine mutation directions in Vital, Serum 2, Pigments and Surge XT. Hear original pads and variations without a license."
+  },
+  {
     title: "Preset Mutator Free Changelog",
     url: "/preset-mutator/changelog/",
     type: "Tool",

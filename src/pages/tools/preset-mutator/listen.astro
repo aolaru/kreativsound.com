@@ -1,0 +1,193 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { presetMutatorPro } from "../../../lib/product-facts";
+
+const synths = [
+  ["vital", "Vital", "#c79bff", "#ff96d9"],
+  ["serum2", "Serum 2", "#70d6ff", "#a9afff"],
+  ["pigments", "Pigments", "#65e6cf", "#fe96b9"],
+  ["surge-xt", "Surge XT", "#ffac63", "#ffe29a"],
+];
+const directions = [
+  ["darker", "Darker", "Listen for softer high notes and a more muted chord."],
+  ["brighter", "Brighter", "Listen for the upper harmonics as the chord opens up."],
+  ["warmer", "Warmer", "Compare the body of the low note and the softer top end."],
+  ["wider", "Wider", "Use headphones to hear how far the voices spread to each side."],
+  ["more-motion", "More Motion", "Listen for a pulse or a change in tone as the first chord rings out."],
+  ["ambient", "More Ambient", "Listen to the spaces between notes as the sound fades."],
+  ["aggressive", "More Aggressive", "Compare the first instant of each note for a harder attack and more grit."],
+  ["organic", "More Organic", "Listen for a gentler onset and subtle movement as the chord settles."],
+  ["experimental", "More Experimental", "Listen for a combination of changes in texture, movement and tone."],
+];
+---
+<BaseLayout
+  title="Preset Mutator Pro Listening Room | Kreativ Sound"
+  description="Hear all nine Preset Mutator Pro directions in Vital, Serum 2, Pigments and Surge XT. Switch between level-matched originals and variations without a license."
+  canonical="https://kreativsound.com/tools/preset-mutator/listen/"
+  activeNav="tools"
+>
+  <article class="room">
+    <header>
+      <a class="back" href="/tools/preset-mutator/">← Preset Mutator Pro</a>
+      <h1>Listening room</h1>
+      <p>Hear nine ways to change a pad. Pick a synth, press play and switch between the original and a variation.</p>
+    </header>
+
+    <section id="player" aria-label="Preset comparison" style="--tone:#70d6ff;--shine:#a9afff">
+      <div class="synths" role="group" aria-label="Synthesizer">
+        {synths.map(([id, name, tone, shine]) => (
+          <button data-synth={id} data-tone={tone} data-shine={shine} aria-pressed={id === "serum2"} style={`--dot:${tone}`}>{name}</button>
+        ))}
+      </div>
+      <div class="deck">
+        <div class="readout">
+          <div>
+            <span class="caption" id="instrument">Serum 2 · Scratch</span>
+            <h2 id="sound" aria-live="polite">More Motion</h2>
+          </div>
+          <div class="ab" role="group" aria-label="Compare at the same position">
+            <button id="original" aria-pressed="false"><b>A</b> Original</button>
+            <button id="variation" aria-pressed="true"><b>B</b> Variation</button>
+          </div>
+        </div>
+        <div class="wave">
+          <canvas aria-hidden="true"></canvas>
+          <input id="position" type="range" min="0" max="10" step=".01" value="0" aria-label="Playback position" />
+        </div>
+        <div class="markers" role="group" aria-label="Jump to a sound">
+          <button data-at="0">Chord</button>
+          <button data-at="3.72">Low note</button>
+          <button data-at="6.67">High note</button>
+        </div>
+        <div class="transport">
+          <button id="play"><span aria-hidden="true"></span><strong>Play</strong></button>
+          <button id="restart" aria-label="Restart" title="Restart">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a8 8 0 1 1 1 7M5 4v6h6" /></svg>
+          </button>
+          <button id="loop" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 2 4 4-4 4M19 6H7a4 4 0 0 0-4 4v2m6 10-4-4 4-4m-4 4h12a4 4 0 0 0 4-4v-2" /></svg>
+            Loop
+          </button>
+          <span id="time">0:00 / 0:10</span>
+        </div>
+        <p id="message" role="status"></p>
+        <noscript>Enable JavaScript to switch sounds, or play this Serum 2 example.
+          <audio controls preload="none" src="/preset-listen/serum2-more-motion.mp3"></audio>
+        </noscript>
+      </div>
+      <div class="choices">
+        <div class="caption">Mutation direction</div>
+        <div class="directions" role="group" aria-label="Mutation direction">
+          {directions.map(([id, label, tip], i) => (
+            <button data-direction={id} data-tip={tip} aria-pressed={id === "more-motion"}>
+              <span aria-hidden="true">0{i+1}</span><strong>{label}</strong>
+            </button>
+          ))}
+        </div>
+        <p id="tip">{directions[4][2]}</p>
+      </div>
+    </section>
+    <footer>
+      <p>Recorded in the four synths using the same notes and matched playback levels. Each example compares a Scratch pad at 0% intensity with one Pro result at 60% in Explore. Your presets will vary.</p>
+      <div class="actions">
+        <a class="button primary" href={presetMutatorPro.checkoutUrl} target="_blank" rel="noopener noreferrer">Get Pro · ${presetMutatorPro.price.amount}</a>
+        <a class="button secondary" href="/tools/preset-mutator/#preset-mutator-compare-title">Compare Free and Pro</a>
+      </div>
+    </footer>
+  </article>
+</BaseLayout>
+
+<script>
+  import "../../../lib/preset-listening-room";
+</script>
+
+<style>
+  .room { margin: 2rem auto 3rem; max-width: 860px; }
+  .back { font-size: .92rem; font-weight: 700; }
+  h1 { font-size: clamp(2.2rem, 5vw, 3.45rem); letter-spacing: -.05em; line-height: 1.08; margin: .55rem 0; }
+  header p, footer p { max-width: 66ch; color: var(--muted); text-wrap: pretty; }
+  #player {
+    --edge: #ffffff21;
+    color: #f5f8ff;
+    background: radial-gradient(ellipse at 82% 0, color-mix(in srgb, var(--tone) 15%, transparent), transparent 62%), #101420;
+    margin-top: 1.25rem;
+    border-radius: 22px;
+    border: 1px solid var(--edge);
+    box-shadow: var(--shadow-card);
+    --pad: clamp(.85rem, 3.5vw, 1.85rem);
+  }
+  button {
+    display: inline-flex; gap: .55rem; align-items: center; justify-content: center;
+    font: inherit; font-weight: 600; font-size: .93rem; color: #e1e6f4;
+    cursor: pointer; min-height: 44px; background: #ffffff06; border: 1px solid var(--edge);
+    border-radius: 10px; padding: .5rem .85rem;
+  }
+  button:hover { border-color: var(--tone); color: white; }
+  button:focus-visible, input:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+  button[aria-pressed=true] { border-color: var(--tone); color: var(--tone); background: color-mix(in srgb, var(--tone) 13%, transparent); }
+  .synths { display:grid; grid-template-columns: repeat(4,1fr); gap:.45rem; padding: .85rem; border-bottom: 1px solid var(--edge); }
+  .synths button { background: transparent; border-color: transparent; font-size: 1rem; }
+  .synths button::before { content:""; width: .56rem; height:.56rem; background:var(--dot); border-radius:50%; }
+  .synths button:hover { background:#ffffff0b; }
+  .synths button[aria-pressed=true] { border-color: color-mix(in srgb, var(--tone) 45%, transparent); background:color-mix(in srgb,var(--tone) 12%,transparent); }
+  .deck, .choices { padding: 1.15rem var(--pad); }
+  .readout, .ab, .transport, .actions, footer { display:flex; align-items:center; gap:.55rem; }
+  .readout, footer { justify-content:space-between; }
+  .caption { color:#b7c3d9; font-size:.75rem; text-transform: uppercase; letter-spacing: .13em; font-weight:700; }
+  h2 { font-size:clamp(1.45rem,3.8vw,2rem); letter-spacing:-.04em; line-height:1.2; margin-top:.12rem; }
+  .ab b { font-size:.8rem; border:1px solid currentColor; border-radius:5px; width:1.32rem; line-height:1.25rem; }
+  #play, .ab button[aria-pressed=true] { background:linear-gradient(112deg,var(--tone),var(--shine)); color:#101420; border:0; }
+  .wave { position:relative; height:clamp(72px,11vw,105px); margin-top:1rem; background:#080d18a8; border-radius:8px; overflow:hidden; }
+  canvas, input { width:100%; height:100%; position:absolute; inset:0; }
+  input { cursor:pointer; appearance:none; background:transparent; margin:0; }
+  input:focus-visible { outline-offset:-3px; }
+  input::-webkit-slider-thumb { appearance:none; background:white; width:2px; height:110px; }
+  input::-moz-range-thumb { border:0; background:white; width:2px; height:110px; }
+  .markers { display:grid; grid-template-columns:37.2% 29.5% 1fr; }
+  .markers button { justify-content:flex-start; border:0; padding:0; color:#bac6db; font-size:.81rem; background:none; }
+  .markers button::before { content:""; height:.7rem; width:1px; background:currentColor; }
+  .markers button:hover { color:var(--tone); }
+  #play { min-width:7rem; font-size:1rem; }
+  #play span { border: 7px solid transparent; border-left:11px solid; border-right:0; }
+  #play.playing span { width:11px; height:14px; border:4px solid; border-block:0; }
+  #restart { width:44px; padding:0; }
+  .transport svg { fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; width:19px; }
+  #time { margin-left:auto; font-variant-numeric:tabular-nums; color:#c1cde3; font-size:.9rem; }
+  #message:not(:empty) { margin-top:.7rem; color:#ffdb9e; }
+  .choices { border-top: 1px solid var(--edge); }
+  .directions { display:grid; gap:.5rem; grid-template-columns:repeat(3,minmax(0,1fr)); margin:.7rem 0 .85rem; }
+  .directions button { justify-content:flex-start; text-align:left; line-height:1.2; }
+  .directions strong { font-weight: inherit; }
+  .directions span { font-size:.74rem; opacity:.72; font-variant-numeric:tabular-nums; }
+  #tip { font-size:.94rem; color:#c5d0e4; }
+  footer { margin:1.65rem 0; gap:1.5rem; flex-wrap:wrap; }
+  footer p { font-size:.9rem; flex:1 1 320px; }
+  .actions { flex-wrap:wrap; }
+  @media(max-width:680px) {
+    .room { margin-top:1rem; }
+    .synths { grid-template-columns:1fr 1fr; gap:.25rem; padding:.55rem; }
+    .synths button { font-size:.91rem; padding:.35rem; }
+    .readout { flex-direction:column; align-items:stretch; }
+    .ab button { flex:1; padding-inline:.25rem; }
+    .deck,.choices { padding-block:.85rem; }
+    .directions { gap:.36rem; }
+    .directions button { font-size:.82rem; padding:.5rem .15rem; justify-content:center; text-align:center; min-height:50px; }
+    .directions span, #loop svg { display:none; }
+    .transport { gap:.35rem; }
+    .transport button { padding-inline:.55rem; }
+    #play { min-width:5rem; font-size:.93rem; }
+    #time, .markers button { font-size:.77rem; }
+    .markers button { gap:.3rem; }
+    .actions { flex:1 1 100%; }
+    .actions a { flex:auto; }
+  }
+  @media(max-width:415px) {
+    .directions { grid-template-columns:1fr 1fr; }
+    .directions button { min-height:44px; }
+    .directions button:last-child { grid-column:1/-1; }
+  }
+  @media(max-width:360px) {
+    #time { font-size:.71rem; }
+    #loop { padding-inline:.28rem; font-size:.82rem; }
+  }
+</style>
