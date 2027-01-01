@@ -172,6 +172,10 @@ const productPageOverrides: Record<string, ProductPageOverride> = {
     description: "32 free Arturia Jup-8 V4 presets: cold pads, dark sequences, basses, leads, FX, keys, and a synthetic choir. Includes a .jup4x bank and PDF catalogue.",
     kicker: "Free Jup-8 V4 preset bank"
   },
+  "abyss-pro-53-presets": {
+    title: "ABYSS: Legacy for PRO-53 — 256 Free Presets | Kreativ Sound",
+    description: "First released in June 2008 with 16 sounds, ABYSS: Legacy now offers 256 free Native Instruments PRO-53 presets for dark ambient and experimental production."
+  },
   "daft-plasticz-presets": {
     headline: "DAFT",
     description: "128 free legacy presets for reFX PlastiCZ, including 26 new variations. Requires a compatible PlastiCZ setup.",

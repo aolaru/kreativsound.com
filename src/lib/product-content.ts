@@ -1001,14 +1001,13 @@ export const landingCopyOverrides = {
     ]
   },
   "abyss-pro-53-presets": {
-    subtitle: "Free Dark Ambient PRO-53 Presets from the Kreativ Sound Archive",
+    subtitle: "256 free presets for Native Instruments PRO-53, from evolving pads and drones to experimental analog textures.",
     shortMeta: "256 sounds • PRO-53 presets • Legacy archive",
     ctaLine: "Download the free legacy PRO-53 preset archive.",
     longDescription: [
-      "UPDATED: ABYSS v3.3 adds 43 new presets for a total of 256 sounds, with matching native and FXB banks and refreshed PRO-53-inspired artwork.",
-      "ABYSS is a free collection of 256 distinct presets for PRO-53, focused on dark ambient pads, drones, analog textures, effects, leads, and basses.",
-      "Version 3.3 includes 43 additions: 14 pads, 12 drones, 9 effects, 5 leads, and 3 basses. The individual presets and both included banks contain the same collection in the same order.",
-      "ABYSS remains useful if you still work with PRO-53 or want older dark ambient presets from the archive."
+      "UPDATED: ABYSS: Legacy v3.3 adds 43 new presets for a total of 256 sounds, with matching native and FXB banks and refreshed PRO-53-inspired artwork.",
+      "Kreativ Sound first released ABYSS on June 10, 2008, with 16 sounds for Native Instruments PRO-53. The original bank explored the synth’s darker, more experimental side. It grew over successive releases, and v3.3 brings the free archive to 256 presets.",
+      "Version 3.3 includes 43 additions: 14 pads, 12 drones, 9 effects, 5 leads, and 3 basses. The individual presets and both included banks contain the same collection in the same order."
     ],
     specifications: [
       { label: "Product type", value: "Legacy preset archive" },

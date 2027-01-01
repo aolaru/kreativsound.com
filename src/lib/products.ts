@@ -705,7 +705,7 @@ export const products: Product[] = [
     useCase: "Free industrial drones and fractured FX for Pigments"
   },
   {
-    title: "ABYSS - Free Dark Ambient Presets for PRO-53",
+    title: "ABYSS: Legacy for PRO-53 - 256 Free Presets",
     category: "Legacy",
     status: "archive",
     url: "https://kreativ.gumroad.com/l/abyss-dark-ambient-presets-for-pro-53?layout=profile",
@@ -714,9 +714,9 @@ export const products: Product[] = [
     coverImage: "/assets/thumbs/abyss-cover-experimental-v1.webp",
     format: "PRO-53 presets",
     count: "256 sounds",
-    useCase: "Free dark ambient toolkit",
+    useCase: "Dark ambient pads, drones, and experimental analog textures",
     demo: {
-      label: "Original ABYSS audio demo (6:23)",
+      label: "ABYSS: Legacy — Original audio demo (6:23)",
       src: "/assets/audio/abyss-pro-53-demo.mp3",
       type: "audio/mpeg"
     }
