@@ -3,6 +3,7 @@
 const root = document.querySelector<HTMLElement>("#player")!;
 const get = (id: string) => root.querySelector<HTMLElement>("#" + id)!;
 const synths = [...root.querySelectorAll<HTMLButtonElement>("[data-synth]")];
+const modes = [...root.querySelectorAll<HTMLButtonElement>("[data-mode]")];
 const directions = [...root.querySelectorAll<HTMLButtonElement>("[data-direction]")];
 const seek = root.querySelector<HTMLInputElement>("#position")!;
 const canvas = root.querySelector("canvas")!;
@@ -12,6 +13,7 @@ const status = document.getElementById("message")!;
 const duration = Number(seek.max);
 const params = new URLSearchParams(location.search);
 let synth = synths.find(b => b.dataset.synth === params.get("synth")) ?? synths[1];
+let mode = modes.find(b => b.dataset.mode === params.get("mode")) ?? modes[0];
 let direction = directions.find(b => b.dataset.direction === params.get("direction")) ?? directions[4];
 let original = false;
 let context: AudioContext;
@@ -115,17 +117,23 @@ function start(at: number) {
 
 async function select() {
   for (const btn of synths) btn.setAttribute("aria-pressed", String(btn === synth));
+  for (const btn of modes) btn.setAttribute("aria-pressed", String(btn === mode));
   for (const btn of directions) btn.setAttribute("aria-pressed", String(btn === direction));
   get("original").setAttribute("aria-pressed", String(original));
   get("variation").setAttribute("aria-pressed", String(!original));
   root.style.setProperty("--tone", synth.dataset.tone!);
   root.style.setProperty("--shine", synth.dataset.shine!);
-  get("instrument").textContent = synth.textContent + " · Scratch";
-  get("sound").textContent = original ? "Original" : direction.querySelector("strong")!.textContent;
+  const referenceLabel = mode.dataset.mode === "audio" ? "Reference" : "Original";
+  get("original").querySelector("span")!.textContent = referenceLabel;
+  get("instrument").textContent = synth.textContent + " · " + mode.textContent?.trim();
+  get("source-example").textContent = mode.dataset.description!;
+  get("sound").textContent = original ? referenceLabel : direction.querySelector("strong")!.textContent;
   get("tip").textContent = direction.dataset.tip!;
   loading?.abort();
   const controller = loading = new AbortController();
-  const key = synth.dataset.synth + "-" + (original ? "original" : direction.dataset.direction);
+  // Scratch retains the URLs used by the first release of the listening room.
+  const prefix = mode.dataset.mode === "scratch" ? "" : mode.dataset.mode + "-";
+  const key = synth.dataset.synth + "-" + prefix + (original ? "original" : direction.dataset.direction);
   offset = position();
   silence();
   clip = buffers.get(key);
@@ -184,6 +192,7 @@ function begin() {
 
 function choose() {
   const url = new URL(location.href);
+  url.searchParams.set("mode", mode.dataset.mode!);
   url.searchParams.set("synth", synth.dataset.synth!);
   url.searchParams.set("direction", direction.dataset.direction!);
   history.replaceState(null, "", url);
@@ -191,6 +200,7 @@ function choose() {
 }
 
 for (const btn of synths) btn.onclick = () => { synth = btn; choose(); };
+for (const btn of modes) btn.onclick = () => { mode = btn; choose(); };
 for (const btn of directions) btn.onclick = () => { original = false; direction = btn; choose(); };
 get("original").onclick = () => { if (!original) { original = true; select(); } };
 get("variation").onclick = () => { if (original) { original = false; select(); } };

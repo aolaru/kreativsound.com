@@ -241,10 +241,16 @@ def main() -> int:
             require(dom, f'href="{room}"', route, errors)
         player = fetch_html(base_url + room)
         synths = set(re.findall(r'data-synth="([^"]+)"', player))
+        modes = set(re.findall(r'data-mode="([^"]+)"', player))
         directions = set(re.findall(r'data-direction="([^"]+)"', player))
-        if synths != {"vital", "serum2", "pigments", "surge-xt"} or len(directions) != 9:
-            errors.append("Listening room needs four synths and nine directions")
-        recordings = {f"{synth}-{sound}.mp3" for synth in synths for sound in directions | {"original"}}
+        if synths != {"vital", "serum2", "pigments", "surge-xt"} or modes != {"scratch", "preset", "audio"} or len(directions) != 9:
+            errors.append("Listening room needs four synths, three modes and nine directions")
+        recordings = {
+            f"{synth}-{prefix}{sound}.mp3"
+            for synth in synths
+            for prefix in ("", "preset-", "audio-")
+            for sound in directions | {"original"}
+        }
         published = {p.name for p in (DIST / "preset-listen").iterdir()}
         if recordings != published:
             errors.append(f"Listening room recordings differ from the player: {recordings ^ published}")

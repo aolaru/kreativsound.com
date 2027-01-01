@@ -98,7 +98,7 @@ const staticEntries: SearchEntry[] = [
     url: "/tools/preset-mutator/listen/",
     type: "Tool",
     thumbnail: "/preset-mutator-pro/preset-mutator-mark.svg",
-    description: "Compare all nine mutation directions in Vital, Serum 2, Pigments and Surge XT. Hear original pads and variations without a license."
+    description: "Compare all nine mutation directions in Scratch, Preset and Audio mode across Vital, Serum 2, Pigments and Surge XT."
   },
   {
     title: "Preset Mutator Free Changelog",

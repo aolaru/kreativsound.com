@@ -44,6 +44,10 @@ const decline = async () => {
 try {
   await p.goto(url);
   await decline();
+  await p.waitForFunction(() => {
+    const thumbnails = [...document.querySelectorAll(".mode-selection img")];
+    return thumbnails.length === 3 && thumbnails.every((img) => img.complete && img.naturalWidth > 0);
+  });
   await p.waitForFunction(() =>
     performance.getEntriesByType("resource").some((r) => r.name.endsWith("serum2-more-motion.mp3")),
   );
@@ -52,35 +56,53 @@ try {
   await clickStart("#play");
   await waitPos(0.35);
   await clickStart("#loop");
-  for (const s of ["serum2", "vital", "pigments", "surge-xt"]) {
-    await clickStart('[data-synth="' + s + '"]');
-    const current = await pos();
-    const start = await clickStart("#original");
-    assert((start[2] - current + 10) % 10 < 0.8);
-    assert.equal(await p.innerText("#sound"), "Original");
-    await clickStart("#variation");
-    for (const d of [
-      "darker",
-      "brighter",
-      "warmer",
-      "wider",
-      "more-motion",
-      "ambient",
-      "aggressive",
-      "organic",
-      "experimental",
+  for (const [mode, label] of [
+    ["scratch", "Scratch"],
+    ["preset", "Preset"],
+    ["audio", "Audio"],
+  ]) {
+    const prefix = mode === "scratch" ? "" : mode + "-";
+    const reference = mode === "audio" ? "Reference" : "Original";
+    await clickStart(`[data-mode="${mode}"]`);
+    for (const [synth, name] of [
+      ["serum2", "Serum 2"],
+      ["vital", "Vital"],
+      ["pigments", "Pigments"],
+      ["surge-xt", "Surge XT"],
     ]) {
-      const selector = '[data-direction="' + d + '"]';
-      const info = await clickStart(selector);
-      assert(info[3]);
-      assert.equal(await p.innerText("#sound"), await p.innerText(selector + " strong"));
-      assert.equal(await p.innerText("#message"), "");
-      assert.equal(new URL(p.url()).searchParams.get("direction"), d);
-      assert(downloaded.has(base + "preset-listen/" + s + "-" + d + ".mp3"));
+      await clickStart(`[data-synth="${synth}"]`);
+      assert.equal(await p.textContent("#instrument"), `${name} · ${label}`);
+      const before = await pos();
+      const start = await clickStart("#original");
+      assert((start[2] - before + 10) % 10 < 0.8);
+      assert.equal(await p.innerText("#sound"), reference);
+      assert(downloaded.has(`${base}preset-listen/${synth}-${prefix}original.mp3`));
+      await clickStart("#variation");
+      for (const direction of [
+        "darker",
+        "brighter",
+        "warmer",
+        "wider",
+        "more-motion",
+        "ambient",
+        "aggressive",
+        "organic",
+        "experimental",
+      ]) {
+        const selector = `[data-direction="${direction}"]`;
+        const info = await clickStart(selector);
+        assert(info[3]);
+        assert.equal(await p.innerText("#sound"), await p.innerText(selector + " strong"));
+        assert.equal(await p.innerText("#message"), "");
+        const params = new URL(p.url()).searchParams;
+        assert.equal(params.get("mode"), mode);
+        assert.equal(params.get("direction"), direction);
+        assert(downloaded.has(`${base}preset-listen/${synth}-${prefix}${direction}.mp3`));
+      }
+      console.log("PASS", synth, mode, "reference + nine directions");
     }
-    console.log("PASS", s, "original + nine directions");
   }
-  assert.equal(downloaded.size, 40);
+  assert.equal(downloaded.size, 120);
   await p.click("#play");
   const paused = await pos();
   await p.waitForTimeout(250);
@@ -105,8 +127,8 @@ try {
   console.log("PASS pause / seek / markers / loop / restart");
   await p.reload();
   assert.equal(await p.innerText("#sound"), "More Experimental");
-  assert.equal(await p.textContent("#instrument"), "Surge XT · Scratch");
-  await p.route("**/vital-experimental.mp3", (r) => r.abort(), { times: 1 });
+  assert.equal(await p.textContent("#instrument"), "Surge XT · Audio");
+  await p.route("**/vital-audio-experimental.mp3", (r) => r.abort(), { times: 1 });
   await p.click("[data-synth=vital]");
   await p.getByText(/Couldn’t load/).waitFor();
   await clickStart("#play");
@@ -119,6 +141,13 @@ try {
   assert.equal(await p.innerText("#sound"), "Brighter");
   assert.equal(await p.innerText("#message"), "");
   console.log("PASS share, retry and rapid switching");
+  await p.setViewportSize({ width: 320, height: 680 });
+  await p.goto(url + "?synth=pigments&direction=wider");
+  assert.equal(await p.textContent("#instrument"), "Pigments · Scratch");
+  assert.equal(await p.innerText("#sound"), "Wider");
+  await p.click('[data-mode="preset"]');
+  assert.equal(await p.textContent("#instrument"), "Pigments · Preset");
+  assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
   await p.goto(base + "preset-mutator/#demo");
   await p.click("#demo-a");
   await p.waitForFunction(() => document.querySelector("audio")?.currentTime > 0.08);
