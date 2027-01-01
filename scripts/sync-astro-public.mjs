@@ -209,6 +209,7 @@ function versionPresetWorkspace(directory) {
     "index.html", "scratch/index.html", "mutate/index.html", "audio/index.html", "service-worker.js",
   ];
   const shared = [
+    "preset-upgrade.js", "preset-engine/recipe.js", "preset-engine/audio-analysis.js",
     "preset-workspace.js", "preset-workspace.css", "preset-waveform.js", "mutator-suite.js",
     "preset-mutator-diagnostics.js", "preset-mutator-diagnostic-core.js",
     "preset-engine/native-variation.js", "preset-engine/serum.js", "preset-engine/pigments.js",

@@ -276,7 +276,7 @@ body.pm :is(button,input,summary,select,a,.upload,[role=slider]):focus-visible {
 .pm .mutator-suite-nav { margin: 0; border-color: var(--line); padding-bottom: 6px; position: relative; z-index: 8 }
 .pm .mutator-suite-current { margin-inline-start: 6px; font-size: 17px; letter-spacing: -.5px }
 .pm .mutator-suite-badge { color: var(--ink); background: var(--tint); letter-spacing: 0 }
-.pm:has(.is-unlocked) .mutator-suite-current .mutator-suite-badge::after { content: " active" }
+.pm:has(.is-unlocked) .mutator-suite-current .mutator-suite-badge::after { content: "active"; margin-inline-start:3px }
 .pm .hero { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; margin: 0; gap: 12px; text-align: left }
 .pm .hero h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 .pm :is(.hero .eyebrow,.hero .lede,.mode-proof-grid,.mode-copy small,.paid-feature-panel.is-unlocked,.workflow-steps,
@@ -680,4 +680,101 @@ body.pm:has(.analytics-consent) { display:flex; flex-direction:column }
   .pm:has(.presets-panel.has-results) .pm-jump { display:block }
   .pm .shell { padding-bottom:105px }
   .pm :is(input,button,summary,select,[tabindex]) { scroll-margin-bottom:90px }
+}
+
+/* The Pro badge stays consistent across the four instrument palettes. */
+.pm .pm-gold, .pm [data-mutator-tool="preset-pro"] .mutator-suite-current .mutator-suite-badge {
+  display:inline-flex; align-items:center; background:linear-gradient(115deg,#ffe5a0,#edbf5d);
+  border:1px solid #aa7927; border-radius:6px; padding:3px 7px; color:#372508; font:700 12px/1.2 "Space Grotesk",sans-serif;
+}
+.pm .is-single .pm-exports { display:none }
+.pm .pm-transfer, .pm .pm-dialog {
+  box-sizing:border-box; background:var(--surface); color:var(--text); border:1px solid var(--track);
+  border-radius:14px; padding:16px; font:500 14px/1.45 "Space Grotesk",sans-serif; overflow-wrap:anywhere;
+}
+.pm .pm-transfer:not([hidden]) { display:grid; gap:8px; margin:14px 0; background:linear-gradient(115deg,var(--tint),var(--surface)) }
+.pm .pm-inline { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+body.pm .pm-inline > .pm-close { margin-left:auto }
+.pm .pm-transfer p, .pm .pm-dialog p { margin:0; color:var(--muted); font-size:14px }
+.pm :is(.pm-transfer,.pm-dialog) select {
+  width:auto; max-width:100%; min-width:0; padding:7px; min-height:38px; border-radius:8px;
+  color:var(--text); background:var(--surface); border:1px solid var(--track); font:inherit; text-overflow:ellipsis;
+}
+.pm :is(.pm-transfer,.pm-dialog) label { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font:inherit; color:var(--text) }
+.pm .pm-dialog { width:min(620px,94vw); max-height:90dvh; margin:auto; box-shadow:0 12px 64px #0005; overscroll-behavior:contain }
+.pm .pm-dialog::backdrop { background:#11131bc2 }
+.pm .pm-dialog[open], .pm .pm-dialog form { display:grid; gap:12px }
+.pm .pm-dialog h2, .pm .pm-dialog h3 { margin:0; font-size:20px; letter-spacing:-.03em; color:var(--text) }
+.pm .pm-dialog audio { width:100%; height:38px }
+.pm .pm-dialog :empty:is(p) { display:none }
+.pm .pm-purchase, .pm .pm-dialog summary { cursor:pointer; font-weight:700; color:var(--ink); margin:6px 0 }
+.pm .pm-purchase { display:inline-block; padding:6px; font-size:14px }
+.pm .pm-samples { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr)); gap:6px; max-height:260px; overflow:auto }
+.pm .pm-samples button { background:var(--well); border:1px solid var(--track); border-radius:10px; padding:10px; color:var(--text); font:500 13px/1.5 "Space Grotesk",sans-serif; text-align:left; cursor:pointer }
+.pm .pm-samples strong { display:block; font-size:14px }
+body.pm .pm-dialog button[aria-pressed=true], body.pm .pm-transfer [data-continue] { background:var(--ink); color:var(--surface); border-color:var(--ink) }
+.pm .pm-transfer a.pm-button { justify-self:start; white-space:normal; max-width:100%; height:auto; text-align:left }
+body.pm:has(.pm-dialog[open]) { overflow:hidden }
+@media (max-width:560px) {
+  .pm .pm-dialog { padding:12px }
+  .pm .pm-transfer select { width:100% }
+  .pm .pm-transfer .pm-inline strong { flex:1; min-width:100px }
+}
+
+body.pm .pro-upsell.pm-ready { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px 24px }
+.pm .pro-upsell.pm-ready .pro-upsell-actions { grid-column:2; grid-row:1/3 }
+.pm .pro-upsell .pm-transfer { background:none; padding:0; border:none; margin:0; min-width:0 }
+.pm .pro-upsell .pm-transfer select { flex:1; min-width:130px }
+.pm .pro-upsell .pm-transfer p { font-size:13px }
+.pm .pro-upsell .pm-transfer span:empty { display:none }
+.pm .pro-upsell .pro-upsell-copy { max-width:44rem }
+body.pm .pro-upsell.pm-quiet { display:flex; background:none; border:none; box-shadow:none; padding:0; justify-content:center }
+.pm .pm-quiet > :not(.pm-restore-offer), .pm .pro-upsell:not(.pm-quiet) .pm-restore-offer,
+.pm:not(:has(.is-unlocked)) .pm-forget { display:none }
+.pm .pm-transfer button { justify-self:start }
+.pm .pm-dialog .pm-inline select { flex:1; min-width:110px }
+.pm .pm-dialog input[type=checkbox] { width:17px; height:17px; accent-color:var(--ink) }
+@media (max-width:780px) {
+  body.pm .pro-upsell.pm-ready { grid-template-columns:minmax(0,1fr) }
+  .pm .pro-upsell.pm-ready .pro-upsell-actions { grid-column:1; grid-row:auto }
+  .pm .pro-upsell .pm-transfer select { flex-basis:100% }
+}
+
+/* Pro direction and local library */
+.pm .pm-sound { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:5px 12px }
+.pm .workflow-grid .pm-sound label { background:none; border:none; padding:0; justify-content:start; font-weight:700; color:var(--text); font-size:13px }
+.pm .pm-sound #sound-direction { min-width:0; min-height:36px; width:100%; padding:6px 24px 6px 10px; text-overflow:ellipsis }
+.pm .pm-sound small { grid-column:1/-1; color:var(--muted); font-size:12px; line-height:1.35 }
+body.pm .pm-button.pm-launch { border-color:var(--ink); background:linear-gradient(110deg,var(--tint),var(--surface)); color:var(--ink) }
+.pm .pm-history { margin:12px 0; gap:6px; font-size:13px; color:var(--muted) }
+.pm .pm-history [role=status] { flex:1 0 min(220px,100%); color:var(--ink) }
+.pm .pm-history [role=status]:empty { display:none }
+.pm .pm-card-tools { grid-column:1/-1; gap:4px; padding-top:7px; border-top:1px solid var(--line); order:5 }
+body.pm .pm-card-tools .pm-button { flex:1; font-size:12px; padding:6px 3px; min-height:32px; white-space:nowrap; background:transparent; border-color:transparent; color:var(--ink) }
+body.pm .pm-card-tools .pm-button[aria-pressed=true] { border-color:var(--ink); background:var(--tint) }
+.pm .pm-button:disabled { opacity:.52; cursor:default }
+.pm .pm-studio.pm-dialog { width:min(760px,94vw); padding:20px; gap:14px; grid-template-columns:minmax(0,1fr) }
+.pm .pm-studio [role=status] { color:var(--ink) }
+.pm .pm-studio-content { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; max-height:56dvh; overflow:auto; padding:3px }
+.pm .pm-library-row, .pm .pm-compare-cell { display:grid; gap:6px; grid-template-columns:minmax(0,1fr); justify-items:start; border-radius:11px; padding:12px; background:var(--well); border:1px solid var(--line) }
+.pm .pm-library-row > span { color:var(--muted); font-size:13px }
+.pm .pm-library-row label { display:grid; grid-template-columns:auto minmax(0,1fr); width:100%; cursor:pointer }
+.pm .pm-library-row:has(:checked) { border-color:var(--ink) }
+.pm .pm-compare-table, .pm .pm-compare-reading { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; align-items:start }
+.pm .pm-compare-cell { align-self:stretch }
+.pm .pm-compare-reading { grid-column:1/-1; padding:6px 0; border-top:1px solid var(--line) }
+.pm .pm-compare-reading strong { grid-column:1/-1; color:var(--muted); font-size:13px }
+.pm .pm-compare-reading span { font:13px/1.35 ui-monospace,monospace }
+@media (min-width:1100px) {
+  .pm .pm-list .preset-card:has(.pm-card-tools) { grid-template-columns:minmax(0,1.2fr) minmax(0,1.9fr) auto auto auto }
+  .pm .pm-list .pm-card-tools { grid-column:auto; padding:0; border:0 }
+  body.pm .pm-list .pm-card-tools .pm-button { padding:6px; flex:auto }
+}
+@media (max-width:720px) {
+  .pm .pm-studio.pm-dialog { padding:12px; gap:10px }
+  .pm .pm-studio .pm-inline { gap:5px }
+  body.pm :is(.pm-history,.pm-studio,.pm-card-tools) .pm-button { min-height:40px; padding:6px 8px }
+  .pm .pm-launch { grid-column:1/-1 }
+  .pm .pm-sound { grid-template-columns:1fr; gap:3px }
+  .pm .pm-sound #sound-direction { font-size:16px }
 }

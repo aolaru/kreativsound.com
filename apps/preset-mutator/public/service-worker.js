@@ -1,7 +1,10 @@
-const CACHE_NAME = "preset-mutator-shell-v28";
+const CACHE_NAME = "preset-mutator-shell-v29";
 const CACHE_PREFIX = "preset-mutator-shell-";
 const SHELL_ASSETS = [
   "/preset-workspace.js",
+  "/preset-upgrade.js",
+  "/preset-engine/audio-analysis.js",
+  "/preset-engine/recipe.js",
   "/preset-waveform.js",
   "/preset-engine/character.js",
   "/preset-workspace.css",
@@ -22,6 +25,7 @@ const SHELL_ASSETS = [
   "/vendor/jszip.min.js",
   "/preset-mutator-url.js?v=20261101",
   "./engine/audio-analysis.js",
+  "./upgrade.js",
   "./",
   "./index.html",
   "./styles.css",

@@ -1,3 +1,4 @@
+import { focusedRoles } from "./sound-direction.js";
 import { eligibleControls, nativeVariations } from "../../../preset-engine/native-variation.js";
 import { binaryName, displayName, pigmentControls, pigmentFields, pigmentName, shapePigments, writeFields } from "../../../preset-engine/pigments.js";
 import { directedValue, pigmentsZone } from "../../../preset-engine/mutation.js";
@@ -131,6 +132,7 @@ export async function readZipEntries(input, options = {}) {
     if (options.filter && !options.filter(name)) {
       continue;
     }
+    if (options.namesOnly) { entries.push(name); continue; }
     const dataOffset = localOffset + 30 + localNameLength + localExtraLength;
     const compressed = bytes.slice(dataOffset, dataOffset + compressedSize);
     const data = method === 0 ? compressed : method === 8 ? await inflateRaw(compressed) : null;
@@ -278,9 +280,14 @@ export function summarizePigmentsPreset(text) {
   };
 }
 
-export async function parsePigmentsBank(input, fileName = "Pigments preset.pgtx") {
+export async function parsePigmentsBank(input, fileName = "Pigments preset.pgtx", selection = 0) {
+  const matches = name => name.startsWith("Pigments/") && !name.endsWith("/");
+  const names = await readZipEntries(input, { filter: matches, namesOnly: true });
+  const entryIndex = typeof selection === "function" ? (names.length > 1 ? await selection(names) : 0) : selection;
+  if (entryIndex === null) return null;
+  let index = 0;
   const entries = await readZipEntries(input, {
-    filter: (name) => name.startsWith("Pigments/") && !name.endsWith("/"),
+    filter: name => matches(name) && index++ === entryIndex,
     limit: 1,
   });
   const entry = entries.find(({ data }) => textDecoder.decode(data.subarray(0, 32)).startsWith("22 serialization::archive"));
@@ -291,7 +298,7 @@ export async function parsePigmentsBank(input, fileName = "Pigments preset.pgtx"
   return {
     format: "pigments",
     fileName,
-    entryName: entry.name,
+    entryName: entry.name, entryIndex, entryCount: names.length,
     presetText,
     summary: summarizePigmentsPreset(presetText),
   };
@@ -376,7 +383,7 @@ export function generatePigmentsPresetVariants({ accurate = true, nativeRecipe =
     const sourceName = sourcePreset.summary?.name || displayName(parseHeaderStrings(sourcePreset.presetText).name.value);
     const source = sourcePreset.variationSourceKey ?? sourcePreset.fileName;
     return nativeVariations({
-      controls: pigmentControls(fields, settingsVersion), roles: PRO_PACK_ROLES, options, strategy,
+      controls: pigmentControls(fields, settingsVersion), roles: focusedRoles(PRO_PACK_ROLES, options.sound, settingsVersion), options, strategy,
       rngFor: role => createRng(hashString(`pigments:${source}:${variationSeed}:${role}`)),
       build(role, edits) {
         const name = pigmentName(sourceName, " " + (role.nameSuffix ?? role.suffix));

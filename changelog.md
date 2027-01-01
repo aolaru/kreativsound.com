@@ -2,6 +2,12 @@
 
 All notable changes to this website are documented in this file.
 
+## Preset Mutator Free and Pro v1.0.2 · 2027-01-01
+
+- Added nine sound directions and Mutation Studio with comparison, batch history and local favorites in Pro. New Serum 2 Scratch and Audio presets leave more headroom for chords.
+- Added a recorded Surge XT demo, a Free-to-Pro project handoff and a side-by-side edition comparison.
+- Improved audio passage and Pigments bank recall. Earlier settings retain their original generation behavior.
+
 ## Preset Mutator Free and Pro v1.0.1 · 2026-12-31
 
 - Restored gradients for Vital, Serum 2, Arturia Pigments and Surge XT across Scratch, Preset and Audio in light and dark mode.

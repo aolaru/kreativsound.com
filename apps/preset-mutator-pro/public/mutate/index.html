@@ -129,14 +129,14 @@
         <div class="local-trust-strip" aria-label="Preset Mutator privacy promises">
           <span>Local processing</span>
           <span>No AI</span>
-          <span>No uploads or stored presets</span>
+          <span>Favorites stay in this browser</span>
         </div>
       </section>
 
       <section class="panel paid-feature-panel workflow-activation" id="paid-feature-panel" aria-labelledby="paid-feature-title">
         <div class="paid-feature-copy">
           <p class="paid-feature-kicker">Preset Mutator Pro</p>
-          <h2 id="paid-feature-title">Your 32-variant workflow</h2>
+          <h2 id="paid-feature-title">Keep the oscillators. Change the space.</h2>
           <p class="paid-feature-ownership">Load a source, shape the mutation, then generate your 32-variant pack.</p>
           <ol class="workflow-steps" aria-label="Preset mutation steps">
             <li>Load a preset</li>
@@ -145,13 +145,16 @@
           </ol>
         </div>
         <div class="paid-feature-actions" id="paid-feature-actions">
-          <p class="paid-feature-meta">Already own Pro? Enter the Gumroad license key from your purchase receipt or an earlier signed activation token.</p>
+          <p class="paid-feature-meta">Lock your source oscillators and shape the effects. Choose a direction and export your favorites from 32 variations.</p>
+          <button type="button" class="pm-button" id="demo" data-try-pro>Try Pro demo</button>
+          <a class="pm-purchase" href="/tools/preset-mutator/#preset-mutator-compare-title" target="_blank" rel="noopener">Compare editions · $19.95 once</a>
+          <p class="paid-feature-meta">Already purchased? Use the key from your Gumroad receipt.</p>
         </div>
         <div class="paid-feature-unlock" id="paid-feature-unlock">
           <label class="sr-only" for="paid-feature-key">Enter Gumroad license key or signed token for Preset Mutator Pro</label>
-          <input id="paid-feature-key" type="text" placeholder="Enter your Gumroad key or signed token" autocomplete="off" />
+          <input id="paid-feature-key" type="password" placeholder="Enter your Gumroad key or signed token" autocomplete="off" />
           <button class="button primary paid-feature-unlock-button" id="paid-feature-unlock-button" type="button">Activate Pro</button>
-          <p class="paid-feature-unlock-note" id="paid-feature-unlock-note">Your key or token is stored only in this browser. After an online check, verified keys can work offline for up to 30 days.</p>
+          <p class="paid-feature-unlock-note" id="paid-feature-unlock-note" role="status">Gumroad verifies your license key online. This browser remembers verified keys for up to 30 days offline. Earlier signed tokens still work.</p>
         </div>
         <div class="paid-feature-preview" id="paid-feature-preview" hidden>
           <p class="paid-feature-preview-badge">Preset Mutator Pro active</p>
@@ -348,7 +351,7 @@
 
       <footer class="app-footer">
         <p>Kreativ Sound browser tool for preset-driven mutation.</p>
-        <p class="app-version">Preset Mutator Pro v1.0.1 <span aria-hidden="true">&middot;</span> <a href="/preset-mutator-pro/changelog/">Changelog</a></p>
+        <p class="app-version">Preset Mutator Pro v1.0.2 <span aria-hidden="true">&middot;</span> <a href="/preset-mutator-pro/changelog/">Changelog</a></p>
       </footer>
     </main>
 

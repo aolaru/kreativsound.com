@@ -36,6 +36,7 @@ export function sanitizeGenerationContext(input = {}) {
     controls: pickNumbers(input.controls),
     audioAnalysis: pickNumbers(input.analysis || input.audioAnalysis),
     variation: {
+      sound: oneOf(variation.sound, ["mixed", "darker", "brighter", "warmer", "wider", "more-motion", "ambient", "aggressive", "organic", "experimental"]),
       direction: oneOf(variation.direction, ["stay-close", "explore", "reimagine"]),
       locks: Object.fromEntries(["oscillators", "envelopes", "filters", "effects"].map((key) => [key, variation.locks?.[key] === true])),
     },

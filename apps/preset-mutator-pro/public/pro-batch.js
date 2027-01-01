@@ -1,3 +1,7 @@
+import { soundTarget } from "./engine/sound-direction.js";
+import { mountStudio } from "./pro-studio.js";
+import { readAnalysis } from "../../preset-engine/audio-analysis.js";
+import { readRecipe, sameSource } from "../../preset-engine/recipe.js";
 import { COMPONENTS, VARIATION_DIRECTIONS } from "./engine/variation-controls.js";
 
 // A displayed set can be retargeted. A v4/v5 set still holds the old Vital map.
@@ -21,14 +25,19 @@ export async function batchSourceIdentity(bytes, role) {
   }
 }
 
-function sameSource(actual, expected) {
-  return actual?.role === expected.role && actual.sizeBytes === expected.sizeBytes && actual.sha256 === expected.sha256;
-}
-
 function readBatch(text, mode, fields) {
   let file;
   try { file = JSON.parse(text); }
   catch { throw new Error("This file is not valid JSON."); }
+  const tuned = file?.settingsVersion === 10;
+  const focused = file?.settingsVersion === 9 || (tuned && file.settings?.sound !== undefined);
+  if (focused ? !soundTarget(file.settings?.sound) : file?.settings?.sound !== undefined) {
+    throw new Error("Invalid sound direction for this batch version.");
+  }
+  // Focused batches use the version 8 source, audio and baseline rules.
+  if (focused || tuned) file.settingsVersion = 8;
+  const current = file?.settingsVersion === 8;
+  if (file) readRecipe(file, focused || tuned);
   if (file?.format !== FORMAT || file.version !== 1 || file.tool !== "preset-mutator-pro" || ![1, 2, 3, 4, 5, 6, 7].includes(file.settingsVersion)) {
     throw new Error("Choose a supported Preset Mutator Pro settings file.");
   }
@@ -95,13 +104,16 @@ function readBatch(text, mode, fields) {
       typeof source.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(source.sha256))) {
     throw new Error("This file contains an invalid source reference.");
   }
-  return { synth, seed, presetName, controls: verified, direction, locks: Object.fromEntries(COMPONENTS.map(key => [key, locks[key]])),
-    selected, example, source, settingsVersion: file.settingsVersion,
+  const analysis = settings.analysis === undefined ? undefined : readAnalysis(settings.analysis, passage);
+  return { synth, seed, presetName, sound: settings.sound, analysis, single: current && verified.amount === 0, controls: verified, direction, locks: Object.fromEntries(COMPONENTS.map(key => [key, locks[key]])),
+    selected, example, source,
+    // Version 8 generated sets also carry the current Vital map for retargeting.
+    settingsVersion: tuned ? 10 : current && mode !== "mutate" ? 7 : file.settingsVersion,
     passage: usesPassage ? { start: passage.start, end: passage.end } : null };
 }
 
 export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, isBusy, getResults, getSynth, hasExample,
-  apply, exportSelected, onPendingChange, getPassage }) {
+  apply, exportSelected, onPendingChange, getPassage, buildNative }) {
   const panel = document.querySelector("[data-pro-batch]");
   panel.innerHTML = `
     <div class="actions">
@@ -130,6 +142,22 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
   let exporting = false;
   const selected = new Set();
 
+  function snapshot() {
+    if (!batch) return null;
+    const source = getSource?.();
+    return {
+      format: FORMAT, version: 1, tool: "preset-mutator-pro",
+      settingsVersion: settingsVersion === 10 ? 10 : batch.sound ? 9 : batch.analysis || source?.entryIndex || batchResults.length === 1
+        ? 8 : recipeVersion(getSynth(), mode, settingsVersion, batch.passage),
+      settings: { ...batch, synth: getSynth(), selected: [...selected].sort((a, b) => a - b) },
+      sources: source ? [source] : [],
+    };
+  }
+  const studio = mountStudio({
+    panel, mode, canUse, buildNative, snapshot,
+    restoreFile(file) { restore(readBatch(JSON.stringify(file), mode, fields)); },
+  });
+
   function sync() {
     if (getResults() !== batchResults) {
       batchResults = getResults();
@@ -137,6 +165,7 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
       selected.clear();
     }
     const blocked = opening || exporting || isBusy() || !canUse();
+    studio.sync(blocked || Boolean(pending), opening);
     open.disabled = blocked;
     save.disabled = blocked || Boolean(pending) || !batch || (mode !== "scratch" && !batch.example && !getSource());
     exportButton.disabled = blocked || Boolean(pending) || !batch || !selected.size;
@@ -151,18 +180,22 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
     });
   }
 
-  function capture(seed, { direction, locks }, restored) {
+  function capture(seed, { direction, locks, sound }, restored, analysis) {
     batchResults = getResults();
     selected.clear();
     // Older Pro clients must reject a passage instead of analyzing the full source.
     const passage = getPassage?.();
-    settingsVersion = restored?.settingsVersion ?? 7;
+    settingsVersion = restored?.settingsVersion ?? 10;
     for (const index of restored?.selected || []) selected.add(index);
     const controls = restored?.controls ?? Object.fromEntries(Object.entries(fields).map(([key, element]) =>
       [key, element.type === "checkbox" ? element.checked : ["select-one", "text"].includes(element.type) ? element.value : Number(element.value)]));
     batch = { mode, synth: getSynth(), seed, controls, direction, locks: { ...locks }, example: Boolean(hasExample?.()) };
+    status.textContent = "";
+    if (soundTarget(sound)) batch.sound = sound;
     if (batchResults[0]?.sourceName) batch.presetName = batchResults[0].sourceName;
+    if (analysis) batch.analysis = analysis;
     if (passage) batch.passage = passage;
+    studio.capture();
     sync();
   }
 
@@ -207,12 +240,7 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
       status.textContent = "Could not verify the source for saving. Open Pro over HTTPS or localhost.";
       return;
     }
-    const file = {
-      format: FORMAT, version: 1, tool: "preset-mutator-pro",
-      settingsVersion: recipeVersion(getSynth(), mode, settingsVersion, batch.passage),
-      settings: { ...batch, synth: getSynth(), selected: [...selected].sort((a, b) => a - b) },
-      sources: source ? [source] : [],
-    };
+    const file = snapshot();
     const link = document.createElement("a");
     const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }));
     link.href = url;
@@ -274,16 +302,17 @@ export function mountProBatch({ mode, fields, sourceInput, getSource, canUse, is
 
   sync();
   return {
-    sync, capture, addSelection, fields, getPassage, getSet: () => batch,
+    sync, capture, addSelection, fields, studio, getPassage, getSet: () => batch,
     confirmReplace() {
       return Boolean(pending) || !selected.size ||
         window.confirm("Replace this batch and clear your shortlist? Save batch settings first to keep your selections.");
     },
-    get legacyRecipe() { return settingsVersion < recipeVersion(getSynth(), mode, 7); },
+    get legacyRecipe() { return settingsVersion < 10; },
     get opening() { return opening; },
     get awaitingSource() { return Boolean(pending); },
+    get pendingEntry() { return pending ? pending.source.entryIndex ?? 0 : undefined; },
     verifySource(source, synth) {
-      if (!pending || (sameSource(source, pending.source) && (mode !== "mutate" || synth === pending.synth))) return true;
+      if (!pending || (sameSource(source, pending.source, false) && (mode !== "mutate" || synth === pending.synth))) return true;
       status.textContent = "This source does not match the saved batch. Choose the original source or cancel opening.";
       return false;
     },

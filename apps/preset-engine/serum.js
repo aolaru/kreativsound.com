@@ -23,7 +23,7 @@ export function shapeSerum(data, seed, preset) {
     destModuleParamName: param, destModuleParamID: paramID,
     plainParams: { kParamAmount: amount, kParamBipolar: bipolar },
   });
-  data.ModSlot0 = route(6, "VoiceFilter", 0, "kParamFreq", 3, 2 + motion * 13, 1);
+  data.ModSlot0 = route(6, "VoiceFilter", 0, "kParamFreq", 3, 2 + motion * 13 + (preset.sweep ?? 0) * 21, 1);
   data.ModSlot1 = route(25, "VoiceFilter", 0, "kParamFreq", 3, 13);
   data.ModSlot2 = route(26, "LFO", 0, "kParamRate", 0, 12);
   data.ModSlot4 = route(28, "VoiceFilter", 0, "kParamDrive", 5, 6);

@@ -136,6 +136,7 @@ export async function readZipEntries(input, options = {}) {
     if (options.filter && !options.filter(name)) {
       continue;
     }
+    if (options.namesOnly) { entries.push(name); continue; }
     const dataOffset = localOffset + 30 + localNameLength + localExtraLength;
     const compressed = bytes.slice(dataOffset, dataOffset + compressedSize);
     const data = method === 0 ? compressed : method === 8 ? await inflateRaw(compressed) : null;
@@ -283,9 +284,14 @@ export function summarizePigmentsPreset(text) {
   };
 }
 
-export async function parsePigmentsBank(input, fileName = "Pigments preset.pgtx") {
+export async function parsePigmentsBank(input, fileName = "Pigments preset.pgtx", selection = 0) {
+  const matches = name => name.startsWith("Pigments/") && !name.endsWith("/");
+  const names = await readZipEntries(input, { filter: matches, namesOnly: true });
+  const entryIndex = typeof selection === "function" ? (names.length > 1 ? await selection(names) : 0) : selection;
+  if (entryIndex === null) return null;
+  let index = 0;
   const entries = await readZipEntries(input, {
-    filter: (name) => name.startsWith("Pigments/") && !name.endsWith("/"),
+    filter: name => matches(name) && index++ === entryIndex,
     limit: 1,
   });
   const entry = entries.find(({ data }) => textDecoder.decode(data.subarray(0, 32)).startsWith("22 serialization::archive"));
@@ -296,7 +302,7 @@ export async function parsePigmentsBank(input, fileName = "Pigments preset.pgtx"
   return {
     format: "pigments",
     fileName,
-    entryName: entry.name,
+    entryName: entry.name, entryIndex, entryCount: names.length,
     presetText,
     summary: summarizePigmentsPreset(presetText),
   };

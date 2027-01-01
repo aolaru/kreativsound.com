@@ -41,7 +41,19 @@ export function guideProfile(base, role, values, scale = 1) {
     "More Motion": ["movement", 1], Steadier: ["movement", -1],
     Wider: ["width", 1], Tighter: ["width", -1], Textured: ["noise", 1],
   };
-  if (role === "Closest") {
+  if (role === "Warmer") {
+    result.brightness = limit(Math.min(result.brightness, base.brightness - .06 * scale));
+    result.body = limit(Math.max(result.body, base.body + .11 * scale));
+  } else if (role === "More Ambient") {
+    result.attack = limit(Math.min(result.attack, base.attack - .12 * scale));
+    result.sustain = limit(Math.max(result.sustain, base.sustain + .14 * scale));
+  } else if (role === "More Aggressive") {
+    result.attack = limit(Math.max(result.attack, base.attack + .1 * scale));
+    result.noise = limit(Math.max(result.noise, base.noise + .12 * scale));
+  } else if (role === "More Organic") {
+    result.attack = limit(Math.min(result.attack, base.attack - .07 * scale));
+    result.movement = limit(Math.max(result.movement, base.movement + .06 * scale));
+  } else if (role === "Closest") {
     for (const key of Object.keys(result)) {
       result[key] = base[key] + (values[key] - base[key]) * .25;
     }
@@ -116,7 +128,7 @@ export function vitalIntensity(preset, reference, profile, settingsVersion = 6) 
   const octave = register !== undefined ? register - Number(bass)
     : profile.pitchHz > 0 ? limit(Math.round(Math.log2(profile.pitchHz / 261.6256)), -2, bass ? 0 : 1)
       : -Number(bass);
-  const spread = amount * (preset.variationDirection === "stay-close" ? .35 : 1);
+  const spread = Math.min(1, amount * (preset.variationDirection === "stay-close" ? .35 : 1) * (preset.focusDepth ?? 1));
   const role = preset.roleLabel;
   const tone = role === "Darker" ? -1 : role === "Brighter" ? 1 : 0;
   const motion = role === "More Motion" ? 1 : role === "Steadier" ? -1 : 0;
@@ -209,7 +221,7 @@ export function nativeIntensity(preset, reference, amount) {
   // Reserve a usable band for dark material even with the Pro bass map.
   map.filter_1_cutoff = 38 + .63 * map.filter_1_cutoff;
   const dark = preset.roleLabel === "Darker";
-  const spread = mix * (preset.variationDirection === "stay-close" ? .35 : 1);
+  const spread = Math.min(1, mix * (preset.variationDirection === "stay-close" ? .35 : 1) * (preset.focusDepth ?? 1));
   if (!preset.componentLocks?.filters) {
     if (dark) {
       map.filter_1_cutoff = Math.max(32, map.filter_1_cutoff - 15 * spread);

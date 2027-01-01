@@ -1,3 +1,4 @@
+import { soundTarget } from "./sound-direction.js";
 import { clamp, cloneJson } from "./common.js";
 
 export const COMPONENTS = ["oscillators", "envelopes", "filters", "effects"];
@@ -10,6 +11,7 @@ export const VARIATION_DIRECTIONS = {
 export function normalizeVariationOptions(options = {}) {
   options ||= {};
   return {
+    sound: soundTarget(options.sound) ? options.sound : "mixed",
     direction: Object.hasOwn(VARIATION_DIRECTIONS, options.direction) ? options.direction : "explore",
     locks: Object.fromEntries(COMPONENTS.map((key) => [key, options.locks?.[key] === true])),
   };

@@ -224,13 +224,14 @@ export function buildSurgeAudioPack(profile, seed, options) {
   });
 }
 
-function buildSurgePack(profile, seed, { count, rngFor, nameFile, scale = 1, locks = {}, settingsVersion = 7 }, { pitch, baseName, recipe }) {
+function buildSurgePack(profile, seed, { count, rngFor, nameFile, scale = 1, locks = {}, soundRecipe, settingsVersion = 7 }, { pitch, baseName, recipe }) {
   const start = families[profile.family];
   const balanced = settingsVersion >= 6;
   const amount = clamp(profile.mutationAmount) * scale;
   return Array.from({ length: count }, (_, index) => {
     // Keep result groups consistent across the native workflows.
-    const [role, offsets] = roles[index % roles.length];
+    const focus = soundRecipe?.(index);
+    const [role, offsets] = focus ? [focus.role, focus] : roles[index % roles.length];
     const blocked = (["Darker", "Brighter"].includes(role) && locks.filters && locks.oscillators) ||
       (["More Motion", "Steadier"].includes(role) && locks.filters && locks.effects &&
         (locks.oscillators || start.oscillator !== "wavetable")) ||
@@ -249,12 +250,38 @@ function buildSurgePack(profile, seed, { count, rngFor, nameFile, scale = 1, loc
       const jitter = (rng() * 2 - 1) * (roleLabel === "Closest" ? 0.024 : 0.073);
       const offset = offsets[key] ?? (lane[key] ?? 0) * (role === "Closest" ? .25 : 1);
       const directed = settingsVersion >= 7 && ["brightness", "movement", "width"].includes(key) && offsets[key] !== undefined;
-      const weight = directed && Math.abs(offset) >= .2 ? 2 : 1;
+      const weight = directed && Math.abs(offset) >= .2 ? (focus ? 1.35 : 2) : 1;
       edit[key] = clamp(profile[key] + (offset * weight + jitter) * amount);
     }
     const name = `${baseName} ${index + 1}`;
     const parameters = nativeProgram(profile, pitch, start, edit, locks, settingsVersion);
+    const tuned = settingsVersion === 10 && focus && amount > 0;
+    if (tuned) {
+      const depth = clamp(amount * focus.depth);
+      const adjust = (key, delta, low, high) => {
+        parameters[key].value = Math.fround(clamp(parameters[key].value + depth * delta, low, high));
+      };
+      const hard = role === "More Aggressive", warm = role === "Warmer";
+      const organic = role === "More Organic", bright = role === "Brighter";
+      if (!locks.filters) {
+        if (bright || hard) adjust("a_filter1_cutoff", bright ? 12 : 7, -60, 70);
+        if (warm) adjust("a_filter1_cutoff", -6, -60, 70);
+        if (role === "More Motion") {
+          adjust("a_lfo0_rate", .65, -5, 5);
+          parameters.a_filter1_cutoff.modulation.depth += depth * start.sweep;
+        }
+      }
+      if (!locks.oscillators && (bright || hard)) {
+        adjust("a_level_noise", hard ? .14 : .075, 0, .28);
+      }
+      if (!locks.envelopes) {
+        if (organic || hard) adjust("a_env1_attack", hard ? -3.2 : 1.7, -8, 1.2);
+        if (hard) adjust("a_env1_release", -1.6, -8, 4);
+        if (warm) adjust("a_env1_sustain", .14, 0, 1);
+      }
+    }
     return {
+      tuned: Boolean(tuned), focusDepth: tuned ? focus.depth : undefined,
       synth: "surge-xt", name, family: start.name, familyKey: profile.family, roleLabel, parameters,
       summary: start.description, wavetable: profile.family === "texture" ? polarWavetable : null,
       downloadName: nameFile(name) + ".fxp",

@@ -13,6 +13,13 @@ export function eligibleControls(controls, options = {}) {
     Number.isFinite(c.value) && c.value >= c.low && c.value <= c.high && c.high > c.low);
 }
 
+export function controlGoal(goals, control) {
+  const name = control.label ?? control.key;
+  if (goals?.release && /release/i.test(name)) return goals.release;
+  if (goals?.sustain && /sustain/i.test(name)) return goals.sustain;
+  return goals?.[control.zone];
+}
+
 export function nativeVariations({ controls, roles, strategy, options = {}, rngFor, build }) {
   const scale = options.direction === "reimagine" ? 1.6 : options.direction === "stay-close" ? .35 : 1;
   const amount = Math.max(0, Math.min(1, strategy.amount ?? .5));
@@ -24,6 +31,8 @@ export function nativeVariations({ controls, roles, strategy, options = {}, rngF
   return roles.map((role, index) => {
     const group = role.groupKey ?? role.key;
     const [target, sign] = targets[group] ?? [];
+    const goalFor = c => controlGoal(role.goals, c);
+    const hasTarget = c => role.goals ? Boolean(goalFor(c)) : c.zone === target;
     const size = amount * scale * (role.multiplier ?? 1);
     let best;
     const minimum = size * .0001;
@@ -40,10 +49,14 @@ export function nativeVariations({ controls, roles, strategy, options = {}, rngF
         const bias = (strategy[c.zone] || 0) * (c.zone === "attack" ? -1 : 1);
         const jitter = rng() * 2 - 1;
         const close = group === "closest";
-        let offset = jitter * (close ? .022 : .065) + bias * (close ? .055 : .13);
+        let offset = jitter * (role.tuned ? .026 : close ? .022 : .065) + bias * (close ? .055 : .13);
         if (neutral) {
           const direction = c.value - c.low < c.high - c.value ? 1 : -1;
           offset = direction * (.04 + jitter * .035);
+        }
+        else if (goalFor(c)) {
+          const gain = role.tuned && c.zone === "motion" ? .33 : .16;
+          offset = goalFor(c) * (gain + jitter * .055 + bias * Math.sign(goalFor(c)) * .035);
         }
         else if (c.zone === target) offset = sign * (.15 + jitter * .055 + bias * sign * .04);
         else if (bias && ["attack", "tone", "motion"].includes(c.zone)) offset = Math.sign(bias) * Math.abs(offset);
@@ -60,12 +73,12 @@ export function nativeVariations({ controls, roles, strategy, options = {}, rngF
       });
       const distance = Math.min(...accepted.map(other =>
         Math.max(0, ...vector.map((v, i) => Math.abs(v - other[i])))));
-      const reached = !neutral && distance >= minimum && (!target || edits.some(c => c.zone === target));
+      const reached = !neutral && distance >= minimum && ((!role.goals && !target) || edits.some(hasTarget));
       if (!best || (reached && !best.reached) || (reached === best.reached && distance > best.distance)) {
         best = { edits, vector, distance, reached };
       }
       if (!amount || (reached && distance >= size * .009)) break;
-      if (!reached && distance >= size * .009 && !active.some(c => c.zone === target)) break;
+      if (!reached && distance >= size * .009 && !active.some(hasTarget)) break;
     }
     if (amount && best.distance < minimum) {
       throw new Error("Too few distinct changes are possible. Unlock another component or choose a preset with more active controls.");

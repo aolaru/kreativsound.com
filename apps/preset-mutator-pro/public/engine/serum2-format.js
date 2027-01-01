@@ -1,3 +1,4 @@
+import { focusedRoles } from "./sound-direction.js";
 import { eligibleControls, nativeVariations } from "../../../preset-engine/native-variation.js";
 import { balanceSerum, serumControls, shapeSerum } from "../../../preset-engine/serum.js";
 import { directedValue, serumActive, serumMotion, serumZone } from "../../../preset-engine/mutation.js";
@@ -160,7 +161,9 @@ export function applyGeneratedPresetToSerum2(seedData, preset) {
   const family = preset.familyKey || "texture";
   const width = clamp(Number(map.osc_1_stereo_spread ?? 0.5));
   const movement = clamp((Number(map.chorus_feedback ?? 0.2) - 0.08) / 0.4);
-  const noise = clamp(Number(map.noise_level ?? map.distortion_mix ?? 0));
+  // The noise layer bypasses the main low-pass. Keep softer variations
+  // from gaining a bright edge as the secondary voice gets quieter.
+  const noise = clamp(Number(map.noise_level ?? map.distortion_mix ?? 0)) * (1 - (preset.softening ?? 0));
   const octave = registerOctave(preset);
   const cutoff = clamp(Number(map.filter_1_cutoff ?? 72) / 127, 0.06, 0.96);
   const attack = clamp(Number(map.env_1_attack ?? 0.1), 0, 1) * 2.5;
@@ -246,7 +249,12 @@ export function applyGeneratedPresetToSerum2(seedData, preset) {
     const reference = applyGeneratedPresetToSerum2(seedData, preset.variationReference);
     restoreLockedSerumComponents(data, reference, preset.componentLocks, preset.nativeRecipe);
   }
-  if (preset.nativeRecipe) balanceSerum(data);
+  if (preset.nativeRecipe) {
+    balanceSerum(data);
+    // Leave room for polyphony and overlapping releases after restoring locks.
+    // Imported presets keep their original master volume.
+    if (preset.tuned) data.Global0.plainParams.kParamMasterVolume *= .32;
+  }
   return data;
 }
 
@@ -375,13 +383,13 @@ function zoneBias(strategy, role, zone) {
   return strategyBias + roleBias;
 }
 
-export function generateSerum2PresetVariants({ accurate = true, nativeRecipe = accurate, sourcePreset, strategy, controls = {}, variationSeed = 0, variationOptions = {} }) {
+export function generateSerum2PresetVariants({ accurate = true, nativeRecipe = accurate, settingsVersion, sourcePreset, strategy, controls = {}, variationSeed = 0, variationOptions = {} }) {
   if (nativeRecipe) {
     const options = normalizeVariationOptions(variationOptions);
     const summary = sourcePreset.summary ?? summarizeSerum2Preset(sourcePreset);
     const source = sourcePreset.variationSourceKey ?? sourcePreset.fileName;
     return nativeVariations({
-      controls: serumControls(sourcePreset.data), roles: PRO_PACK_ROLES, options, strategy,
+      controls: serumControls(sourcePreset.data), roles: focusedRoles(PRO_PACK_ROLES, options.sound, settingsVersion), options, strategy,
       rngFor: role => createRng(hashString(`serum2:${source}:${variationSeed}:${role}`)),
       build(role, edits) {
         const data = cloneData(sourcePreset.data);

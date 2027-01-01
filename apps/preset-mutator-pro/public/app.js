@@ -1,3 +1,5 @@
+import { soundRecipe, unavailableGenerated } from "./engine/sound-direction.js";
+import { mountPro } from "./upgrade.js";
 import { directionScale } from "./engine/variation-controls.js";
 import { buildSurgeScratchPack, surgeScratchOctave, surgeScratchReadings } from "../../preset-engine/surge-scratch.js";
 import { writeSurgeProgram } from "../../preset-engine/surge-format.js";
@@ -378,10 +380,14 @@ function generate() {
     updateStatus("Unlock at least one component before generating.");
     return;
   }
+  if (!variationControls.refresh()) {
+    updateStatus("Choose an available sound direction before generating.");
+    return;
+  }
   if (!proBatch.confirmReplace()) return;
   setLoading(true);
   state.lastGenerationMode = "pro";
-  updateStatus("Building 32 Pro variants...");
+  updateStatus("Building sounds…");
   window.setTimeout(() => {
     try {
       generateBatch(createGenerationSeed(), variationOptions);
@@ -405,15 +411,17 @@ function generateBatch(seed, variationOptions, restored) {
   state.presets = synth === "surge-xt"
     ? buildSurgeScratchPack(profile, seed, {
       count: PRO_PACK_COUNT, rngFor: key => createRng(hashString(key)), nameFile: sanitizeFileName,
+      soundRecipe: index => soundRecipe(variationOptions.sound, index),
       scale: directionScale(variationOptions), locks: variationOptions.locks,
-      settingsVersion: restored?.settingsVersion ?? 7,
+      settingsVersion: restored?.settingsVersion ?? 10,
     })
-    : targetPack(buildScratchProPack, profile, seed, { ...variationOptions, accurate: restored?.settingsVersion !== 1, nativeRecipe: !restored || restored.settingsVersion >= 4, settingsVersion: restored?.settingsVersion ?? 7 }).map(preset => ({ ...preset, synth }));
+    : targetPack(buildScratchProPack, profile, seed, { ...variationOptions, accurate: restored?.settingsVersion !== 1, nativeRecipe: !restored || restored.settingsVersion >= 4, settingsVersion: restored?.settingsVersion ?? 10 }).map(preset => ({ ...preset, synth }));
+  if (restored ? restored.single : Number(elements.mutationAmount.value) === 0) state.presets.length = 1;
   diagnostics.capture(state.presets, { synth: elements.synthSelect.value, seed, profile, variationOptions }, { buildPreset: buildPresetBlob });
   proBatch.capture(seed, variationOptions, restored);
   renderPresets(state.presets);
-  elements.downloadPack.disabled = false;
-  updateStatus("32 Pro variants ready.");
+  elements.downloadPack.disabled = state.presets.length !== PRO_PACK_COUNT;
+  updateStatus(state.presets.length === 1 ? "One baseline. Raise intensity to create variations." : "32 Pro variants ready.");
 }
 
 function renderUnlockState() {
@@ -451,6 +459,7 @@ async function unlockPro() {
   state.proUnlocked = true;
   state.license = result.payload;
   saveLicenseToken(code);
+  elements.paidFeatureKey.value = "";
   renderUnlockState();
   renderPresets(state.presets);
   updateStatus(`Preset Mutator Pro is active for ${licenseOwnerLabel(result.payload)}.`);
@@ -516,6 +525,7 @@ const mutationKnob = new PresetMutatorKnob(elements.mutationKnob, {
   max: 100,
   onChange(value) {
     elements.mutationAmount.value = String(value);
+    variationControls.refresh();
     refreshProfile();
   },
 });
@@ -556,12 +566,11 @@ elements.paidFeatureActions?.addEventListener("click", (event) => {
   if (!link) {
     return;
   }
-  analyticsEvent("pro_cta_click", {
-    checkout: link.href.includes("paypal.com") ? "paypal" : "gumroad",
-  });
+  analyticsEvent("pro_compare_click");
 });
 
 const proBatch = mountProBatch({
+  buildNative: buildPresetBlob,
   mode: "scratch",
   fields: {
     family: elements.familySelect, mood: elements.moodSelect, register: elements.registerSelect,
@@ -589,6 +598,20 @@ renderPresets([]);
 renderUnlockState();
 void restoreLicense().then(renderUnlockState);
 
+variationControls.setAvailability(options => Number(elements.mutationAmount.value)
+  ? unavailableGenerated(options, elements.synthSelect.value, elements.familySelect.value) : new Set());
+elements.synthSelect.addEventListener("change", variationControls.refresh);
+elements.familySelect.addEventListener("change", variationControls.refresh);
 mountWorkspace({ knob: mutationKnob, settings: proBatch, variationControls,
   synthSelect: elements.synthSelect, displayedSynth,
+});
+
+mountPro({
+  mode: ANALYTICS_MODE, fields: proBatch.fields, analyticsEvent, forget: clearLicenseToken,
+  async apply(project) {
+    mutationKnob.update(project.controls.amount, { immediate: true });
+    elements.synthSelect.value = project.synth;
+    syncSynthTargetUi();
+    refreshProfile();
+  },
 });

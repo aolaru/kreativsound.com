@@ -144,14 +144,18 @@ function trackSettings({ knob, settings, variationControls, setPassage, synthSel
   });
   notice.append(message, restore);
   find(".pm-actions").append(notice);
+  const action = find(".mutator-suite-action .button-label");
+  const defaultAction = action.textContent;
   let lastSet;
   const sync = () => {
     paint();
+    const actionLabel = Number(settings.fields.amount.value) === 0 ? "Generate baseline" : defaultAction;
+    if (action.textContent !== actionLabel) action.textContent = actionLabel;
     const snapshot = settings.getSet();
     if (!snapshot) lastSet = null;
     if (snapshot && snapshot !== lastSet) {
       const locks = Object.keys(snapshot.locks ?? {}).filter(key => snapshot.locks[key]);
-      const info = [snapshot.direction?.replace("-", " "), snapshot.controls.amount + "% intensity",
+      const info = [snapshot.sound?.replaceAll("-", " "), snapshot.direction?.replace("-", " "), snapshot.controls.amount + "% intensity",
         locks.length ? "Locked " + locks.join(", ") : "",
         snapshot.passage && snapshot.passage.start + "–" + snapshot.passage.end + " s",
         settings.legacyRecipe && "Earlier recipe"];
@@ -163,7 +167,7 @@ function trackSettings({ knob, settings, variationControls, setPassage, synthSel
       Object.entries(settings.fields).some(([key, field]) =>
       field.type === "checkbox" ? field.checked !== (snapshot.controls[key] ?? true)
         : field.value !== String(snapshot.controls[key])) ||
-      (live && (live.direction !== snapshot.direction ||
+      (live && (live.direction !== snapshot.direction || live.sound !== (snapshot.sound ?? "mixed") ||
         Object.keys(live.locks).some(key => live.locks[key] !== snapshot.locks[key]))) ||
       (setPassage && (find('#analysis-passage [aria-invalid="true"]') ||
         JSON.stringify(settings.getPassage()) !== JSON.stringify(snapshot.passage ?? null))));
@@ -261,12 +265,123 @@ function reading(label, value, original) {
   return cell;
 }
 
+// Display changes from the target model without rewriting the native recipe,
+// generated names or the indices used by saved shortlists.
+function comparison(config, locks) {
+  const { synth, items, display, parameters } = config;
+  const active = Object.keys(locks).filter(key => !locks[key]);
+  const names = { oscillators: "Oscillator", filters: "Filter", envelopes: "Envelope", effects: "Effects" };
+  const labels = new Map(), values = new Map(), details = new Map(), distinct = new Map();
+  for (const item of items) {
+    const model = display(item);
+    const all = parameters(item);
+    const rows = all.filter(([key]) => {
+      if (/^filter/i.test(key)) return !locks.filters;
+      if (/^(amp|env)/i.test(key)) return !locks.envelopes;
+      if (/^(reverb|stereo)/i.test(key)) return !locks.effects;
+      return false;
+    });
+    function add(label, value, unit = "%") {
+      if (!Number.isFinite(value)) return;
+      rows.push([label, unit === "%" ? (value * 100).toFixed(2) + unit : value.toFixed(3) + unit]);
+    }
+    const m = model.parameterMap;
+    if (model.synth === "surge-xt") {
+      const p = model.parameters;
+      if (!locks.oscillators) {
+        add("Osc 1 shape", p.a_osc1_param0.value, "");
+        add("Noise level", p.a_level_noise.value);
+        if (p.a_osc1_param6.value > 1) add("Detune", p.a_osc1_param5.value);
+      }
+      if (!locks.effects) {
+        add("Reverb width", p.fx1_p8.value, " dB");
+        add("Reverb motion", p.fx1_p5.value);
+      }
+      if (!locks.filters) add("Resonance", p.a_filter1_resonance.value);
+    } else if (m) {
+      const pigments = synth.extension === ".pgtx";
+      if (!locks.oscillators) {
+        add("Osc 1 level", m.osc_1_level);
+        add("Osc 2 level", m.osc_2_level);
+        if (synth.extension === ".vital") {
+          add("Wave frame", m.osc_1_wave_frame, "");
+          add("Osc 2 frame", m._secondFrame, "");
+        }
+        if (model.nativeRecipe && pigments) {
+          // A locked filter still allows Pigments Darker to attenuate
+          // oscillator noise and FM. Mirror the native mapper's damping.
+          const scale = 1 - .64 * (model.pigmentsDarkness ?? 0);
+          add("Noise gain", Math.min(.12, m.noise_level * .35) * scale);
+          add("FM gain", Math.min(.12, m.distortion_mix * .13) * scale);
+        }
+        if (model.nativeRecipe && synth.extension === ".SerumPreset") {
+          const noise = m.noise_level * (1 - (model.softening ?? 0));
+          add("Noise gain", noise > .04 ? noise * .28 : 0);
+        }
+        for (const i of [1, 2]) {
+          if (Math.round(m["osc_" + i + "_unison_voices"]) > 1) {
+            add("Osc " + i + " width", m["osc_" + i + "_stereo_spread"]);
+          }
+        }
+      }
+      if (model.focusDepth && !locks.filters && model.nativeRecipe) {
+        const movement = Math.min(1, Math.max(0, (m.chorus_feedback - .08) / .4));
+        if (pigments) add("Filter LFO rate", .14 + movement * .32);
+        else add("Filter LFO", .08 + 2.2 * movement ** 2, " Hz");
+      }
+      if (model.focusDepth && !locks.effects && model.vitalRecipe) add("Chorus motion", m.chorus_mod_depth);
+      if (!locks.filters) {
+        const damping = pigments ? 1 - .64 * (model.pigmentsDarkness ?? 0) : 1;
+        add("Resonance", pigments ? Math.min(.6, Math.max(.02, m.filter_1_resonance * damping)) : m.filter_1_resonance);
+      }
+      if (!locks.effects) {
+        add("Delay mix", Math.min(m.delay_dry_wet, pigments ? .22 : .45));
+        if (!rows.some(([key]) => key === "Reverb Mix")) {
+          add("Reverb mix", Math.min(m.reverb_dry_wet, pigments ? (model.familyKey === "bass" ? .12 : .34) : .45));
+        }
+      }
+    }
+    values.set(item, rows);
+    details.set(item, [...all, ...rows.filter(row => !all.includes(row))]);
+    for (const [label, value] of rows) {
+      if (!distinct.has(label)) distinct.set(label, new Set());
+      distinct.get(label).add(value);
+    }
+  }
+  const moving = label => distinct.get(label)?.size > 1;
+  for (const item of items) {
+    const model = display(item);
+    const rows = values.get(item);
+    const role = model.roleLabel;
+    const supports = pattern => rows.some(([key]) => moving(key) && pattern.test(key));
+    let label = role;
+    if (model.tuned && model.focusDepth) label = role;
+    else if (active.length === 1) label = names[active[0]] + " variations";
+    else if ((/Darker|Brighter/.test(role) && !supports(/cutoff|shape|frame|noise gain|FM gain/i)) ||
+      (/Wider|Tighter/.test(role) && !supports(/width|detune/i)) ||
+      (/Motion|Steadier/.test(role) && locks.filters && !supports(/motion|LFO/i)) ||
+      (role === "Textured" && locks.oscillators)) label = "Variation";
+    labels.set(item, { ...model, roleLabel: label, summary: active.length === 4 ? model.summary : "Varying " + active.join(", ") + "." });
+  }
+  function compact(item) {
+    const role = labels.get(item).roleLabel;
+    const relevant = /Ambient/.test(role) ? /release|reverb|attack/i
+      : /Darker|Brighter/.test(role) ? /cutoff|shape|frame|noise gain|FM gain/i
+      : /Wider|Tighter/.test(role) ? /width|detune/i
+        : /Motion|Steadier/.test(role) ? /motion|LFO/i : null;
+    const rows = values.get(item).filter(([key]) => moving(key));
+    if (relevant) rows.sort(([a], [b]) => Number(relevant.test(b)) - Number(relevant.test(a)));
+    return rows.slice(0, 3);
+  }
+  return { ...config, display: item => labels.get(item), parameters: item => details.get(item), compact };
+}
+
 function renderCard(item, index, config) {
-  const { source, synth, download, report, parameters, focus, batch } = config;
+  const { source, synth, download, report, parameters, focus, batch, studio } = config;
   const card = node("article", "preset-card");
   const title = node("div", "pm-title");
   const model = config.display?.(item) ?? item;
-  const role = model.role?.label ?? model.roleLabel;
+  const role = config.single ? "Baseline" : model.role?.label ?? model.roleLabel;
   title.append(node("span", "pm-role", String(index + 1).padStart(2, "0") + "  /  " + role),
     node("h3", "pm-name", model.name));
   const values = node("div", "param-list");
@@ -295,12 +410,10 @@ function renderCard(item, index, config) {
     details.append(node("h4", "", synth.name + " · " + item.family));
   }
   const full = node("div", "pm-full");
-  for (const [i, row] of rows.entries()) {
-    if (i < (batch ? 3 : 4)) {
-      values.append(source ? compactReading(source.format, row) : reading(...row));
-    }
-    full.append(reading(...row));
-  }
+  const compact = config.compact?.(item) ?? rows.slice(0, batch ? 3 : 4);
+  if (!compact.length && !source) values.append(node("span", "", "No difference in these readings"));
+  for (const row of compact) values.append(source ? compactReading(source.format, row) : reading(...row));
+  for (const row of rows) full.append(reading(...row));
   details.append(full);
   const actions = node("div", "preset-actions");
   const save = button("Download " + synth.extension, () => download(item), "download-button");
@@ -313,6 +426,7 @@ function renderCard(item, index, config) {
     batch.addSelection(card, item);
     card.prepend(actions.querySelector(".pro-shortlist-choice"));
   }
+  studio?.attach(card, item, index, model.name, rows);
   return card;
 }
 
@@ -365,13 +479,22 @@ export function renderResults(config) {
   panel.querySelector(".pm-browser")?.remove();
   panel.hidden = !items.length;
   panel.classList.toggle("has-results", !!items.length);
-  panel.classList.toggle("is-pack", !!batch);
+  const single = items.length === 1;
+  panel.classList.toggle("is-single", single);
+  panel.classList.toggle("is-pack", !!batch && !single);
+  list.classList.remove("pm-list");
+  if (batch) config = { ...config, studio: batch.studio };
+  if (single) config = { ...config, single, batch: null };
+  else if (!source && batch && items.length) {
+    const locks = batch.getSet()?.locks;
+    if (locks && (batch.getSet().sound || Object.values(locks).some(Boolean))) config = comparison(config, locks);
+  }
   list.replaceChildren();
   if (items.length) {
-    panel.querySelector(".section-head h2").textContent = items.length + " variations · " + synth.name;
+    panel.querySelector(".section-head h2").textContent = (single ? "Baseline · " : items.length + " variations · ") + synth.name;
     const cards = items.map((item, index) => renderCard(item, index, config));
     list.append(...cards);
-    if (batch) mountBrowser(list, items, cards, source, config.display);
+    if (batch && !single) mountBrowser(list, items, cards, source, config.display);
   }
   list.dispatchEvent(new Event("results-rendered"));
 }

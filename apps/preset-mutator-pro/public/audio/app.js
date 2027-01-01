@@ -1,10 +1,12 @@
+import { soundRecipe, unavailableGenerated } from "../engine/sound-direction.js";
+import { mountPro } from "../upgrade.js";
 import { mountWaveform, analysisBuffer } from "/preset-waveform.js";
 import { mountWorkspace, renderResults } from "/preset-workspace.js";
 import { generatedParameters, targetPack, targetPreset } from "../../../preset-engine/generated.js";
 import { buildSurgeAudioPack, surgeAudioProfile, surgeScratchReadings } from "../../../preset-engine/surge-scratch.js";
 import { writeSurgeProgram } from "../../../preset-engine/surge-format.js";
 import { mountProBatch, batchSourceIdentity } from "../pro-batch.js";
-import { analyzeAudio } from "../engine/audio-analysis.js";
+import { analyzeAudio, measurePassage, decodeSource } from "../engine/audio-analysis.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
 import { PresetMutatorKnob } from "../preset-mutator-knob.js";
 import { mountProVariationControls } from "../pro-variation-controls.js";
@@ -98,7 +100,7 @@ const elements = {
 const PRO_PACK_COUNT = AUDIO_PRO_PACK_COUNT;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const SELF_TEST_ENABLED = new URLSearchParams(window.location.search).get("self_test") === "1";
-const GENERATE_DELAY_MS = 500;
+const GENERATE_DELAY_MS = 16;
 const SUPPORTED_AUDIO_EXTENSIONS = [".wav", ".mp3", ".aiff", ".aif", ".m4a", ".aac", ".ogg", ".flac"];
 const ANALYTICS_MODE = "audio";
 const diagnostics = createPresetDiagnostics({ edition: "pro", mode: "audio", getContext: () => ({ synth: elements.synthSelect.value }) });
@@ -263,15 +265,17 @@ function buildProfile(analysis) {
   return elements.synthSelect.value === "surge-xt" ? surgeAudioProfile(profile, analysis) : profile;
 }
 
-function buildProPack(profile, variationOptions, seed) {
+function buildProPack(profile, variationOptions, seed, restored) {
   const synth = elements.synthSelect.value;
   const context = { synth, seed, profile, analysis: state.analysis, variationOptions };
   diagnostics.beginGeneration(context, { sourceFile: state.diagnosticSourceFile });
   const presets = synth === "surge-xt" ? buildSurgeAudioPack(profile, seed, {
     count: PRO_PACK_COUNT, rngFor: key => createRng(hashString(key)), nameFile: sanitizeFileName,
+    soundRecipe: index => soundRecipe(variationOptions.sound, index),
     scale: directionScale(variationOptions), locks: variationOptions.locks,
     settingsVersion: variationOptions.settingsVersion,
   }) : targetPack(buildAudioProPack, profile, seed, variationOptions);
+  if (restored ? restored.single : Number(elements.mutationAmount.value) === 0) presets.length = 1;
   diagnostics.capture(presets, context, { sourceFile: state.diagnosticSourceFile, buildPreset: buildPresetBlob });
   return presets;
 }
@@ -478,11 +482,10 @@ async function loadAudioFile(file) {
 
     showUploadMessage("");
     updateStatus("Decoding audio locally...");
-    const decoder = new OfflineAudioContext(1, 1, 44100);
     const arrayBuffer = await file.arrayBuffer();
     const identity = await batchSourceIdentity(arrayBuffer, "audio");
     if (!proBatch.verifySource(identity)) return;
-    const decoded = await decoder.decodeAudioData(arrayBuffer);
+    const decoded = await decodeSource(arrayBuffer);
     if (!proBatch.confirmReplace()) {
       updateStatus("Source replacement cancelled.");
       return;
@@ -593,13 +596,15 @@ function generatePresetPack(variationOptions, seed = createGenerationSeed(), res
   }
 
   showUploadMessage("");
-  updateStatus("Shaping 32 Pro variants...");
-  state.analysis = analyzeAudio(analysisBuffer(state.originalBuffer, waveform.getPassage()));
+  updateStatus("Shaping sounds…");
+  const passage = waveform.getPassage();
+  const snapshot = measurePassage(state.originalBuffer, passage, analysisBuffer, restored);
+  state.analysis = snapshot?.features ?? analyzeAudio(analysisBuffer(state.originalBuffer, passage), 1);
   state.profile = buildProfile(state.analysis);
   state.lastGenerationMode = "pro";
-  state.presets = buildProPack(state.profile, { ...variationOptions, accurate: restored?.settingsVersion !== 1, nativeRecipe: !restored || restored.settingsVersion >= 4, settingsVersion: restored?.settingsVersion ?? 7 }, seed);
+  state.presets = buildProPack(state.profile, { ...variationOptions, accurate: restored?.settingsVersion !== 1, nativeRecipe: !restored || restored.settingsVersion >= 4, settingsVersion: restored?.settingsVersion ?? 10 }, seed, restored);
   state.generatedSynth = elements.synthSelect.value;
-  proBatch.capture(seed, variationOptions, restored);
+  proBatch.capture(seed, variationOptions, restored, snapshot);
 
   renderMetricGrid(elements.analysisMetrics, [
     ["Pitch Center", state.analysis.pitchHz ? `${Math.round(state.analysis.pitchHz)} Hz` : "Unclear"],
@@ -607,7 +612,8 @@ function generatePresetPack(variationOptions, seed = createGenerationSeed(), res
     ["RMS", state.analysis.rms.toFixed(3)],
     ["Peak", state.analysis.peak.toFixed(3)],
     ["Zero Cross Rate", state.analysis.zeroCrossRate.toFixed(3)],
-    ["Onset Position", formatPercent(state.analysis.onsetRatio)],
+    snapshot ? ["Attack rise", Math.round(state.analysis.onsetRatio * 2400) + " ms"]
+      : ["Onset Position", formatPercent(state.analysis.onsetRatio)],
     ["Sustain Ratio", formatPercent(state.analysis.sustainRatio)],
     ["Stereo Width", formatPercent(state.analysis.stereoWidth)],
   ]);
@@ -625,7 +631,7 @@ function generatePresetPack(variationOptions, seed = createGenerationSeed(), res
   ]);
 
   renderPresets(state.presets);
-  updateStatus("32 Pro variants ready.");
+  updateStatus(state.presets.length === 1 ? "One baseline. Raise intensity to create variations." : "32 Pro variants ready.");
   analyticsEvent("generate_pro", {
     preset_count: state.presets.length,
     detected_family: state.profile.family,
@@ -645,10 +651,13 @@ async function handleGeneratePresetPack() {
     updateStatus("Unlock at least one component before generating.");
     return;
   }
+  if (!variationControls.refresh()) {
+    updateStatus("Choose an available sound direction before generating.");
+    return;
+  }
   if (!proBatch.confirmReplace()) return;
-
   setGenerateLoadingState(true);
-  updateStatus("Generating 32 Pro variants...");
+  updateStatus("Analyzing audio...");
 
   await new Promise((resolve) => {
     window.setTimeout(resolve, GENERATE_DELAY_MS);
@@ -713,6 +722,7 @@ async function handlePaidFeatureUnlock() {
   state.proPreviewUnlocked = true;
   state.license = result.payload;
   saveLicenseToken(key);
+  elements.paidFeatureKey.value = "";
   renderPaidFeatureState();
   renderPresets(state.presets);
   updateStatus(`Preset Mutator Pro is active for ${licenseOwnerLabel(result.payload)}.`);
@@ -770,9 +780,7 @@ elements.paidFeatureActions?.addEventListener("click", (event) => {
   if (!link) {
     return;
   }
-  analyticsEvent("pro_cta_click", {
-    checkout: link.href.includes("paypal.com") ? "paypal" : "gumroad",
-  });
+  analyticsEvent("pro_compare_click");
 });
 
 const mutationKnob = new PresetMutatorKnob(elements.mutationKnob, {
@@ -781,6 +789,7 @@ const mutationKnob = new PresetMutatorKnob(elements.mutationKnob, {
   max: 100,
   onChange(value) {
     elements.mutationAmount.value = String(value);
+    variationControls.refresh();
     updateControlLabels();
   },
 });
@@ -796,6 +805,7 @@ for (const control of [
 }
 
 const proBatch = mountProBatch({
+  buildNative: buildPresetBlob,
   mode: "audio",
   fields: {
     inputMode: elements.inputMode, amount: elements.mutationAmount, brightness: elements.brightnessBias,
@@ -837,5 +847,25 @@ void restoreLicense().then(() => {
   setReady(Boolean(state.originalBuffer));
 });
 
+variationControls.setAvailability(options => Number(elements.mutationAmount.value)
+  ? unavailableGenerated(options, elements.synthSelect.value, elements.inputMode.value) : new Set());
+elements.synthSelect.addEventListener("change", variationControls.refresh);
+elements.inputMode.addEventListener("change", variationControls.refresh);
 mountWorkspace({ knob: mutationKnob, settings: proBatch, variationControls, setPassage: waveform.setPassage,
   synthSelect: elements.synthSelect, displayedSynth });
+
+mountPro({
+  mode: ANALYTICS_MODE, fields: proBatch.fields, analyticsEvent, forget: clearLicenseToken,
+  async apply(project) {
+    mutationKnob.update(project.controls.amount, { immediate: true });
+    if (project.example) loadSyntheticSource();
+    else {
+      await loadAudioFile(project.source);
+      if (state.diagnosticSourceFile !== project.source) throw new Error("Could not load the audio.");
+    }
+    waveform.setPassage(project.passage);
+    elements.synthSelect.value = project.synth;
+    updateControlLabels();
+    syncSynthTargetUi();
+  },
+});

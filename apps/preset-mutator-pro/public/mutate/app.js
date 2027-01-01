@@ -1,7 +1,12 @@
-import { directionScale } from "../engine/variation-controls.js";
+import { controlGoal, eligibleControls } from "../../../preset-engine/native-variation.js";
+import { serumControls } from "../../../preset-engine/serum.js";
+import { pigmentControls, pigmentFields } from "../../../preset-engine/pigments.js";
+import { SOUND_DIRECTIONS, focusedRoles } from "../engine/sound-direction.js";
+import { mountPro, chooseEntry } from "../upgrade.js";
+import { directionScale, mutationParameterAllowed } from "../engine/variation-controls.js";
 import { createSurgeVariantBlob, generateSurgeVariants, MAX_SURGE_FILE_BYTES, parseSurgePatch } from "../../../preset-engine/surge-format.js";
 import { mountWorkspace, renderResults } from "/preset-workspace.js";
-import { directedValue, summarizeVariantFocus } from "../../../preset-engine/mutation.js";
+import { directedValue, mutateVital, vitalResultRole, summarizeVariantFocus } from "../../../preset-engine/mutation.js";
 import { mountProBatch, batchSourceIdentity } from "../pro-batch.js";
 import { PresetMutatorKnob } from "../preset-mutator-knob.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
@@ -12,7 +17,7 @@ import {
   generatePresetVariants as createPresetVariants,
   PRESET_MUTATE_PRO_PACK_COUNT,
   presetSummary as summarizeVitalPreset,
-  PRO_PACK_ROLES,
+  PRO_PACK_ROLES, parameterConfigForKey,
 } from "../engine/preset-mutate-engine.js";
 import { generateSerum2PresetVariants, summarizeSerum2Preset } from "../engine/serum2-format.js";
 import { createSerum2VariantBlob, parseSerum2Preset } from "../engine/serum2-export.js";
@@ -249,7 +254,53 @@ function renderStrategyMetrics() {
     .join("");
 }
 
+// Inspect safe controls once per imported patch. Vital and Surge have
+// route-specific rules, so probe one scalar-only candidate using their mapper.
+const nativeControls = new WeakMap();
+function unavailableDirections(options) {
+  const source = state.sourcePreset;
+  const unavailable = new Set();
+  if (!source || !Number(elements.amountRange.value)) return unavailable;
+  const { locks, direction } = options;
+  const strategy = { amount: .6 };
+  const scale = directionScale(options);
+  const keys = source.summary.scalarKeys.filter(key =>
+    mutationParameterAllowed(key, parameterConfigForKey(key)?.zone, options));
+  if (!nativeControls.has(source)) {
+    if (source.format === "serum2") nativeControls.set(source, serumControls(source.data));
+    if (source.format === "pigments") nativeControls.set(source, pigmentControls(pigmentFields(source.presetText)));
+  }
+  const controls = eligibleControls(nativeControls.get(source) ?? [], options);
+  for (const sound of Object.keys(SOUND_DIRECTIONS)) {
+    if (sound === "mixed") continue;
+    const roles = focusedRoles([0, 1, 2, 3], sound, 10);
+    const available = roles.some(role => {
+      if (source.format === "vital") {
+        const changes = mutateVital({ settingsVersion: 10, settings: { ...source.data.settings },
+          keys, configFor: parameterConfigForKey, role, strategy, rng: createRng(17),
+          scale, locks, stayClose: direction === "stay-close", preservePitch: elements.preservePitch.checked });
+        return vitalResultRole(role, 0, changes, strategy.amount) === role;
+      }
+      if (source.format === "surge-xt") {
+        try {
+          const [probe] = generateSurgeVariants({ source, roles: [role], strategy, seed: 1,
+            rngFor: () => createRng(17), nameFile: slugifyFilename, directedValue,
+            settingsVersion: 10, direction, scale, locks });
+          return !probe.directionUnavailable;
+        } catch { return false; }
+      }
+      return controls.some(c => {
+        const goal = controlGoal(role.goals, c);
+        return (goal > 0 && c.value < c.high) || (goal < 0 && c.value > c.low);
+      });
+    });
+    if (!available) unavailable.add(sound);
+  }
+  return unavailable;
+}
+
 function updateSourceUi() {
+  variationControls.refresh();
   elements.preservePitch.closest("label").hidden = state.sourceFormat !== "vital";
   elements.surgePitch.hidden = state.sourceFormat !== "surge-xt";
   if (!state.sourcePreset) {
@@ -283,7 +334,8 @@ function updateSourceUi() {
   elements.presetSample.textContent = summary.sampleName;
   elements.presetModulations.textContent = String(summary.modulationCount);
   elements.presetWavetables.textContent = String(summary.wavetableCount);
-  elements.presetFile.textContent = state.sourceFile.name;
+  elements.presetFile.textContent = state.sourceFile.name + (state.sourcePreset.entryCount > 1
+    ? " · Entry " + (state.sourcePreset.entryIndex + 1) + " of " + state.sourcePreset.entryCount : "");
   elements.presetSummary.hidden = false;
   elements.analysisShell.hidden = false;
   if (elements.generatePack) {
@@ -321,7 +373,7 @@ function generateVariants(variationOptions, generationSeed, accurate, settingsVe
   if (state.sourceFormat === "surge-xt") {
     return generateSurgeVariants({
       source: state.sourcePreset,
-      roles: PRO_PACK_ROLES,
+      roles: focusedRoles(PRO_PACK_ROLES, variationOptions.sound, settingsVersion),
       strategy: buildStrategyWeights(),
       seed: generationSeed,
       rngFor: key => createRng(hashString(key)),
@@ -393,9 +445,7 @@ async function downloadVariant(variant) {
 }
 
 async function downloadVariantPack(selected) {
-  if (!state.generatedVariants.length) {
-    return;
-  }
+  if (state.generatedVariants.length !== PRO_PACK_COUNT) return;
 
   const variants = Array.isArray(selected) ? selected : state.generatedVariants;
   const format = state.sourceFormat;
@@ -452,7 +502,7 @@ function renderVariants() {
   });
 }
 
-async function loadPreset(file) {
+async function loadPreset(file, entryIndex) {
   if (!file || state.loadingSource || state.isGenerating || proBatch.opening) return;
 
   const lowerName = file.name.toLowerCase();
@@ -478,10 +528,12 @@ async function loadPreset(file) {
     let sourcePreset;
     let summary;
     if (isSurge) {
-      sourcePreset = parseSurgePatch(bytes, file.name);
+      sourcePreset = parseSurgePatch(bytes, file.name, { filterMotion: true });
       summary = sourcePreset.summary;
     } else if (isPigments) {
-      sourcePreset = await parsePigmentsBank(bytes, file.name);
+      sourcePreset = await parsePigmentsBank(bytes, file.name, proBatch.pendingEntry ?? entryIndex ?? chooseEntry);
+      if (!sourcePreset) { elements.status.textContent = "Bank selection cancelled."; return; }
+      if (identity && sourcePreset.entryIndex) identity.entryIndex = sourcePreset.entryIndex;
       summary = sourcePreset.summary;
     } else if (isSerum) {
       const document = await parseSerum2Preset(bytes);
@@ -552,10 +604,14 @@ async function handleGenerate() {
     elements.status.textContent = "Unlock at least one component before generating.";
     return;
   }
+  if (!variationControls.refresh()) {
+    elements.status.textContent = "Choose an available sound direction before generating.";
+    return;
+  }
   if (!proBatch.confirmReplace()) return;
 
   setGenerationLoadingState(true);
-  elements.status.textContent = "Building 32 Pro variants from the loaded source preset...";
+  elements.status.textContent = "Preparing the source preset...";
 
   try {
     await new Promise((resolve) => window.setTimeout(resolve, 520));
@@ -575,12 +631,13 @@ async function handleGenerate() {
 }
 
 function generateBatch(seed, variationOptions, restored) {
-  state.generatedVariants = generateVariants(variationOptions, seed, restored?.settingsVersion !== 1, restored?.settingsVersion ?? 7, restored?.presetName);
+  state.generatedVariants = generateVariants(variationOptions, seed, restored?.settingsVersion !== 1, restored?.settingsVersion ?? 10, restored?.presetName);
+  if (restored ? restored.single : Number(elements.amountRange.value) === 0) state.generatedVariants.length = 1;
   diagnostics.capture(state.generatedVariants, { synth: state.sourceFormat, seed, controls: buildStrategyWeights(), variationOptions }, { sourceFile: state.sourceFile, buildPreset: buildVariantBlob });
   state.lastGenerationMode = "pro";
   proBatch.capture(seed, variationOptions, restored);
   renderVariants();
-  elements.status.textContent = "32 Pro variants ready. Shortlist your favorites or download the full ZIP.";
+  elements.status.textContent = state.generatedVariants.length === 1 ? "One baseline. Raise intensity to create variations." : "32 Pro variants ready. Shortlist your favorites or download the full ZIP.";
 }
 
 function syncBatchAvailability() {
@@ -657,6 +714,7 @@ async function handlePaidFeatureUnlock() {
   state.suiteUnlocked = true;
   state.license = result.payload;
   saveLicenseToken(key);
+  elements.paidFeatureKey.value = "";
   renderPaidFeatureState();
   elements.status.textContent = state.sourcePreset
     ? `Preset Mutator Pro is active for ${licenseOwnerLabel(result.payload)}. Generate 32 Pro variants when ready.`
@@ -733,9 +791,7 @@ elements.paidFeatureActions?.addEventListener("click", (event) => {
   if (!link) {
     return;
   }
-  analyticsEvent("pro_cta_click", {
-    checkout: link.href.includes("paypal.com") ? "paypal" : "gumroad",
-  });
+  analyticsEvent("pro_compare_click");
 });
 
 const mutationKnob = new PresetMutatorKnob(elements.mutationKnob, {
@@ -744,12 +800,14 @@ const mutationKnob = new PresetMutatorKnob(elements.mutationKnob, {
   max: 100,
   onChange(value) {
     elements.amountRange.value = String(value);
+    variationControls.refresh();
     updateControlLabels();
     renderStrategyMetrics();
   },
 });
 
 const proBatch = mountProBatch({
+  buildNative: buildVariantBlob,
   mode: "mutate",
   fields: {
     preservePitch: elements.preservePitch,
@@ -774,6 +832,8 @@ const proBatch = mountProBatch({
   exportSelected: downloadVariantPack,
 });
 
+variationControls.setAvailability(unavailableDirections);
+elements.preservePitch.addEventListener("change", variationControls.refresh);
 updateControlLabels();
 updateSourceUi();
 renderVariants();
@@ -785,3 +845,14 @@ void restoreLicense().then(() => {
 });
 
 mountWorkspace({ knob: mutationKnob, settings: proBatch, variationControls });
+
+mountPro({
+  mode: ANALYTICS_MODE, fields: proBatch.fields, analyticsEvent, forget: clearLicenseToken,
+  async apply(project) {
+    mutationKnob.update(project.controls.amount, { immediate: true });
+    await loadPreset(project.source, project.entryIndex);
+    if (state.sourceFile !== project.source) throw new Error("Could not load the preset.");
+    updateControlLabels();
+    renderStrategyMetrics();
+  },
+});

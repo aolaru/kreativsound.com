@@ -1,3 +1,4 @@
+import { mountFree } from "./upgrade.js";
 import { buildSurgeScratchPack, surgeScratchOctave, surgeScratchReadings } from "../../preset-engine/surge-scratch.js";
 import { writeSurgeProgram } from "../../preset-engine/surge-format.js";
 import { scratchCharacter, editCharacter } from "../../preset-engine/character.js";
@@ -360,7 +361,7 @@ function setLoading(isLoading) {
   variationSettings.sync();
 }
 
-function buildResultSet(seed, settingsVersion = 7) {
+function buildResultSet(seed, settingsVersion = 7, restored) {
   const profile = currentProfile();
   const context = { synth: elements.synthSelect.value, seed, profile };
   diagnostics.beginGeneration(context);
@@ -369,10 +370,11 @@ function buildResultSet(seed, settingsVersion = 7) {
       settingsVersion, count: 3, rngFor: key => createRng(hashString(key)), nameFile: slugifyFilename,
     })
     : targetPack(buildScratchFreePack, profile, seed, { accurate: settingsVersion >= 3, nativeRecipe: settingsVersion >= 4, settingsVersion }).map(preset => ({ ...preset, synth: context.synth }));
+  if (restored ? restored.single : Number(elements.mutationAmount.value) === 0) presets.length = 1;
   diagnostics.capture(presets, context, { buildPreset: buildPresetBlob });
   storeResultSet(presets, seed, settingsVersion);
   renderPresets(presets);
-  updateStatus("3 variants ready.");
+  updateStatus(presets.length === 1 ? "One baseline. Raise intensity to create variations." : "3 variants ready.");
   return presets;
 }
 
@@ -380,7 +382,7 @@ function generate() {
   if (state.isGenerating || variationSettings.opening) return;
   setLoading(true);
   state.lastGenerationMode = "standard";
-  updateStatus("Building 3 variants...");
+  updateStatus("Building sounds…");
   window.setTimeout(() => {
     try {
       state.variationSeed += 1;
@@ -445,7 +447,8 @@ const variationSettings = bindPresetVariation({
   getSet: () => state.resultSets[state.activeSetIndex],
   getSource: () => null,
   isBusy: () => state.isGenerating,
-  apply({ synth, seed, controls, settingsVersion }) {
+  apply(restored) {
+    const { synth, seed, controls, settingsVersion } = restored;
     variationSettings.setControls(controls);
     mutationKnob.update(controls.amount, { immediate: true });
     elements.synthSelect.value = synth;
@@ -458,7 +461,7 @@ const variationSettings = bindPresetVariation({
     refreshProfile();
     syncSynthTargetUi();
     renderResultSetToolbar();
-    if (seed !== null) buildResultSet(seed, settingsVersion);
+    if (seed !== null) buildResultSet(seed, settingsVersion, restored);
     else updateStatus("Settings opened. Generate 3 variants when ready.");
   },
 });
@@ -505,4 +508,9 @@ renderResultSetToolbar();
 
 mountWorkspace({ knob: mutationKnob, settings: variationSettings,
   synthSelect: elements.synthSelect, displayedSynth,
+});
+
+mountFree({
+  mode: ANALYTICS_MODE, settings: variationSettings, analyticsEvent,
+  source: () => null, build: buildPresetBlob,
 });

@@ -1,9 +1,10 @@
+import { mountFree } from "../upgrade.js";
 import { mountWaveform, analysisBuffer } from "/preset-waveform.js";
 import { mountWorkspace, renderResults } from "/preset-workspace.js";
 import { generatedParameters, targetPack, targetPreset } from "../../../preset-engine/generated.js";
 import { buildSurgeAudioPack, surgeAudioProfile, surgeScratchReadings } from "../../../preset-engine/surge-scratch.js";
 import { writeSurgeProgram } from "../../../preset-engine/surge-format.js";
-import { analyzeAudio } from "../engine/audio-analysis.js";
+import { analyzeAudio, measurePassage, decodeSource } from "../engine/audio-analysis.js";
 import { createPresetDiagnostics } from "/preset-mutator-diagnostics.js";
 import { bindPresetVariation, presetSourceIdentity } from "../variation-settings.js?v=2";
 import { PresetMutatorKnob } from "../preset-mutator-knob.js";
@@ -56,7 +57,6 @@ const elements = {
   dirtBiasValue: document.querySelector("#dirt-bias-value"),
   widthBiasValue: document.querySelector("#width-bias-value"),
   analyzeGenerate: document.querySelector("#analyze-generate"),
-  analyzeGenerateLabel: document.querySelector("#analyze-generate .button-label"),
   analysisMetrics: document.querySelector("#analysis-metrics"),
   profileMetrics: document.querySelector("#profile-metrics"),
   analysisShell: document.querySelector("#analysis-shell"),
@@ -81,7 +81,7 @@ window.mutatorSuite?.confirmBeforeLeaving(() => (state.originalBuffer || state.i
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const SELF_TEST_ENABLED = new URLSearchParams(window.location.search).get("self_test") === "1";
-const GENERATE_DELAY_MS = 500;
+const GENERATE_DELAY_MS = 16;
 const SUPPORTED_AUDIO_EXTENSIONS = [".wav", ".mp3", ".aiff", ".aif", ".m4a", ".aac", ".ogg", ".flac"];
 const ANALYTICS_MODE = "audio";
 const diagnostics = createPresetDiagnostics({ edition: "lite", mode: "audio", getContext: () => ({ synth: elements.synthSelect.value }) });
@@ -228,7 +228,7 @@ function setReady(enabled) {
 function setGenerateLoadingState(isLoading) {
   state.isGenerating = isLoading;
   elements.analyzeGenerate.classList.toggle("is-loading", isLoading);
-  elements.analyzeGenerateLabel.textContent = isLoading ? "Analyzing audio..." : "Generate 3 Variants";
+
   setReady(Boolean(state.originalBuffer));
 }
 
@@ -379,8 +379,8 @@ function clearResultSets() {
   renderResultSetToolbar();
 }
 
-function storeResultSet(presets, passage, settingsVersion) {
-  state.resultSets.push({ seed: state.variationSeed, presets, passage, synth: elements.synthSelect.value,
+function storeResultSet(presets, passage, settingsVersion, analysis) {
+  state.resultSets.push({ seed: state.variationSeed, presets, passage, analysis, synth: elements.synthSelect.value,
     settingsVersion, controls: variationSettings.readControls() });
   if (state.resultSets.length > 3) {
     state.resultSets.shift();
@@ -467,11 +467,12 @@ async function loadAudioFile(file, resetInput = false) {
 
     showUploadMessage("");
     updateStatus("Decoding audio locally...");
-    const context = createAudioContext();
     const arrayBuffer = await file.arrayBuffer();
     const identity = await presetSourceIdentity(arrayBuffer, "audio");
     if (!variationSettings.verifySource(identity)) return;
-    const decoded = await context.decodeAudioData(arrayBuffer);
+    // Only legacy recipes need playback-rate samples. Decode lazily when
+    // opening one, including when a source is already loaded.
+    const decoded = await decodeSource(arrayBuffer);
     state.originalBuffer = decoded;
     state.diagnosticSourceFile = file;
     state.sourceIdentity = identity;
@@ -505,7 +506,7 @@ async function loadAudioFile(file, resetInput = false) {
       channels: state.originalBuffer.numberOfChannels,
       sample_rate_bucket: state.originalBuffer.sampleRate >= 48000 ? "48k_or_higher" : "under_48k",
     });
-    variationSettings.sourceLoaded();
+    await variationSettings.sourceLoaded();
   } catch (error) {
     diagnostics.recordError("source-import");
     const message = "Unsupported or unreadable audio file. Please use a supported audio file under 10 MB.";
@@ -582,16 +583,17 @@ function setupSyntheticSource() {
   analyticsEvent("example_loaded", { source_type: "synthetic_audio" });
 }
 
-function generatePresets(seed = state.variationSeed + 1, track = true, settingsVersion = 7) {
+function generatePresets(seed = state.variationSeed + 1, track = true, settingsVersion = 7, restored) {
   if (!state.originalBuffer) {
     return;
   }
 
   const synth = synthTargetDetails(elements.synthSelect.value);
   showUploadMessage("");
-  updateStatus(`Shaping 3 guided ${synth.name} variants...`);
+  updateStatus(`Shaping ${synth.name} variants...`);
   const passage = waveform.getPassage();
-  state.analysis = analyzeAudio(analysisBuffer(state.originalBuffer, passage));
+  const snapshot = measurePassage(state.originalBuffer, passage, analysisBuffer, restored);
+  state.analysis = snapshot?.features ?? analyzeAudio(analysisBuffer(restored.legacyBuffer ?? state.originalBuffer, passage), 1);
   state.profile = buildProfile(state.analysis);
   state.lastGenerationMode = "standard";
   state.variationSeed = seed;
@@ -602,8 +604,9 @@ function generatePresets(seed = state.variationSeed + 1, track = true, settingsV
       settingsVersion, count: AUDIO_FREE_VARIANT_LIMIT, rngFor: key => createRng(hashString(key)), nameFile: slugifyFilename,
     })
     : targetPack(buildAudioFreePack, state.profile, settingsVersion >= 3 ? seed : 0, { accurate: settingsVersion >= 3, nativeRecipe: settingsVersion >= 4, settingsVersion });
+  if (restored ? restored.single : Number(elements.mutationAmount.value) === 0) presets.length = 1;
   diagnostics.capture(presets, { synth: elements.synthSelect.value, seed: state.variationSeed, profile: state.profile, analysis: state.analysis }, { sourceFile: state.diagnosticSourceFile, buildPreset: buildPresetBlob });
-  storeResultSet(presets, passage, settingsVersion);
+  storeResultSet(presets, passage, settingsVersion, snapshot);
 
   renderMetricGrid(elements.analysisMetrics, [
     ["Pitch Center", state.analysis.pitchHz ? `${Math.round(state.analysis.pitchHz)} Hz` : "Unclear"],
@@ -611,7 +614,8 @@ function generatePresets(seed = state.variationSeed + 1, track = true, settingsV
     ["RMS", state.analysis.rms.toFixed(3)],
     ["Peak", state.analysis.peak.toFixed(3)],
     ["Zero Cross Rate", state.analysis.zeroCrossRate.toFixed(3)],
-    ["Onset Position", formatPercent(state.analysis.onsetRatio)],
+    snapshot ? ["Attack rise", Math.round(state.analysis.onsetRatio * 2400) + " ms"]
+      : ["Onset Position", formatPercent(state.analysis.onsetRatio)],
     ["Sustain Ratio", formatPercent(state.analysis.sustainRatio)],
     ["Stereo Width", formatPercent(state.analysis.stereoWidth)],
   ]);
@@ -629,7 +633,7 @@ function generatePresets(seed = state.variationSeed + 1, track = true, settingsV
   ]);
 
   renderPresets(presets);
-  updateStatus("3 variants ready. Download the ones that feel closest to your track.");
+  updateStatus(presets.length === 1 ? "One baseline. Raise intensity to create variations." : "3 variants ready. Download the ones that feel closest to your track.");
   if (track) analyticsEvent("generate", {
     preset_count: presets.length,
     variation_set: state.variationSeed,
@@ -646,7 +650,7 @@ async function handleGeneratePresets() {
   }
 
   setGenerateLoadingState(true);
-  updateStatus("Generating 3 variants...");
+  updateStatus("Analyzing audio…");
 
   await new Promise((resolve) => {
     window.setTimeout(resolve, GENERATE_DELAY_MS);
@@ -729,7 +733,15 @@ const variationSettings = bindPresetVariation({
     state.awaitingVariationSource = pending;
     setReady(Boolean(state.originalBuffer));
   },
-  apply({ synth, seed, controls, example, passage, settingsVersion }) {
+  async prepare(variation) {
+    if (variation.example || variation.analysis !== undefined || variation.seed === null) return;
+    const context = createAudioContext();
+    if (context.sampleRate !== state.originalBuffer.sampleRate) {
+      variation.legacyBuffer = await context.decodeAudioData(await state.diagnosticSourceFile.arrayBuffer());
+    }
+  },
+  apply(variation) {
+    const { synth, seed, controls, example, passage, settingsVersion } = variation;
     if (example && (!state.originalBuffer || state.diagnosticSourceFile)) setupSyntheticSource();
     waveform.setPassage(passage);
     variationSettings.setControls(controls);
@@ -744,7 +756,7 @@ const variationSettings = bindPresetVariation({
     renderMetricGrid(elements.analysisMetrics, []);
     renderMetricGrid(elements.profileMetrics, []);
     syncSynthTargetUi();
-    if (seed !== null) generatePresets(seed, false, settingsVersion);
+    if (seed !== null) generatePresets(seed, false, settingsVersion, variation);
     else updateStatus("Settings opened. Generate 3 variants when ready.");
   },
 });
@@ -770,3 +782,8 @@ if (SELF_TEST_ENABLED) {
 
 mountWorkspace({ knob: mutationKnob, settings: variationSettings, setPassage: waveform.setPassage,
   synthSelect: elements.synthSelect, displayedSynth });
+
+mountFree({
+  mode: ANALYTICS_MODE, settings: variationSettings, analyticsEvent,
+  source: () => state.diagnosticSourceFile, build: buildPresetBlob,
+});

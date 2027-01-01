@@ -1,3 +1,4 @@
+import { soundRecipe, tuneGenerated } from "./sound-direction.js";
 import { scratchCharacter } from "../../../preset-engine/character.js";
 import { guideProfile, nativeIntensity, prepareGenerated, vitalIntensity } from "../../../preset-engine/generated.js";
 import { buildDiversePack, clamp, familyLabel, lerp, noteName, titleCase, vary } from "./common.js";
@@ -238,14 +239,20 @@ export function buildScratchProPack(profile, generationSeed = 0, rawOptions = {}
   const baseline = native ? nativeIntensity(reference, reference, 0) : reference;
   return buildDiversePack(SCRATCH_PRO_PACK_COUNT, (index, retry) => {
     const seededProfile = { ...profile, generationSeed: generationSeed + retry * 7919 };
-    const recipe = PRO_RECIPES[index % PRO_RECIPES.length];
+    const recipe = soundRecipe(options.sound, index, PRO_RECIPES[index % PRO_RECIPES.length]);
     const topology = PRO_TOPOLOGIES[Math.floor(index / PRO_RECIPES.length) % PRO_TOPOLOGIES.length];
     const shaped = shapeForDirection(profile, { ...shapeScratchProfile(seededProfile, recipe, index), topology }, index, options);
     const candidate = mapScratchProfileToVital(shaped, index, recipe.role, 1.15 * directionScale(options));
+    if (recipe.depth && profile.mutationAmount) {
+      candidate.focusDepth = recipe.depth;
+      candidate.name = candidate.name + " · " + recipe.role;
+    }
     const preset = finishGeneratedVariant(candidate, reference, options, index, native);
     if (native && preset.variationReference) preset.variationReference = baseline;
-    if (!native && rawOptions.settingsVersion >= 6) return vitalIntensity(preset, reference, profile, rawOptions.settingsVersion);
-    if (native) return nativeIntensity(preset, reference, profile.mutationAmount);
-    return profile.accurate ? prepareGenerated(preset) : preset;
+    const result = native ? nativeIntensity(preset, reference, profile.mutationAmount)
+      : rawOptions.settingsVersion >= 6 ? vitalIntensity(preset, reference, profile, rawOptions.settingsVersion)
+      : profile.accurate ? prepareGenerated(preset) : preset;
+    if (rawOptions.settingsVersion !== 10) return result;
+    return tuneGenerated(result, baseline, profile, options);
   }, options.direction === "stay-close" ? 0.003 : 0.01);
 }

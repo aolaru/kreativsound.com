@@ -1,3 +1,4 @@
+import { focusedRoles } from "./sound-direction.js";
 import { mutateVital, vitalResultRole, vitalSourceName } from "../../../preset-engine/mutation.js";
 import { buildDiversePack, clamp, cloneJson, createRng, hashString, slugifyFilename } from "./common.js";
 import { velvetPriorityScore } from "./velvet-template-library.js";
@@ -344,7 +345,7 @@ export function generatePresetVariants({ settingsVersion, presetName, accurate =
   const scalarKeys = (summary.scalarKeys || safeScalarParameterKeys(source.data.settings))
     .filter((key) => mutationParameterAllowed(key, parameterConfigForKey(key)?.zone, options));
   if (!scalarKeys.length) throw new Error("No supported unlocked parameters remain. Unlock another component.");
-  const roles = PRO_PACK_ROLES;
+  const roles = focusedRoles(PRO_PACK_ROLES, options.sound, settingsVersion);
   const amountValue = controlValue(controls, "amount", strategy.amount);
   const toneValue = controlValue(controls, "tone", strategy.tone);
   const motionValue = controlValue(controls, "motion", strategy.motion);

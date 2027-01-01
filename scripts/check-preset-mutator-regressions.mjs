@@ -17,7 +17,7 @@ export async function checkPresetRegressions(edition) {
   const vital = await load("engine/vital-export.js");
   const serum = await load("engine/serum2-format.js");
   const pigments = await load("engine/pigments-format.js");
-  const { analyzeAudio } = await load("engine/audio-analysis.js");
+  const { analyzeAudio, measurePassage, readAnalysis } = await load("engine/audio-analysis.js");
   const seed = JSON.parse(await read("assets/seeds/vital/raw/KS Frozen Hollow.vital"));
   const sourcePreset = { data: seed, fileName: "source.vital", summary: mutate.presetSummary(seed) };
 
@@ -79,6 +79,25 @@ export async function checkPresetRegressions(edition) {
     assert(Math.abs(analysis.pitchHz - 220) < 2, `${edition}: active-window pitch detection`);
     assert(analysis.flatness < 0.1 && analysis.rms > 0.1, `${edition}: tonal and antiphase audio must retain their content`);
   }
+
+  const phases = [0, .5, 1.8].map(phase => makeBuffer([Float32Array.from({ length: 88200 },
+    (_, i) => .4 * Math.sin(2 * Math.PI * 440 * i / 44100 + phase))]));
+  for (const buffer of phases) {
+    const analysis = analyzeAudio(buffer);
+    assert.equal(analysis.onsetRatio, 0);
+    assert(Math.abs(analysis.centroidHz - 440) < 6);
+  }
+  assert.equal(analyzeAudio(makeBuffer([tone, new Float32Array(tone.length)])).stereoWidth, 0);
+  assert(analyzeAudio(makeBuffer([tone, Float32Array.from(tone, x => x * .25)])).stereoWidth < .001);
+  assert.equal(analyzeAudio(makeBuffer([tone, Float32Array.from(tone, x => -x)])).stereoWidth, 1);
+  const ramp = Float32Array.from(tone, (x, i) => x * Math.min(1, i / 15000));
+  assert(analyzeAudio(makeBuffer([ramp])).onsetRatio > .1);
+  const saved = measurePassage(phases[0], null, x => x);
+  assert.equal(measurePassage(phases[0], null, () => assert.fail("Repeated analysis")), saved);
+  assert.deepEqual(readAnalysis(saved, null), saved);
+  assert.equal(readAnalysis(saved, { start: 0, end: 1 }), null);
+  assert.throws(() => readAnalysis({ ...saved, rate: 48000 }, null), /Unsupported/);
+  assert.throws(() => readAnalysis({ ...saved, features: { ...saved.features, stereoWidth: -1 } }, null), /Invalid/);
 
   const marker = '<img src="x" onerror="window.audit=1">';
   assert(!common.escapeHtml(marker).includes("<img"));

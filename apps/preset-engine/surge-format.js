@@ -48,7 +48,7 @@ const effectControls = {
   11: [[9, "Reverb 2 mix", "space", 0, 1, .10]],
 };
 
-function mutationTargets(parameters, wavetables, revision) {
+function mutationTargets(parameters, wavetables, revision, filterMotion) {
   const elements = new Map();
   for (const element of parameters.children) {
     if (elements.has(element.tagName)) throw new Error("The Surge XT patch has duplicate parameters.");
@@ -88,6 +88,17 @@ function mutationTargets(parameters, wavetables, revision) {
       addScene("env1_" + phase, "amp " + phase, zone, "envelopes", -8, 5, 1.15);
     }
     addScene("env1_sustain", "amp sustain", "detail", "envelopes", 0, 1, .09);
+    // Only speed up a free-running LFO dedicated to a live low-pass.
+    // Shared pitch destinations and tempo-synced routes must stay untouched.
+    const lfo = scene + "_lfo0_rate";
+    const routes = filterMotion ? [...parameters.querySelectorAll('modrouting[source="17"]')]
+      .filter(route => route.parentElement.tagName.startsWith(scene + "_") &&
+        route.getAttribute("muted") !== "1" && Number(route.getAttribute("depth"))) : [];
+    if (revision === 24 && routes.length && routes.every(route => targets.get(route.parentElement.tagName)?.zone === "tone") &&
+        elements.get(lfo)?.getAttribute("temposync") !== "1" && numeric(scene + "_lfo0_magnitude") > 0) {
+      add(lfo, prefix + "filter LFO rate", "motion", "filters", -5, 3, 1.65);
+      if (targets.has(lfo)) targets.get(lfo).filterLfo = true;
+    }
     addScene("width", "width", "space", "effects", -1, 1, .18);
     // In revision 24, pan2 is the signed width of the stereo scene.
     // Avoid reinterpreting a legacy second pan or altering mono routing.
@@ -162,7 +173,7 @@ function mutationTargets(parameters, wavetables, revision) {
   return { targets, eqSlot };
 }
 
-export function parseSurgePatch(input, fileName) {
+export function parseSurgePatch(input, fileName, { filterMotion = false } = {}) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (bytes.length > MAX_SURGE_FILE_BYTES) throw new Error("Choose a Surge XT patch of 16 MB or less.");
   if (bytes.length < XML_OFFSET || tagAt(bytes, 0) !== "CcnK" || tagAt(bytes, 8) !== "FPCh" ||
@@ -183,7 +194,7 @@ export function parseSurgePatch(input, fileName) {
     throw new Error("The Surge XT patch contains unreadable XML text.");
   }
   const { meta, parameters, revision } = readXml(xml);
-  const { targets, eqSlot } = mutationTargets(parameters, wavetables, revision);
+  const { targets, eqSlot } = mutationTargets(parameters, wavetables, revision, filterMotion);
   return {
     bytes, xml, xmlEnd, format: "surge-xt", fileName, targets, eqSlot,
     data: { settings: Object.fromEntries([...targets].map(([key, target]) => [key, target.value])) },
@@ -214,12 +225,13 @@ export function generateSurgeVariants({ source, roles, strategy, seed, rngFor, n
     const settings = { ...source.data.settings };
     const changedParameters = [];
     const amount = Math.max(0, Math.min(1, strategy.amount));
-    let reached = !goal;
+    let reached = !goal && !role.goals;
     const tilt = group === "darker" ? -1 : group === "brighter" ? 1 : strategy.tone ?? 0;
     const canColor = updated && amount && tilt && !locks.effects && !locks.filters && source.eqSlot &&
       ![...source.targets.values()].some(t => t.zone === "tone");
     for (const [key, target] of source.targets) {
       if (key.endsWith("_env2_attack") && (!refined || goal !== "motion" || locks.oscillators || locks.filters)) continue;
+      if (target.filterLfo && !(role.tuned && group === "more-motion")) continue;
       if (target.widthDb && (!refined || group !== "wider")) continue;
       if (!updated && (key.endsWith("_pan2") || key.endsWith("_env2_decay") ||
           (target.zone === "tone" && target.component === "effects"))) continue;
@@ -240,19 +252,21 @@ export function generateSurgeVariants({ source, roles, strategy, seed, rngFor, n
       // A shorter scan envelope traverses more of the table during a note.
       const scan = refined && key.endsWith("_env2_decay") && goal === "motion";
       const reverse = (pan && target.value < 0) || scan;
+      const zone = role.goals?.sustain && key.endsWith("_env1_sustain") ? "sustain" : role.goals?.release && key.endsWith("_env1_release") ? "release" : target.zone;
+      const aimed = role.goals ? Boolean(role.goals[zone]) : goal === target.zone;
       const weight = !refined ? 1 : group === "closest" ? .4 :
-        goal === target.zone ? (goal === "tone" ? 1.25 : 1.9) : .6;
+        aimed ? (zone === "tone" ? 1.25 : 1.9) : .6;
       const bounds = pan ? { ...target, low: 0 } :
         scan ? { ...target, low: -target.high, high: -target.low } : target;
       const raw = (reverse ? -1 : 1) * directedValue(reverse ? -target.value : target.value,
-        bounds, role, { ...strategy, [target.zone]: bias, amount }, rng, scale * sensitivity * weight);
+        zone === target.zone ? bounds : { ...bounds, zone }, role, { ...strategy, [target.zone]: bias, amount }, rng, scale * sensitivity * weight);
       if (raw === target.value) continue;
       const limit = target.maxStep * amount * Math.min(scale, 1.35);
       const next = Math.fround(Math.max(target.value - limit, Math.min(target.value + limit, raw)));
       if (Math.fround(target.value) !== next) {
         settings[key] = next;
         changedParameters.push(key);
-        if (target.zone === goal) reached = true;
+        if (aimed) reached = true;
       }
     }
     let eq;
@@ -268,9 +282,9 @@ export function generateSurgeVariants({ source, roles, strategy, seed, rngFor, n
         // A sparse patch may have a single parameter already at its limit.
         // Retry with reproducible jitter, then try an honestly labelled alternative.
         if (retry < 6) return generate(role, index, retry + 1, alternative);
-        if (!alternative && goal) {
+        if (!alternative && (goal || role.goals)) {
           const label = "Variation " + (index + 1);
-          const fallback = generate({ ...role, groupKey: "other", label, nameSuffix: label,
+          const fallback = generate({ ...role, goals: undefined, groupKey: "other", label, nameSuffix: label,
             groupLabel: "Other variations" }, index, 0, true);
           return { ...fallback, directionUnavailable: true };
         }

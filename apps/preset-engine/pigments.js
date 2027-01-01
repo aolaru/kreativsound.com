@@ -110,7 +110,7 @@ export function shapePigments(text, preset, tuning, category, headerEnd) {
     Filter1_MultiModeBiquad_Waveshaper_Drive: limit(filter.filter_1_drive / 10, 0, .32) * filterScale,
     Env1_Attack: limit(env.env_1_attack * .76, 0, .82), Env1_Decay: limit(env.env_1_decay * .8, .03, .92),
     Env1_Sustain: limit(env.env_1_sustain, .08, 1), Env1_Release: limit(env.env_1_release * .78, .03, .94),
-    [sweep]: filterScale === 1 ? .51 + .085 * movement : .5 + (.01 + .085 * movement) * filterScale,
+    [sweep]: preset.sweep && !locks.filters ? .51 + .085 * movement + .17 * preset.sweep : filterScale === 1 ? .51 + .085 * movement : .5 + (.01 + .085 * movement) * filterScale,
     LFO1_RateType: 0, LFO1_RateUnSynced: .14 + movement * .32,
     FX1_Dry_Wet: limit(fx.delay_dry_wet, 0, .22),
     FX1_Delay_Feedback: limit(fx.delay_feedback, .04, .48),

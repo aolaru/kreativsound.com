@@ -16,7 +16,9 @@ export function directedValue(current, bounds, role, strategy, rng, scale = 1) {
   const close = group === "closest";
   const jitter = rng() * 2 - 1;
   let offset = (close ? .022 : .065) * jitter;
-  if (target === zone) {
+  if (role.goals?.[zone]) {
+    offset = role.goals[zone] * (.16 + jitter * .055 + bias * Math.sign(role.goals[zone]) * .035);
+  } else if (target === zone) {
     // Randomness determines the magnitude, never the sign of a named role.
     offset = sign * (.15 + jitter * .04 + bias * sign * .045);
   } else if (bias) {
@@ -58,9 +60,17 @@ export function vitalSourceName(source, presetName) {
     .replace(/[\x00-\x1f/\\]/g, " ").slice(0, 128).trim() || "Untitled";
 }
 
+function vitalZone(key, role) {
+  if (role.goals?.sustain && key === "env_1_sustain") return "sustain";
+  if (role.goals?.release && key === "env_1_release") return "release";
+  return vitalControls.find(([pattern]) => pattern.test(key))?.[1];
+}
+
 export function vitalResultRole(role, index, changed, amount) {
   const [goal] = targets[role.groupKey ?? role.key] ?? [];
-  const available = !goal || changed.some(key =>
+  const available = role.goals ? changed.some(key =>
+    role.goals[vitalZone(key, role)] || (role.goals.motion && /^(modulation_|lfo_)/.test(key)) ||
+    (role.goals.tone && /(_transpose$|^eq_high_gain$)/.test(key))) : !goal || changed.some(key =>
     vitalControls.some(([pattern, zone]) => zone === goal && pattern.test(key)) ||
     (goal === "motion" && /^(modulation_|lfo_)/.test(key)) ||
     (goal === "tone" && /(_transpose$|^eq_high_gain$)/.test(key)));
@@ -91,7 +101,7 @@ export function mutateVital({ settingsVersion, settings, keys, configFor, role, 
       if (key.endsWith("_cutoff") && (![0, 1, 2].includes(settings[prefix + "model"] ?? 0) ||
           (settings[prefix + "blend"] ?? 0) > .5)) continue;
     }
-    const zone = vitalControls.find(([pattern]) => pattern.test(key))?.[1];
+    const zone = vitalZone(key, role);
     if (!zone) continue;
     const current = settings[key];
     const bounds = { ...configFor(key), zone };
@@ -106,7 +116,13 @@ export function mutateVital({ settingsVersion, settings, keys, configFor, role, 
     const signedSpread = key.endsWith("_frame_spread") && current < 0;
     if (refined && key.endsWith("_frame_spread")) bounds.low = 0;
     const weight = !refined ? 1 : group === "closest" ? .4 :
-      targets[group]?.[0] === zone ? (zone === "tone" ? 1.25 : 1.8) : .65;
+      (role.goals?.[zone] || targets[group]?.[0] === zone) ? (zone === "tone" ? 1.25 : 1.8) : .65;
+    if (role.tuned && zone === "attack") {
+      // Vital stores the fourth root of seconds. Bound longer swells on slow pads.
+      bounds.high = Math.min(bounds.high, current + .52);
+      bounds.low = Math.max(bounds.low, current - .8);
+    }
+    if (zone === "release") bounds.high = Math.min(bounds.high, current + .38);
     const next = directedValue(signedSpread ? -current : current, bounds, role, strategy, rng, scale * weight);
     update(key, signedSpread ? -next : next);
   }
@@ -136,7 +152,7 @@ export function mutateVital({ settingsVersion, settings, keys, configFor, role, 
   // Respect existing routes, including negative depths. Shared modulation
   // is frozen under component locks and pitch destinations are never edited.
   if (!Object.values(locks).some(Boolean) && ["more-motion", "steadier"].includes(group)) {
-    const depthChange = amount * scale * (refined ? .55 + rng() * .2 : .24 + rng() * .1);
+    const depthChange = amount * scale * (role.tuned ? 1 + rng() * .28 : refined ? .55 + rng() * .2 : .24 + rng() * .1);
     // Full-strength Reimagine can exceed 100%. Never reverse an existing route.
     const delta = group === "more-motion" ? depthChange : -Math.min(1, depthChange);
     const routes = Array.isArray(settings.modulations) ? settings.modulations : [];
