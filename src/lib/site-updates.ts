@@ -12,6 +12,7 @@ export type SiteUpdate = {
 };
 
 export const siteUpdates: SiteUpdate[] = [
+  { date: "2027-01-01", kind: "release", title: "ABYSS: Penumbra for Arturia Prophet-5 V", description: "Hear the 256-preset dark ambient bank and try the free 32-preset Lite edition.", href: "/sounds/abyss-penumbra-prophet-5-v-presets" },
   { date: "2027-01-01", kind: "update", title: "Preset Mutator Free v1.0.2", description: "Try the Pro demo with two Surge XT patches or continue your Free project in Pro.", href: "/preset-mutator/changelog/" },
   { date: "2027-01-01", kind: "update", title: "Preset Mutator Pro v1.0.2", description: "Choose a sound direction, compare batches and organize local favorites in Mutation Studio.", href: "/preset-mutator-pro/changelog/" },
   { date: "2026-12-31", kind: "update", title: "Preset Mutator Free v1.0.1", description: "Each synth now has its own gradients on the controls and waveform in light and dark mode.", href: "/preset-mutator/changelog/" },

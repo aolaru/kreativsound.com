@@ -60,6 +60,8 @@ export const productInstallations: Record<string, ProductInstallation> = {
   "surgical-cz-surge-xt-presets": { steps: ["Unzip the download. In Surge XT choose Menu → Data Folders → Open user data folder.", "Copy the included SURGICAL CZ folder into Patches. If a folder with that name exists, rename the included folder first to keep both sets.", "Choose Menu → Data Folders → Rescan all data folders, or restart Surge XT. Find the sounds under User Patches."] },
   "obsidian-serum-2-presets": serum2,
   "obsidian-lite-serum-2-presets": serum2,
+  "abyss-penumbra-prophet-5-v-presets": arturiaBank("Arturia Prophet-5 V", ".pro5x"),
+  "abyss-penumbra-lite-prophet-5-v-presets": arturiaBank("Arturia Prophet-5 V", ".pro5x"),
   "analog-drift-mini-v-presets": miniV,
   "analog-drift-lite-mini-v-presets": miniV,
   "burnshaper": {

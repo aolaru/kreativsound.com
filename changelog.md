@@ -2,6 +2,10 @@
 
 All notable changes to this website are documented in this file.
 
+## ABYSS: Penumbra v1.0 · 2027-01-01
+
+- Added 256-preset Full and free 32-preset Lite Arturia Prophet-5 V pages with original artwork, on-site audio previews and Gumroad links.
+
 ## Preset Mutator Free and Pro v1.0.2 · 2027-01-01
 
 - Added nine sound directions and Mutation Studio with comparison, batch history and local favorites in Pro. New Serum 2 Scratch and Audio presets leave more headroom for chords.

@@ -260,6 +260,45 @@ export const products: Product[] = [
     useCase: "CZ-inspired digital basses, leads, keys, pads, and textures"
   },
   {
+    title: "ABYSS: Penumbra - 256 Dark Ambient Presets for Arturia Prophet-5 V",
+    category: "Presets",
+    status: "available",
+    ...standardSoundPackPrice,
+    url: "https://kreativ.gumroad.com/l/abyss-penumbra",
+    detailsUrl: "/sounds/abyss-penumbra-prophet-5-v-presets",
+    badge: "New",
+    thumbnail: "/assets/thumbs/abyss-penumbra-thumb.webp",
+    coverImage: "/assets/thumbs/abyss-penumbra-cover.webp",
+    extraAction: { label: "Try Lite", url: "/sounds/abyss-penumbra-lite-prophet-5-v-presets" },
+    format: "Arturia Prophet-5 V bank (.pro5x)",
+    count: "256 presets",
+    useCase: "Evolving pads and drones, dry basses and keys, animated arpeggios, and cinematic effects",
+    demo: {
+      label: "Hear 10 Penumbra Full presets (1:07)",
+      src: "/assets/audio/abyss-penumbra-full-preview.mp3",
+      type: "audio/mpeg"
+    }
+  },
+  {
+    title: "ABYSS: Penumbra Lite - 32 Free Presets for Arturia Prophet-5 V",
+    category: "Free",
+    status: "free",
+    url: "https://kreativ.gumroad.com/l/abyss-penumbra-lite",
+    detailsUrl: "/sounds/abyss-penumbra-lite-prophet-5-v-presets",
+    badge: "New",
+    thumbnail: "/assets/thumbs/abyss-penumbra-lite-thumb.webp",
+    coverImage: "/assets/thumbs/abyss-penumbra-lite-cover.webp",
+    extraAction: { label: "Full Bank", url: "/sounds/abyss-penumbra-prophet-5-v-presets" },
+    format: "Arturia Prophet-5 V bank (.pro5x)",
+    count: "32 presets",
+    useCase: "A free dark ambient selection spanning all 11 sound types from Penumbra Full",
+    demo: {
+      label: "Hear eight Penumbra Lite presets (0:54)",
+      src: "/assets/audio/abyss-penumbra-lite-preview.mp3",
+      type: "audio/mpeg"
+    }
+  },
+  {
     title: "OBSIDIAN - 128 Dark Cinematic Presets for Serum 2",
     category: "Presets",
     status: "available",

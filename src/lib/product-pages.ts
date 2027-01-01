@@ -101,6 +101,16 @@ const productPageOverrides: Record<string, ProductPageOverride> = {
     description: "16 free Synplant 2 presets selected from BIOFORMS 2 Full: basses, drones, FX, keys, multis, pads, and vocals. Preset list, installation readme, and license included.",
     kicker: "Free Synplant 2 preset bank"
   },
+  "abyss-penumbra-prophet-5-v-presets": {
+    title: "ABYSS: Penumbra | 256 Arturia Prophet-5 V Presets",
+    description: "Hear ABYSS: Penumbra, a 256-preset dark ambient bank for Arturia Prophet-5 V. Includes all 32 Lite sounds and an illustrated performance guide.",
+    kicker: "Arturia Prophet-5 V preset bank"
+  },
+  "abyss-penumbra-lite-prophet-5-v-presets": {
+    title: "ABYSS: Penumbra Lite | 32 Free Arturia Prophet-5 V Presets",
+    description: "Hear and download 32 free dark ambient presets for Arturia Prophet-5 V, selected from the full ABYSS: Penumbra bank.",
+    kicker: "Free Arturia Prophet-5 V preset bank"
+  },
   "obsidian-serum-2-presets": {
     headline: "OBSIDIAN",
     description: "OBSIDIAN 1.2: 128 dark cinematic Serum 2 presets, including all 32 Lite sounds, with refined levels, performance response and stereo compatibility.",
@@ -267,6 +277,21 @@ const liteComparisons: Record<string, ProductLiteComparison> = {
     secondaryUrl: "/sounds/obsidian-serum-2-presets",
     secondaryLabel: "View full details",
     note: "Lite is a subset. Owning both editions gives you 128 unique sounds, not 160. Serum 1 is not supported."
+  },
+  "abyss-penumbra-lite-prophet-5-v-presets": {
+    title: "Penumbra Lite vs Full",
+    intro: "The Full bank includes every Lite sound plus 224 additional presets.",
+    liteLabel: "Penumbra Lite",
+    fullLabel: "Penumbra Full",
+    rows: [
+      { label: "Presets", lite: "32 presets", full: "256 presets" },
+      { label: "Instrument", lite: "Arturia Prophet-5 V", full: "Arturia Prophet-5 V" },
+      { label: "Price", lite: "Free with optional support", full: "$9.95 USD" }
+    ],
+    upgradeUrl: "https://kreativ.gumroad.com/l/abyss-penumbra",
+    upgradeLabel: "Get Full on Gumroad",
+    secondaryUrl: "/sounds/abyss-penumbra-prophet-5-v-presets",
+    secondaryLabel: "Hear the Full preview"
   },
   "analog-drift-lite-mini-v-presets": {
     title: "ANALOG DRIFT Lite vs Full",

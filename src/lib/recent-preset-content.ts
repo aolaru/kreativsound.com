@@ -9,7 +9,46 @@ const sylenthRequirements = [
   "The download contains a Sylenth1 FXB bank. Save your current bank before loading it."
 ];
 
+const penumbraRequirements = [
+  "Requires Arturia Prophet-5 V, sold separately. Import was verified with version 1.3.5.6366 on macOS.",
+  "The .pro5x bank works with Arturia Prophet-5 V only."
+];
+
 export const recentPresetCopy = {
+  "abyss-penumbra-prophet-5-v-presets": {
+    subtitle: "256 dark ambient presets for Arturia Prophet-5 V, from dry basses and close keys to slow pads, choirs and effects.",
+    shortMeta: "v1.0 • 256 presets • Native .pro5x bank",
+    longDescription: [
+      "ABYSS: Penumbra reimagines Kreativ Sound’s 256-sound ABYSS v3.3 collection for Native Instruments PRO-53. The Prophet-5 V bank moves from intimate keys and dry basses to evolving drones, rhythmic sequences and spacious effects for dark ambient music and cinematic scoring.",
+      "Try a low fifth on KS - Filter Drone and raise the mod wheel as it swells. Play KS - Arp Trigga in the order you want its notes to cycle, or press into KS - Orbital Rise to bring out the echoes.",
+      "All 32 Lite sounds are included in Full, alongside 224 additional presets."
+    ],
+    specifications: [
+      { label: "Instrument", value: "Arturia Prophet-5 V" },
+      { label: "Presets", value: "256 sounds across 11 preset types" },
+      { label: "Format", value: "One native .pro5x bank in a ZIP download" },
+      { label: "Performance", value: "Velocity, mod wheel and channel pressure assignments vary by preset" },
+      { label: "Included", value: "35-page performance guide, CSV preset index, MP3 demo and cue sheet, installation notes and license" }
+    ],
+    requirements: penumbraRequirements
+  },
+  "abyss-penumbra-lite-prophet-5-v-presets": {
+    subtitle: "32 free dark ambient presets for Arturia Prophet-5 V, selected from the full Penumbra bank.",
+    shortMeta: "v1.0 • 32 presets • Native .pro5x bank • Free",
+    ctaLine: "Enter 0 on Gumroad to download free. Contributions are optional.",
+    longDescription: [
+      "Penumbra Lite covers all 11 sound types in the full bank, from basses, leads and percussion to evolving pads, voices and effects. Each preset matches its counterpart in Full.",
+      "Hold E2 on KS - Allosaurus and ease up the mod wheel to add grain. Let the first swell of KS - Midnight Bloom fade, then press into the keys to bring the sustained layer forward. Try KS - Spacemath for a two-octave arpeggio."
+    ],
+    specifications: [
+      { label: "Instrument", value: "Arturia Prophet-5 V" },
+      { label: "Presets", value: "32 selected from the full 256-preset bank" },
+      { label: "Format", value: "One native .pro5x bank in a ZIP download" },
+      { label: "Included", value: "Seven-page performance guide, CSV preset index, MP3 demo and cue sheet, installation notes and license" },
+      { label: "Access", value: "Free with optional support at checkout" }
+    ],
+    requirements: penumbraRequirements
+  },
   "brutus-imposcar-presets": {
     subtitle: "Atmospheric and experimental presets for GForce impOSCar 2 and 3.",
     shortMeta: "134 impOSCar 3 XML patches • 132 impOSCar 2 FXP files • Compatibility notes below",
