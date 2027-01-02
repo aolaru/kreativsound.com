@@ -1,45 +1,39 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import releases from "../../data/tool-releases.json";
+import { presetMutatorPro } from "../../lib/product-facts";
 
 const tools = [
   {
-    name: "Preset Mutator Free",
-    task: "Design a synth sound",
+    name: "Preset Mutator",
+    launchLabel: "Open Preset Mutator Free",
     href: "/preset-mutator/",
-    access: releases.presetMutatorFree.version === releases.presetMutatorPro.version
-      ? `Free + Pro · v${releases.presetMutatorFree.version}`
-      : "Free + Pro",
-    input: "A sound direction, an existing preset, or a short audio file",
-    output: "Native presets for Vital, Serum 2, Pigments, or Surge XT",
-    description: "Explore 3 free variants. Pro adds sound directions, component locks and a local favorites library.",
+    access: "Free + Pro",
+    description: "Create presets for Vital, Serum 2, Pigments and Surge XT.",
+    image: "preset",
   },
   {
-    name: "Pattern Mutator Free",
-    task: "Write a MIDI pattern",
+    name: "Pattern Mutator",
+    launchLabel: "Open Pattern Mutator Free",
     href: "/tools/pattern-mutator/",
     access: "Free",
-    input: "A key, scale, and musical role",
-    output: "An editable Standard MIDI file, 1–32 bars",
-    description: "Generate a phrase, edit it in the piano roll, and lock the rhythm, notes, or expression before mutating.",
+    description: "Generate and edit MIDI phrases from 1 to 32 bars.",
+    image: "pattern",
   },
   {
-    name: "Wave Mutator Free",
-    task: "Clean and prepare audio",
+    name: "Wave Mutator",
+    launchLabel: "Open Wave Mutator Free",
     href: "/tools/wave-mutator/",
     access: "Free Beta",
-    input: "WAV, AIFF, FLAC, or MP3, depending on browser support",
-    output: "Clean WAVs, sample-pack ZIPs, or MP3 previews",
-    description: "Trim silence, edit a waveform, check levels, and prepare audio for delivery.",
+    description: "Trim audio, check levels and export WAVs or sample packs.",
+    image: "wave",
   },
   {
     name: "Song Mutator",
-    task: "Reimagine a stereo mix",
+    launchLabel: "Open Song Mutator",
     href: "/tools/wave-mutator/song-mutator/",
     access: "Free Beta",
-    input: "One stereo WAV",
-    output: "A processed 24-bit stereo WAV",
-    description: "A mode of Wave Mutator. Apply Dreamlike, Ambient, Ghostly, or Trashed effects and compare with the original.",
+    description: "Apply Dreamlike, Ambient, Ghostly or Trashed effects to a stereo WAV.",
+    image: "song",
   },
 ];
 ---
@@ -52,102 +46,190 @@ const tools = [
   <Fragment slot="head">
     <link rel="stylesheet" href="/mutator-suite.css?v=1" />
   </Fragment>
-  <section class="card page-main product-page tools-page" aria-labelledby="tools-title">
-    <header class="tools-page-intro">
-      <div>
-        <p class="eyebrow">Kreativ Sound tools</p>
-        <h1 id="tools-title" class="page-title">Mutator Suite</h1>
-        <p class="page-lead">Create and reshape synth sounds, MIDI patterns, samples, and songs.</p>
-      </div>
-      <ul class="tools-page-trust" aria-label="How the tools work">
-        <li><span>Runs in your browser</span></li>
-        <li><span>Audio stays on your device</span></li>
-        <li><span>Free tools need no account</span></li>
-      </ul>
+  <section class="card page-main product-page tools-page suite-home" aria-labelledby="tools-title">
+    <header class="suite-intro">
+      <h1 id="tools-title" class="page-title">Mutator Suite</h1>
+      <p class="page-lead">Make presets, MIDI patterns and audio edits in your browser. Your files stay on your device.</p>
     </header>
 
     <div class="suite-tools">
       {tools.map((tool) => (
-        <article class="suite-tool">
-          <div class="suite-tool-header">
-            <p class="suite-tool-name">{tool.name}</p>
-            <span class="mutator-suite-badge">{tool.access}</span>
+        <a class="suite-tool" href={tool.href} aria-label={tool.launchLabel} aria-describedby={`${tool.image}-description`}>
+          <img class:list={["tool-image", `tool-image-${tool.image}`]} src={`/assets/tools/${tool.image}.webp`} width="320" height="320" alt="" decoding="async" />
+          <div class="tool-content">
+            <h2>{tool.name}</h2>
+            <p id={`${tool.image}-description`}>{tool.description}</p>
+            <div class="tool-meta">
+              <span class="mutator-suite-badge">{tool.access}</span>
+              <span class="tool-open" aria-hidden="true">Open →</span>
+            </div>
           </div>
-          <h2>{tool.task}</h2>
-          <p>{tool.description}</p>
-          <dl>
-            <div><dt>Start with</dt><dd>{tool.input}</dd></div>
-            <div><dt>Take away</dt><dd>{tool.output}</dd></div>
-          </dl>
-          <div class="suite-tool-actions">
-            <a class="button primary" href={tool.href}>Open {tool.name}</a>
-            {tool.href === "/preset-mutator/" && <a class="button secondary" href="/tools/preset-mutator/">Product details</a>}
-          </div>
-        </article>
+        </a>
       ))}
     </div>
 
     <div class="suite-related">
-      <section aria-labelledby="suite-pro-title">
+      <section class="related-item" aria-labelledby="suite-pro-title">
         <h2 id="suite-pro-title">Preset Mutator Pro</h2>
-        <p>Pick a sound direction, lock the parts you like and compare 32 variations. Collect favorites across batches in Mutation Studio and export a ZIP.</p>
-        <div class="suite-tool-actions">
-          <a class="button secondary" href="/tools/preset-mutator/listen/">Listening room</a>
-          <a class="button secondary" href="/preset-mutator/#demo">Try Pro demo</a>
-          <a class="button secondary" href="/preset-mutator-pro/">Open Preset Mutator Pro</a>
-          <a class="button secondary" href="https://kreativ.gumroad.com/l/preset-mutator" target="_blank" rel="noopener noreferrer">Get Pro for $19.95</a>
+        <p>Up to 32 variations, nine sound directions, component locks and ZIP export.</p>
+        <div class="related-links">
+          <a href="/preset-mutator-pro/" aria-label="Open Preset Mutator Pro">Open Pro</a>
+          <a href="/tools/preset-mutator/listen/">Listening room</a>
+          <a href="/preset-mutator/#demo">Try Pro demo</a>
+          <a href="/tools/preset-mutator/#preset-mutator-compare-title">Compare Free and Pro</a>
+          <a href={presetMutatorPro.checkoutUrl} target="_blank" rel="noopener noreferrer">Get Pro for ${presetMutatorPro.price.amount}</a>
         </div>
       </section>
-      <section aria-labelledby="suite-companion-title">
+      <section class="related-item" aria-labelledby="suite-companion-title">
         <h2 id="suite-companion-title">Kreativ Sound Companion</h2>
-        <p>A free Chrome extension for tempo-synced delay times, creative prompts, and shortcuts to the tools.</p>
-        <div class="suite-tool-actions">
-          <a class="button secondary" href="/tools/kreativ-sound-companion/">Product details</a>
-          <a class="button secondary" href="https://chromewebstore.google.com/detail/kreativ-sound-companion/dcabeihmbopmmbpkjmpdecbojmdelhkk">Get it on the Chrome Web Store</a>
+        <p>Tempo-synced delay times and creative prompts in a free Chrome extension.</p>
+        <div class="related-links">
+          <a href="/tools/kreativ-sound-companion/">Extension details</a>
+          <a href="https://chromewebstore.google.com/detail/kreativ-sound-companion/dcabeihmbopmmbpkjmpdecbojmdelhkk">Chrome Web Store</a>
         </div>
       </section>
     </div>
   </section>
-  <style>
-    .suite-tools, .suite-related {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: clamp(.85rem, 2vw, 1.4rem);
-    }
-    .suite-tool {
-      display: flex;
-      flex-direction: column;
-      gap: .85rem;
-      padding: clamp(1.1rem, 3vw, 1.8rem);
-      border: 1px solid var(--card-border);
-      border-radius: 16px;
-      background: var(--card);
-    }
-    .suite-tool-header, .suite-tool-actions {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: .55rem;
-    }
-    .suite-tool-header { justify-content: space-between; }
-    .suite-tool h2, .suite-related h2 { margin: 0; font-size: clamp(1.25rem, 2.4vw, 1.75rem); line-height: 1.2; }
-    .suite-tool p, .suite-related p { margin: 0; color: var(--soft); }
-    .suite-tool .suite-tool-name { font-weight: 700; }
-    .suite-tool dl { display: grid; gap: .65rem; margin: auto 0 0; padding-top: .7rem; }
-    .suite-tool dl div {
-      display: grid;
-      grid-template-columns: 6rem minmax(0, 1fr);
-      gap: .5rem;
-      padding-top: .65rem;
-      border-top: 1px solid var(--card-border);
-      font-size: .9rem;
-    }
-    .suite-tool dt { font-weight: 700; }
-    .suite-tool dd { margin: 0; color: var(--soft); }
-    .suite-related { padding-top: 1rem; border-top: 1px solid var(--card-border); }
-    .suite-related section { display: grid; align-content: start; gap: .6rem; }
-    @media (max-width: 700px) {
-      .suite-tools, .suite-related { grid-template-columns: 1fr; }
-    }
-  </style>
 </BaseLayout>
+
+<style>
+  .suite-home {
+    gap: clamp(1.05rem, 3vw, 1.8rem);
+  }
+
+  .suite-intro .page-title {
+    margin-bottom: .35rem;
+  }
+
+  .suite-intro .page-lead {
+    max-width: 62ch;
+    margin-bottom: 0;
+  }
+
+  .suite-tools,
+  .suite-related {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(.7rem, 1.8vw, 1.1rem);
+  }
+
+  .suite-tool {
+    position: relative;
+    display: grid;
+    grid-template-columns: 31% minmax(0, 1fr);
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--card-border);
+    border-radius: 15px;
+    color: var(--text);
+    background: var(--card);
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .suite-tool:hover,
+  .suite-tool:focus-visible {
+    border-color: var(--accent-strong);
+    text-decoration: none;
+  }
+
+  .tool-image {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 31%;
+    height: 100%;
+    object-fit: cover;
+    background: #171722;
+  }
+
+  .tool-image-preset,
+  .tool-image-song {
+    object-fit: contain;
+  }
+
+  .tool-image-preset { background: #3c4045; }
+  .tool-image-song { background: #171b2b; }
+
+  .tool-content {
+    grid-column: 2;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: .32rem;
+    padding: .85rem clamp(.68rem, 2vw, 1.15rem);
+  }
+
+  .tool-content h2,
+  .related-item h2 {
+    margin: 0;
+    font-size: clamp(1.13rem, 2vw, 1.4rem);
+    line-height: 1.16;
+    letter-spacing: -.025em;
+  }
+
+  .tool-content p,
+  .related-item p {
+    margin: 0;
+    color: var(--muted);
+    font-size: .9rem;
+    line-height: 1.42;
+  }
+
+  .tool-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .25rem .55rem;
+    margin-top: .22rem;
+  }
+
+  .tool-open {
+    color: var(--accent-strong);
+    font-size: .83rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .suite-tool:hover .tool-open,
+  .suite-tool:focus-visible .tool-open {
+    text-decoration: underline;
+    text-underline-offset: .18em;
+  }
+
+  .suite-related {
+    padding-top: .9rem;
+    border-top: 1px solid var(--card-border);
+  }
+
+  .related-item h2 {
+    font-size: 1.05rem;
+    margin-bottom: .36rem;
+  }
+
+  .related-links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: .85rem;
+    margin-top: .1rem;
+  }
+
+  .related-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: .84rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+
+  @media (max-width: 680px) {
+    .suite-tools,
+    .suite-related {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .suite-tool { transition: none; }
+  }
+</style>
