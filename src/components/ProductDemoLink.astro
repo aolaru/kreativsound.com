@@ -1,8 +1,27 @@
 ---
 import { loopDemoVideos } from "../lib/product-demo-videos";
 const { slug, cover = false } = Astro.props as { slug: string; cover?: boolean };
-type Demo = { url: string; label: string; note?: string; videoUrl?: string; videoLabel?: string; embed?: { id: string; poster: string; title: string; posterAlt: string } };
+type Demo = { url: string; label: string; heading?: string; note?: string; videoUrl?: string; videoLabel?: string; embed?: { id: string; poster: string; title: string; posterAlt: string; width?: number; height?: number } };
+const penumbraDemo = {
+  url: "https://www.youtube.com/watch?v=DypdUV1BHtQ",
+  label: "Watch the full Penumbra demo on YouTube",
+  heading: "Full video demo",
+  note: "Hear 17 preset performances in Arturia Prophet-5 V.",
+  embed: {
+    id: "DypdUV1BHtQ",
+    poster: "/assets/thumbs/abyss-penumbra-video.webp",
+    title: "ABYSS: Penumbra | Arturia Prophet-5 V showcase",
+    posterAlt: "ABYSS: Penumbra artwork with a violet eclipse and Prophet-5 controls",
+    width: 1280,
+    height: 720,
+  },
+} satisfies Demo;
 const demos: Record<string, Demo> = {
+  "abyss-penumbra-prophet-5-v-presets": penumbraDemo,
+  "abyss-penumbra-lite-prophet-5-v-presets": {
+    ...penumbraDemo,
+    note: "Hear 17 sounds from the full Penumbra collection. The audio preview above features sounds from the 32-preset Lite bank.",
+  },
   "brutus-imposcar-presets": { url: "https://www.youtube.com/watch?v=FvP9J4v9Jrs", label: "Watch the BRUTUS sound demo", note: "The video features 16 sounds recorded in impOSCar 3, with two additional drone-pad performances. Related impOSCar 2 sounds may differ." },
   "brutus-lite-imposcar-presets": { url: "https://www.youtube.com/watch?v=FvP9J4v9Jrs", label: "Watch the BRUTUS Lite sound demo", note: "The video features the 16 Lite sounds recorded in impOSCar 3, with two additional drone-pad performances. Matching impOSCar 2 sounds may differ." },
   "strange-signals-sylenth1-presets": { url: "https://www.youtube.com/watch?v=GtJkwObAVZ4", label: "Watch the STRANGE SIGNALS sound demo" },
@@ -28,7 +47,7 @@ const demo = demos[slug];
 ---
 {demo && (
   <section class="product-landing-demo" aria-label="Product demo">
-    {!cover && <h2>Hear the sounds</h2>}
+    {!cover && <h2>{demo.heading ?? "Hear the sounds"}</h2>}
     {demo.embed && (cover ? (
       <div class="product-video-player">
         <iframe src={`https://www.youtube-nocookie.com/embed/${demo.embed.id}?rel=0`} title={demo.embed.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -36,7 +55,7 @@ const demo = demos[slug];
     ) : (
       <div class="product-video-player" data-product-video-player>
         <a class="product-video-preview" href={demo.url} target="_blank" rel="noopener noreferrer" aria-label={`Play ${demo.embed.title} (loads YouTube)`} data-product-video-id={demo.embed.id} data-product-video-title={demo.embed.title}>
-          <img src={demo.embed.poster} width="1536" height="1024" loading="lazy" alt={demo.embed.posterAlt} />
+          <img src={demo.embed.poster} width={demo.embed.width ?? 1536} height={demo.embed.height ?? 1024} loading="lazy" alt={demo.embed.posterAlt} />
           <span class="product-video-play"><span aria-hidden="true">▶</span> Play full demo</span>
         </a>
       </div>
