@@ -30,6 +30,13 @@ function ctaTrackingEvent(product: { status?: string }) {
 }
 ---
 <div class="product-catalog">
+  <div class="catalog-filter" data-catalog-filter hidden>
+    <label for="catalog-filter-query">Filter sounds by name, instrument or use</label>
+    <input id="catalog-filter-query" type="search" placeholder="Try Vital, drones or cinematic" autocomplete="off" />
+    <label for="catalog-filter-access">Price</label>
+    <select id="catalog-filter-access"><option value="all">All prices</option><option value="free">Free</option><option value="paid">Paid</option></select>
+    <p role="status" aria-live="polite" data-catalog-filter-status></p>
+  </div>
   {showCategoryNav && anchorCategories.length ? (
     <div class="catalog-anchor-links" aria-label="Catalog sections">
       {anchorCategories.map((category) => (
@@ -41,7 +48,7 @@ function ctaTrackingEvent(product: { status?: string }) {
     const categoryItems = products.filter((product) => product.category === category);
     const isBundle = category === "Bundle";
     return (
-      <section class:list={["catalog-group", category === "Legacy" && "catalog-group-legacy"]} id={categoryIds[category]}>
+      <section class:list={["catalog-group", category === "Legacy" && "catalog-group-legacy"]} id={categoryIds[category]} data-catalog-group>
         <CategoryHeading>{categoryLabels[category]}</CategoryHeading>
         {category === "Free" ? <p class="catalog-group-intro">Start with a free palette, then move to a full bank when the sound fits your session.</p> : null}
         {category === "Legacy" ? <p class="catalog-group-intro">Earlier releases kept for existing users and anyone looking for the original archive.</p> : null}
@@ -52,7 +59,7 @@ function ctaTrackingEvent(product: { status?: string }) {
             const fetchPriority = eagerImage ? "high" : "auto";
 
             return (
-              <li>
+              <li data-catalog-item data-catalog-access={item.status === "free" || item.category === "Free" || item.detailsUrl === "/sounds/abyss-pro-53-presets" ? "free" : item.status === "archive" ? "archive" : "paid"} data-catalog-search={[item.title, item.format, item.count, item.useCase, category, item.price || ""].join(" ").toLowerCase()}>
               <div class="product-card-stack">
                 <div class:list={["product-card", "product-card-static", isBundle && "product-card-bundle", category === "Legacy" && "product-card-legacy"]}>
                   {item.badge ? (
@@ -123,3 +130,43 @@ function ctaTrackingEvent(product: { status?: string }) {
     );
   })}
 </div>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-catalog-filter]").forEach((filter) => {
+    const catalog = filter.closest<HTMLElement>(".product-catalog");
+    const query = filter.querySelector<HTMLInputElement>("input");
+    const access = filter.querySelector<HTMLSelectElement>("select");
+    const status = filter.querySelector<HTMLElement>("[data-catalog-filter-status]");
+    if (!catalog || !query || !access || !status) return;
+    const groups = [...catalog.querySelectorAll<HTMLElement>("[data-catalog-group]")];
+    const update = () => {
+      const words = query.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      let total = 0;
+      for (const group of groups) {
+        let visible = 0;
+        for (const item of group.querySelectorAll<HTMLElement>("[data-catalog-item]")) {
+          const matches = words.every((word) => item.dataset.catalogSearch?.includes(word)) && (access.value === "all" || item.dataset.catalogAccess === access.value);
+          item.hidden = !matches;
+          if (matches) visible++;
+        }
+        group.hidden = visible === 0;
+        total += visible;
+      }
+      catalog.querySelectorAll<HTMLAnchorElement>(".catalog-anchor-links a").forEach((link) => {
+        const group = groups.find((candidate) => `#${candidate.id}` === link.getAttribute("href"));
+        link.hidden = Boolean(group?.hidden);
+      });
+      status.textContent = `${total} ${total === 1 ? "product" : "products"} shown.`;
+    };
+    filter.hidden = false;
+    query.addEventListener("input", update);
+    access.addEventListener("change", update);
+  });
+</script>
+
+<style>
+  .catalog-filter:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1.25rem 0; }
+  .catalog-filter input, .catalog-filter select { max-width: 100%; padding: .6rem; font: inherit; }
+  .catalog-filter p { flex-basis: 100%; margin: 0; }
+  [data-catalog-item][hidden], [data-catalog-group][hidden], .catalog-anchor-links a[hidden] { display: none; }
+</style>

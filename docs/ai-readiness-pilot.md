@@ -1,5 +1,9 @@
 # AI-readiness pilot
 
+## Catalog price verification
+
+On 2027-01-02, the public Gumroad price or minimum free price for 46 catalog-linked listings was compared with the site catalog. `src/data/price-verification.json` records that snapshot by product, amount, currency, and checkout URL. The catalog emits `price.verifiedAt` only while those values still match the record. A verification date describes a past observation, not a promise that the current checkout price is unchanged. Recheck Gumroad and update the individual record when a listing changes. Products without a verified store price have a null or absent date. The date does not verify compatibility, product contents, or delivery.
+
 ## Scope and evidence
 
 The pilot covers Ghostform, BurnShaper, Preset Mutator Free and Pro, Kreativ Kollection V2, the Legacy Loops Collection, and its five individual packs. Product pages and `/product-catalog.json` derive their shared product facts from the existing product records. Preset Mutator Pro has a separate record in `src/lib/product-facts.ts` because it does not yet have its own product page.

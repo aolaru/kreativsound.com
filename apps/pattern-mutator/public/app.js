@@ -300,6 +300,7 @@ function generate(action = "Generated") {
   state.pattern = tagNotes(createPattern(state.settings, state.harmony));
   state.selectedId = null; state.viewPage = 0;
   renderPattern(); describePattern(action);
+  window.__trackKreativEvent?.("pattern_mutator_generate");
   setStatus(action + ". Lock a dimension, then mutate what remains.", true);
 }
 function mutate() {
@@ -314,6 +315,7 @@ function mutate() {
   rememberPattern();
   state.pattern = candidate;
   state.selectedId = null;
+  window.__trackKreativEvent?.("pattern_mutator_mutate");
   refreshAfterEdit("Developed the current idea at " + amount + "%; locked dimensions are preserved.");
 }
 function regenerateBar() {
@@ -393,6 +395,7 @@ function downloadPatternFile(blob, name) {
 function downloadMidi() {
   const s = patternSettings();
   downloadPatternFile(new Blob([buildMidi(state.pattern, s)], { type: "audio/midi" }), patternFileName(s) + ".mid");
+  window.__trackKreativEvent?.("pattern_mutator_download_midi");
   elements.handoff.hidden = false;
   setStatus("MIDI downloaded with " + s.tempo + " BPM, 4/4, and the full " + s.bars + "-bar length.", true);
 }

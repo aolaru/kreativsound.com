@@ -107,6 +107,8 @@ function oneTypoApart(a, b) {
 }
 
 function scoreSearchEntry(entry, query) {
+  // Keep the older product URL indexed, while showing the current details page in results.
+  if (entry.url.replace(/\/$/, "") === "/sounds/preset-mutator") return -1;
   const title = searchAlias(normalizeQuery(entry.title));
   const description = normalizeQuery(entry.description);
   const type = normalizeQuery(entry.type);

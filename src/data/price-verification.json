@@ -1,0 +1,278 @@
+{
+  "burnshaper": {
+    "amount": 19.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/ks-burnshaper",
+    "verifiedAt": "2027-01-02"
+  },
+  "ghostform": {
+    "amount": 0,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/ks-ghostform",
+    "verifiedAt": "2027-01-02"
+  },
+  "kreativ-kollection-v2": {
+    "amount": 59.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/kreativ-kollection",
+    "verifiedAt": "2027-01-02"
+  },
+  "legacy-loops-collection": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/ooyvu",
+    "verifiedAt": "2027-01-02"
+  },
+  "acid-legacy": {
+    "amount": 3.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/zsrpeg",
+    "verifiedAt": "2027-01-02"
+  },
+  "circuit-legacy": {
+    "amount": 3.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/ggmvay",
+    "verifiedAt": "2027-01-02"
+  },
+  "pulse-legacy": {
+    "amount": 3.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/aenqyb",
+    "verifiedAt": "2027-01-02"
+  },
+  "rust-legacy": {
+    "amount": 3.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/cwefkn",
+    "verifiedAt": "2027-01-02"
+  },
+  "haze-legacy": {
+    "amount": 3.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/uuzafc",
+    "verifiedAt": "2027-01-02"
+  },
+  "brutus-imposcar-presets": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/brutus-imposcar-presets",
+    "verifiedAt": "2027-01-02"
+  },
+  "strange-signals-sylenth1-presets": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/strange-signals-sylenth1-presets",
+    "verifiedAt": "2027-01-02"
+  },
+  "brutus-lite-imposcar-presets": {
+    "amount": 0,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/brutus-lite-imposcar-presets",
+    "verifiedAt": "2027-01-02"
+  },
+  "strange-signals-lite-sylenth1-presets": {
+    "amount": 0,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/strange-signals-free-sylenth1-presets",
+    "verifiedAt": "2027-01-02"
+  },
+  "surgical-cz-surge-xt-presets": {
+    "amount": 0,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/surgical-cz-surge-xt-presets",
+    "verifiedAt": "2027-01-02"
+  },
+  "abyss-penumbra-prophet-5-v-presets": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/abyss-penumbra",
+    "verifiedAt": "2027-01-02"
+  },
+  "abyss-penumbra-lite-prophet-5-v-presets": {
+    "amount": 0,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/abyss-penumbra-lite",
+    "verifiedAt": "2027-01-02"
+  },
+  "obsidian-serum-2-presets": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/obsidian-serum-2-presets",
+    "verifiedAt": "2027-01-02"
+  },
+  "analog-drift-mini-v-presets": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/analog-drift-mini-v-presets",
+    "verifiedAt": "2027-01-02"
+  },
+  "obsidian-lite-serum-2-presets": {
+    "amount": 0,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/obsidian-lite-serum-2-presets",
+    "verifiedAt": "2027-01-02"
+  },
+  "analog-drift-lite-mini-v-presets": {
+    "amount": 0,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/analog-drift-lite-mini-v-presets",
+    "verifiedAt": "2027-01-02"
+  },
+  "callisto-drift-jup-8-v4-presets": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/callisto-drift-jup-8-v4-presets",
+    "verifiedAt": "2027-01-02"
+  },
+  "juno-nocturnes-jun-6-v-presets": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/juno-nocturnes",
+    "verifiedAt": "2027-01-02"
+  },
+  "operators-fm8-presets": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/operators-fm8-sounds",
+    "verifiedAt": "2027-01-02"
+  },
+  "black-arcology-pigments-presets": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/black-arcology-industrial-presets-for-pigments",
+    "verifiedAt": "2027-01-02"
+  },
+  "velvet-ruins-vital-presets": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/velvet-ruins-vital-synth-presets?layout=profile",
+    "verifiedAt": "2027-01-02"
+  },
+  "neolith-softube-models-presets": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/neolith-softube-models-presets?layout=profile",
+    "verifiedAt": "2027-01-02"
+  },
+  "bioforms-synplant-2-presets": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/bioforms-synplant-2-presets",
+    "verifiedAt": "2027-01-02"
+  },
+  "bioforms-lite-synplant-2-presets": {
+    "amount": 0,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/bioforms-lite-synplant-2-presets",
+    "verifiedAt": "2027-01-02"
+  },
+  "monolush-fabfilter-one-presets": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/monolush-fabfilter-one-presets?layout=profile",
+    "verifiedAt": "2027-01-02"
+  },
+  "dirty-model-moog-model-d-presets": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/dirty-model?layout=profile",
+    "verifiedAt": "2027-01-02"
+  },
+  "zephyr-animoog-z-presets": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/zephy-animoog-z-presets?layout=profile",
+    "verifiedAt": "2027-01-02"
+  },
+  "sfxs-2-sound-effects": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/sfxs-sound-effects-library?layout=profile",
+    "verifiedAt": "2027-01-02"
+  },
+  "noize-2-noise-textures": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/noize-oscillators?layout=profile",
+    "verifiedAt": "2027-01-02"
+  },
+  "enigma-2-cinematic-atmospheres": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/enigma?layout=profile",
+    "verifiedAt": "2027-01-02"
+  },
+  "bleeps-2-percussion-sounds": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/bleeps-sharp-percussion-drum-samples?layout=profile",
+    "verifiedAt": "2027-01-02"
+  },
+  "space-2-atmospheres-textures": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/space-inspired-atmospheres-textures?layout=profile",
+    "verifiedAt": "2027-01-02"
+  },
+  "tectonic-2-dark-subs-textures": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/tectonic-underground-textures?layout=profile",
+    "verifiedAt": "2027-01-02"
+  },
+  "horror-2-cinematic-textures": {
+    "amount": 9.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/horror-cinematic-scary-texture?layout=profile",
+    "verifiedAt": "2027-01-02"
+  },
+  "callisto-drift-lite-jup-8-v4-presets": {
+    "amount": 0,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/callisto-drift-lite-jup-8-v4-presets",
+    "verifiedAt": "2027-01-02"
+  },
+  "juno-nocturnes-lite-jun-6-v-presets": {
+    "amount": 0,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/juno-nocturnes-lite",
+    "verifiedAt": "2027-01-02"
+  },
+  "operators-lite-fm8-presets": {
+    "amount": 0,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/operators-lite-free-fm8-presets",
+    "verifiedAt": "2027-01-02"
+  },
+  "velvet-ruins-lite-vital-presets": {
+    "amount": 0,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/velvet-ruins-demo-presets-for-vital?layout=profile",
+    "verifiedAt": "2027-01-02"
+  },
+  "black-arcology-lite-pigments-presets": {
+    "amount": 0,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/black-arcology-lite",
+    "verifiedAt": "2027-01-02"
+  },
+  "abyss-pro-53-presets": {
+    "amount": 0,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/abyss-dark-ambient-presets-for-pro-53?layout=profile",
+    "verifiedAt": "2027-01-02"
+  },
+  "daft-plasticz-presets": {
+    "amount": 0,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/daft-free-plasticz-presets?layout=profile",
+    "verifiedAt": "2027-01-02"
+  },
+  "preset-mutator-pro": {
+    "amount": 19.95,
+    "currency": "USD",
+    "checkoutUrl": "https://kreativ.gumroad.com/l/preset-mutator",
+    "verifiedAt": "2027-01-02"
+  }
+}

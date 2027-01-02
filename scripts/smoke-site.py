@@ -85,6 +85,12 @@ def main() -> int:
         for slug in ("pattern-mutator", "wave-mutator", "song-mutator", "kreativ-sound-companion"):
             if slug not in catalog_products:
                 errors.append(f"product catalog: missing {slug}")
+            elif not catalog_products[slug].get("image"):
+                errors.append(f"product catalog: missing {slug} image")
+        if catalog_products.get("burnshaper", {}).get("price", {}).get("verifiedAt") != "2027-01-02":
+            errors.append("product catalog: missing BurnShaper price verification date")
+        if not catalog_products.get("preset-mutator-pro", {}).get("image"):
+            errors.append("product catalog: missing Preset Mutator Pro image")
         if catalog_products.get("abyss-pro-53-presets", {}).get("price", {}).get("amount") != 0:
             errors.append("product catalog: ABYSS should be free")
         if len(catalog_products.get("legacy-loops-collection", {}).get("demoUrls", [])) != 5:

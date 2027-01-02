@@ -21,11 +21,29 @@ const playerUrl = validUrl && `https://w.soundcloud.com/player/?${new URLSearchP
 {validUrl && (
   <section class="product-landing-demo soundcloud-demo" aria-label={`${productName} sound examples`}>
     <h2>Hear individual sounds</h2>
-    <iframe src={playerUrl} title={`${productName} SoundCloud player`} loading="lazy" referrerpolicy="no-referrer" width="100%" height={validUrl.includes("/sets/") ? 300 : 166}></iframe>
+    <button type="button" class="soundcloud-load" data-soundcloud-url={playerUrl} data-soundcloud-title={`${productName} SoundCloud player`} data-soundcloud-height={validUrl.includes("/sets/") ? "300" : "166"}>Load SoundCloud player</button>
+    <p>SoundCloud connects when you load the player.</p>
     <p><a href={validUrl} target="_blank" rel="noopener noreferrer">Listen on SoundCloud</a></p>
   </section>
 )}
 
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-soundcloud-url]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const iframe = document.createElement("iframe");
+      iframe.src = button.dataset.soundcloudUrl || "";
+      iframe.title = button.dataset.soundcloudTitle || "SoundCloud player";
+      iframe.width = "100%";
+      iframe.height = button.dataset.soundcloudHeight || "166";
+      iframe.referrerPolicy = "no-referrer";
+      iframe.tabIndex = -1;
+      button.replaceWith(iframe);
+      iframe.focus();
+    });
+  });
+</script>
+
 <style>
   .soundcloud-demo iframe { display: block; max-width: 100%; border: 0; }
+  .soundcloud-load { cursor: pointer; }
 </style>

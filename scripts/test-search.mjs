@@ -36,6 +36,8 @@ const collectionResults = await vm.runInContext('getRankedResults("kreativ kolle
 assert.equal(collectionResults[0].url, "/sounds/kreativ-kollection-v2", "The current bundle should rank ahead of its historical announcement");
 const aliasResults = await vm.runInContext('getRankedResults("kreativ collection")', ranked.context);
 assert.equal(aliasResults[0].url, "/sounds/kreativ-kollection-v2");
+const synthResults = await vm.runInContext('getRankedResults("surge xt")', ranked.context);
+assert(!synthResults.some((entry) => entry.url === "/sounds/preset-mutator"), "Prefer the current product details to the older duplicate");
 const typoResults = await vm.runInContext('getRankedResults("obsidan")', ranked.context);
 assert(typoResults.some((entry) => entry.title === "OBSIDIAN"), "One-character misspellings should find OBSIDIAN");
 const archiveResults = await vm.runInContext('getRankedResults("kreativ kollection v1")', ranked.context);

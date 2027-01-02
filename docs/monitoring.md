@@ -1,5 +1,9 @@
 # Monitoring
 
+## Local test traffic
+
+The consent-aware analytics helper does not load providers or send custom events on `localhost`, `*.localhost`, `127.0.0.1`, or IPv6 loopback. Existing historical events remain in analytics. Other development hosts and a live-site visit referred from a local page can still appear in reports; use report filters when reviewing them.
+
 ## Uptime
 
 The steps below are recommendations, not confirmation that monitoring is currently configured. Verify the active provider and alert recipients in its dashboard.

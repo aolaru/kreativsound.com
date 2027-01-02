@@ -31,6 +31,7 @@ export const pilotProducts = productPages.filter((product) => pilotProductSlugs.
 export const presetMutatorPro = {
   id: "preset-mutator-pro",
   name: "Preset Mutator Pro",
+  image: "https://kreativsound.com/assets/thumbs/preset-mutator.webp",
   description: "Lock synth components, compare 32 variations and export your favorites for Vital, Serum 2, Arturia Pigments and Surge XT.",
   url: "https://kreativsound.com/tools/preset-mutator/",
   type: "Browser sound-design tool",

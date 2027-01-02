@@ -42,7 +42,7 @@ const analyticsEnabled = import.meta.env.PUBLIC_DISABLE_ANALYTICS !== "true";
       })();
     </script>
     <link rel="canonical" href={canonical} />
-    <link rel="alternate" type="application/json" href="/product-catalog.json" title="Kreativ Sound pilot product catalog" />
+    <link rel="alternate" type="application/json" href="/product-catalog.json" title="Kreativ Sound product catalog" />
     <meta property="og:site_name" content="Kreativ Sound" />
     <meta property="og:type" content={ogType} />
     <meta property="og:title" content={title} />
@@ -61,7 +61,7 @@ const analyticsEnabled = import.meta.env.PUBLIC_DISABLE_ANALYTICS !== "true";
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    {analyticsEnabled ? <script is:inline defer src="/kreativ-analytics.js?v=20261011"></script> : null}
+    {analyticsEnabled ? <script is:inline defer src="/kreativ-analytics.js?v=20270102"></script> : null}
     <slot name="head" />
   </head>
   <body class={bodyClass}>
@@ -87,7 +87,7 @@ const analyticsEnabled = import.meta.env.PUBLIC_DISABLE_ANALYTICS !== "true";
         <a href="/privacy/">Privacy details</a>
       </div>
     </section>
-    <script is:inline src="/site.js?v=20261121"></script>
+    <script is:inline src="/site.js?v=20270102"></script>
     {scripts.map((src) => <script is:inline src={src}></script>)}
   </body>
 </html>

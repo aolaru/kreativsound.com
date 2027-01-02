@@ -1069,6 +1069,7 @@ async function importFiles(fileList, run) {
       state.nextId += 1;
       state.files.push(sampleFile);
       loadedCount += 1;
+      window.__trackKreativEvent?.("wave_mutator_source_loaded");
 
       if (!state.selectedId) {
         state.selectedId = sampleFile.id;
@@ -2914,6 +2915,7 @@ async function applyProcessingPreview() {
     file.waveformCache.processed = null;
     state.previewMode = "cleaned";
     state.playbackOffset = 0;
+    window.__trackKreativEvent?.("wave_mutator_preview");
     setStatus("Processing preview updated. Export will use these cleanup settings.", "success");
   } catch (error) {
     console.error(error);
@@ -3541,6 +3543,7 @@ async function exportMp3Montage() {
     const montageSettings = getMontageSettings();
     const fileName = makeMontageFileName(exportSettings);
     downloadBlob(mp3Blob, fileName);
+    window.__trackKreativEvent?.("wave_mutator_download_mp3");
 
     setBatchProgress(`Exported ${fileName}`, 100, "Done");
     state.montageOutput = {
@@ -3587,6 +3590,7 @@ async function exportSelectedFile() {
     const blob = encodeWav(exportBuffer, exportSettings);
     const fileName = makeExportFileName(file.name, 1, exportSettings);
     downloadBlob(blob, fileName);
+    window.__trackKreativEvent?.("wave_mutator_download_wav");
 
     setBatchProgress(`Exported ${fileName}`, 100, "Done");
     setStatus(`Exported ${fileName}.`, "success");
@@ -3703,6 +3707,7 @@ async function exportAllAsZip(queueFiles = getSelectedExportFiles(), isRetry = f
     const zipBlob = await createZip(zipEntries);
     const zipName = `${exportSettings.packName}${isRetry ? "_retry" : ""}.zip`;
     downloadBlob(zipBlob, zipName);
+    window.__trackKreativEvent?.("wave_mutator_download_zip");
     state.zipResult = { requestedCount: queueFiles.length, exportedCount, failures, fileName: zipName };
     setBatchProgress(`Exported ${zipName}`, 100, failures.length ? `${exportedCount}/${queueFiles.length} exported; ${failures.length} failed` : "Done");
     setStatus(failures.length

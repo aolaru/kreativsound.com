@@ -9,7 +9,7 @@ const normalizePresetUrl = read("public/preset-mutator-url.js");
 const siteConsent = read("public/site.js").split('const consentPanel = document.querySelector("[data-privacy-consent]");')[1]
   .split('document.querySelectorAll("[data-track]")')[0];
 
-function browser({ consent = null, idle = true, cookieOnly = false, sitePanel = true } = {}) {
+function browser({ consent = null, idle = true, cookieOnly = false, sitePanel = true, hostname = "kreativsound.com" } = {}) {
   const values = new Map(consent ? [["kreativ-analytics-consent", consent]] : []);
   const callbacks = new Map();
   const listeners = new Map();
@@ -48,7 +48,7 @@ function browser({ consent = null, idle = true, cookieOnly = false, sitePanel = 
     body: { appendChild(node) { inserted.push(node); } }
   };
   const window = {
-    location: { protocol: "https:", reload: () => reloads++ },
+    location: { protocol: "https:", hostname, reload: () => reloads++ },
     setTimeout: (callback) => { const id = nextId++; callbacks.set(id, callback); return id; },
     clearTimeout: (id) => callbacks.delete(id),
     addEventListener: (name, callback) => listeners.set(name, callback)
@@ -118,6 +118,14 @@ for (const idle of [true, false]) {
   }
 }
 
+for (const hostname of ["localhost", "127.0.0.1", "[::1]", "preview.localhost"]) {
+  const local = browser({ consent: "accepted", hostname });
+  local.window.__trackKreativEvent("local_test");
+  local.window.__loadKreativAnalytics();
+  local.flush();
+  assert.equal(local.scripts().length, 0, `${hostname}: local previews must not load analytics`);
+  assert.equal(local.window["ga-disable-G-QRTJS1KZD9"], true);
+}
 for (const consent of [null, "declined"]) {
   const declined = browser({ consent });
   declined.window.__trackKreativEvent("blocked");
@@ -168,6 +176,19 @@ for (const app of ["preset-mutator", "preset-mutator-pro"]) {
     const source = read(`apps/${app}/public/${mode}app.js`);
     assert(!source.includes('window.gtag("event"'), `${app}/${mode}: events must use the consent-aware helper`);
     assert(source.includes("window.__trackKreativEvent?."));
+  }
+}
+for (const [page, source, prefix] of [
+  ["apps/pattern-mutator/public/index.html", "apps/pattern-mutator/public/app.js", "pattern_mutator_"],
+  ["apps/wave-mutator/public/index.html", "apps/wave-mutator/public/app.js", "wave_mutator_"],
+  ["apps/wave-mutator/public/song-mutator/index.html", "apps/wave-mutator/public/song-mutator/prototype.js", "song_mutator_"]
+]) {
+  assert(read(page).includes('/kreativ-analytics.js'), `${page}: consent-aware analytics must load`);
+  const calls = [...read(source).matchAll(/window\.__trackKreativEvent\?\.\(([^;]+)\);/g)];
+  assert(calls.length > 0, `${source}: usage events must be present`);
+  for (const [, args] of calls) {
+    assert(!args.includes(','), `${source}: usage events must not include payloads`);
+    assert(args.includes(prefix), `${source}: events must use the tool prefix`);
   }
 }
 for (const pathname of ["/", "/tools/preset-mutator/", "/other/index.html", "/preset-mutator/assets/index.html", "/preset-mutator-pro/engine/common.js"]) {

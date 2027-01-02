@@ -342,6 +342,7 @@ async function loadFile(file) {
     if (decoded.duration > MAX_DURATION) throw new Error("This prototype supports tracks up to 10 minutes.");
     stop();
     song.source = decoded;
+    window.__trackKreativEvent?.("song_mutator_source_loaded");
     song.sourceIdentity = identity;
     song.fileName = file.name;
     song.result = null;
@@ -496,6 +497,7 @@ async function render(kind = "full") {
       report(`Variation ready.${result.gain < 1 ? ` Peak protection reduced output by ${(20 * Math.log10(result.gain)).toFixed(1)} dB.` : ""} Full-track playback uses the 24-bit WAV audio.`, "success");
     }
     song.mode = "mutated";
+    window.__trackKreativEvent?.(section ? "song_mutator_preview" : "song_mutator_render");
     refreshLevelMatch();
   } catch (error) {
     console.error(error);
@@ -535,6 +537,7 @@ async function exportSong() {
       if (buffer.length === source.length) buffer = song.result;
     }
     downloadSongFile(encodeSongWav(buffer), name);
+    window.__trackKreativEvent?.("song_mutator_download_wav");
     ui.handoff.hidden = false;
     const addedSeconds = (buffer.length - source.length) / source.sampleRate;
     exportStatus(extendTail

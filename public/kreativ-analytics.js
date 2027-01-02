@@ -4,6 +4,11 @@
   const pendingEvents = [];
   let scheduledLoad = null;
 
+  function isLocalPreview() {
+    const host = window.location.hostname || "";
+    return host === "localhost" || host.endsWith(".localhost") || host === "127.0.0.1" || host === "[::1]" || host === "::1";
+  }
+
   function getConsent() {
     try {
       const stored = localStorage.getItem(consentKey);
@@ -32,7 +37,7 @@
   function loadAnalytics() {
     scheduledLoad = null;
     // Consent can change while an idle callback or timer is waiting.
-    if (getConsent() !== "accepted" || window.__kreativAnalyticsLoaded) return;
+    if (isLocalPreview() || getConsent() !== "accepted" || window.__kreativAnalyticsLoaded) return;
 
     window.__kreativAnalyticsLoaded = true;
     window[`ga-disable-${measurementId}`] = false;
@@ -60,7 +65,7 @@
   }
 
   function scheduleAnalytics() {
-    if (getConsent() !== "accepted" || window.__kreativAnalyticsLoaded || scheduledLoad) return;
+    if (isLocalPreview() || getConsent() !== "accepted" || window.__kreativAnalyticsLoaded || scheduledLoad) return;
     if ("requestIdleCallback" in window) {
       scheduledLoad = { type: "idle", id: window.requestIdleCallback(loadAnalytics, { timeout: 2500 }) };
     } else {
@@ -149,7 +154,7 @@
   }
 
   window.__trackKreativEvent = (name, parameters = {}) => {
-    if (!name || getConsent() !== "accepted") return;
+    if (!name || isLocalPreview() || getConsent() !== "accepted") return;
     if (window.__kreativAnalyticsLoaded && typeof window.gtag === "function") {
       window.gtag("event", name, parameters);
       return;
@@ -159,7 +164,7 @@
   window.__loadKreativAnalytics = scheduleAnalytics;
   window.__stopKreativAnalytics = stopAnalytics;
   window.__showKreativAnalyticsSettings = () => mountConsentPanel(true);
-  window[`ga-disable-${measurementId}`] = getConsent() !== "accepted";
+  window[`ga-disable-${measurementId}`] = isLocalPreview() || getConsent() !== "accepted";
 
   function reconcileConsent() {
     if (getConsent() === "accepted") scheduleAnalytics();

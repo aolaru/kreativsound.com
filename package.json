@@ -14,7 +14,7 @@
     "build": "astro build",
     "postbuild": "node scripts/normalize-static-routes.mjs && npm run sitemap",
     "preview": "astro preview",
-    "check": "npm run check:products && npm run check:analytics && npm run check:preset-mutator && npm run check:preset-mutator-pro && npm run check:pattern-mutator && npm run check:wave-mutator && npm run check:wave-mutator-pro && npm run check:tool-releases && npm run build && npm run check:search && npm run check:archive && npm run check:links && npm run check:metadata && npm run sitemap:check",
+    "check": "npm run check:svg && npm run check:products && npm run check:analytics && npm run check:preset-mutator && npm run check:preset-mutator-pro && npm run check:pattern-mutator && npm run check:wave-mutator && npm run check:wave-mutator-pro && npm run check:tool-releases && npm run build && npm run check:search && npm run check:archive && npm run check:links && npm run check:metadata && npm run sitemap:check",
     "check:products": "node scripts/check-product-data.mjs",
     "check:analytics": "node scripts/check-analytics-consent.mjs",
     "check:pattern-mutator": "node scripts/check-pattern-mutator.mjs",
@@ -34,7 +34,8 @@
     "sitemap": "node scripts/generate-sitemap.mjs",
     "sitemap:check": "node scripts/generate-sitemap.mjs --check",
     "release:check": "bash scripts/release-gate.sh",
-    "check:archive": "node scripts/check-historical-archive.mjs"
+    "check:archive": "node scripts/check-historical-archive.mjs",
+    "check:svg": "node scripts/check-svg-optimization.mjs"
   },
   "repository": {
     "type": "git",
@@ -59,6 +60,7 @@
     "node": ">=22.23.4"
   },
   "overrides": {
-    "css-what": "8.1.0"
+    "css-what": "8.1.0",
+    "css-select": "^7.0.0"
   }
 }

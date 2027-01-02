@@ -4,6 +4,6 @@ Product pages can offer an optional SoundCloud track or playlist alongside the e
 
 Set `soundCloudUrl` on an entry in `src/lib/products.ts` to its confirmed public canonical SoundCloud track or playlist URL (without query parameters). Remove the field to hide the player. The player validates the URL shape but cannot confirm the item is available or public.
 
-The player loads automatically, with browser lazy loading, and does not autoplay. A direct link remains available if the embed is unavailable. Loading the player connects to SoundCloud; the privacy page describes that connection. Check the playlist, its tracks and their visibility in SoundCloud before adding a URL, and review the site build and pages before deployment.
+The player loads only after the visitor chooses to load it and does not autoplay. A direct link remains available if the embed is unavailable. Loading the player connects to SoundCloud; the privacy page describes that connection. Check the playlist, its tracks and their visibility in SoundCloud before adding a URL, and review the site build and pages before deployment.
 
 The earlier SoundCloud preparation worktree contains the catalogue inventory and upload workflow in `SOUNDCLOUD-CATALOGUE.md`, `SOUNDCLOUD-PLAYLISTS.md` and `SOUNDCLOUD.md`.
