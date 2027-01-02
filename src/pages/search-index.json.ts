@@ -115,7 +115,7 @@ const staticEntries: SearchEntry[] = [
     description: "A concise public record of Preset Mutator Pro improvements, fixes, and release versions."
   },
   {
-    title: "Preset Mutator Free Product Details",
+    title: "Preset Mutator Product Details",
     url: "/tools/preset-mutator/",
     type: "Tool",
     thumbnail: "/preset-mutator/preset-mutator-mark.svg",

@@ -100,8 +100,6 @@ def main() -> int:
             if item:
                 page = fetch_html(base_url + urlparse(item["url"]).path)
                 require(page, "At a glance", slug, errors)
-        require(fetch_html(base_url + "/tools/preset-mutator/"), "At a glance", "Preset Mutator product page", errors)
-
         # Test directory-style product URLs against the deployed artifact, not
         # Astro's more permissive dev routing. This catches missing index files
         # that cause GitHub Pages to return 404 for a trailing slash.
@@ -147,7 +145,7 @@ def main() -> int:
             "/tools/pattern-mutator/": ["Pattern Mutator Free", "Generate. Lock. Mutate.", "Set the musical boundaries", "Download MIDI", "Selected velocity"],
             "/tools/pattern-mutator/changelog/": ["Pattern Mutator Free", "Changelog", "Current release", f"v{pattern_mutator['version']}", "Back to Pattern Mutator Free"],
             "/tools/wave-mutator/changelog/": ["Wave Mutator Free", "Changelog", "Current beta release", f"v{wave_mutator['version']}", "Current beta limits"],
-            "/tools/preset-mutator/": ["Preset Mutator Free", "Free + Pro", "Open Preset Mutator Pro", "Get Pro for $19.95", "Free vs Pro", "Presets per run", "Up to 32", "A mixed set or 9 directions", "Stay close, Explore, or Reimagine", "Optional diagnostic reports are created locally for support.", "Supported synths", "Activate Pro", "Gumroad license-key verification", "earlier signed Pro tokens still work"],
+            "/tools/preset-mutator/": ["Preset Mutator Free", "Free + Pro", "Open Preset Mutator Pro", "Get Pro for $19.95", "Free vs Pro", "Presets per run", "Up to 32", "Mixed set or 9 directions", "Stay close, Explore, or Reimagine", "Optional diagnostic reports are created locally for support.", "Supported synths", "Activate Pro", "Gumroad license-key verification", "Earlier signed Pro tokens still work"],
             "/sounds/preset-mutator": ["Serum 2", "Arturia Pigments", "Supported synths", "Activate Pro", "Gumroad license-key verification"],
             "/learn/": ["Sounds", "Practical guides now live with Updates.", "Browse practical guides", "Search guides"],
             "/music/": ["Music", "Olaru", "Memories", "bandcamp.com/EmbeddedPlayer/album=3005188030"],
@@ -308,6 +306,17 @@ def main() -> int:
                 for edition in (preset_mutator_free, preset_mutator_pro):
                     require(dom, f'href="{edition["changelog"]}"', route, errors)
                     require(dom, f'{edition["name"]} v{edition["version"]} changelog', route, errors)
+            if route == "/tools/preset-mutator/":
+                for mode, target in (("scratch", "/preset-mutator/"), ("preset", "/preset-mutator/mutate/"), ("audio", "/preset-mutator/audio/")):
+                    image = f"/assets/preset-product/{mode}.webp"
+                    require(dom, f'src="{image}"', route, errors)
+                    require(dom, f'href="{target}"', route, errors)
+                    if not (DIST / image.lstrip("/")).is_file():
+                        errors.append(f"{route}: missing screenshot {image}")
+                for synth, extension in (("Vital", ".vital"), ("Serum 2", ".SerumPreset"), ("Arturia Pigments", ".pgtx"), ("Surge XT", ".fxp")):
+                    if not re.search(rf'<li\b[^>]*>\s*{re.escape(synth)}\s*<code\b[^>]*>{re.escape(extension)}</code>\s*</li>', dom):
+                        errors.append(f"{route}: missing supported format for {synth}")
+            if route == "/sounds/preset-mutator":
                 for synth in ("Vital", "Serum 2", "Arturia Pigments", "Surge XT"):
                     row = re.search(rf'<tr\b[^>]*>\s*<th\b[^>]*>{synth}[\s\S]*?</tr>', dom)
                     if not row or re.findall(r'<td\b[^>]*>\s*(Stable)\s*</td>', row.group()) != ["Stable", "Stable"]:

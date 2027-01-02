@@ -1,13 +1,37 @@
 ---
 import BaseLayout from "../../../layouts/BaseLayout.astro";
-import PresetMutatorDetails from "../../../components/PresetMutatorDetails.astro";
-import ProductAtAGlance from "../../../components/ProductAtAGlance.astro";
-import { productPages } from "../../../lib/product-pages";
+import { presetMutatorFormats } from "../../../lib/preset-mutator-support";
 import { presetMutatorPro } from "../../../lib/product-facts";
 import releases from "../../../data/tool-releases.json";
 
 const appUrl = "/preset-mutator/";
-const product = productPages.find((item) => item.slug === "preset-mutator")!;
+const editions = [releases.presetMutatorFree, releases.presetMutatorPro];
+const modes = [
+  {
+    name: "Scratch",
+    image: "scratch",
+    href: appUrl,
+    description: "Choose a synth, mood, and character to build a new patch.",
+    alt: "Scratch mode with Vital, Pad / Atmosphere, and Warm / melodic selected",
+    imageHeight: 466,
+  },
+  {
+    name: "Preset",
+    image: "preset",
+    imageHeight: 504,
+    href: appUrl + "mutate/",
+    description: "Load a native preset and explore variations of its sound.",
+    alt: "Preset mode showing a loaded example preset and its source details",
+  },
+  {
+    name: "Audio",
+    image: "audio",
+    imageHeight: 488,
+    href: appUrl + "audio/",
+    description: "Select a sound from an audio clip and use it to shape a preset.",
+    alt: "Audio mode showing the waveform and analysis passage of the example sound",
+  },
+];
 const softwareSchema = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
@@ -31,7 +55,7 @@ const softwareSchema = {
 };
 ---
 <BaseLayout
-  title="Preset Mutator Free | Kreativ Sound"
+  title="Preset Mutator · Free and Pro | Kreativ Sound"
   description="Preset Mutator Free creates Vital, Serum 2, Arturia Pigments, and Surge XT preset starts from scratch ideas, existing presets, or short audio sources."
   canonical="https://kreativsound.com/tools/preset-mutator/"
   activeNav="tools"
@@ -39,97 +63,44 @@ const softwareSchema = {
 >
   <script type="application/ld+json" set:html={JSON.stringify(softwareSchema)} />
   <article class="card page-main product-page product-page-modern tools-page preset-mutator-sales-page">
-    <section class="product-hero preset-mutator-sales-hero">
-      <div class="product-hero-copy">
-        <p class="product-kicker">Browser tool · v{releases.presetMutatorFree.version}</p>
-        <h1 class="page-title">Preset Mutator Free</h1>
-        <p class="page-lead">Start with a sound idea, a preset you like or a few seconds of audio. Create three variations for Vital, Serum 2, Arturia Pigments or Surge XT.</p>
-        <a class="listen-link" href="/tools/preset-mutator/listen/">▶ Hear all nine Pro directions in all three modes</a>
-        <p class="product-summary">Shape the tone, motion and attack, then download the presets and play them in your synth. Save the settings to pick up where you left off.</p>
-        <div class="product-specs-inline" aria-label="Preset Mutator Free summary">
-          <div class="product-spec-inline">
-            <span class="product-spec-label">Stable formats</span>
-            <span class="product-spec-value">Vital, Serum 2, Pigments, Surge XT</span>
-          </div>
-          <div class="product-spec-inline">
-            <span class="product-spec-label">Access</span>
-            <span class="product-spec-value">Free + Pro</span>
-          </div>
-          <div class="product-spec-inline">
-            <span class="product-spec-label">Modes</span>
-            <span class="product-spec-value">Scratch, Preset, Audio</span>
-          </div>
-        </div>
-        <p class="product-trust-line">Runs locally in your browser. No AI preset generation. No uploads. Pro favorites stay in your browser.</p>
+    <header class="preset-intro">
+      <div>
+        <a class="preset-back" href="/tools/">← Mutator Suite</a>
+        <h1 class="page-title">Preset Mutator</h1>
+        <p class="page-lead">Create native synth presets from a sound idea, an existing patch, or an audio clip.</p>
+        <p class="preset-trust">Free + Pro · v{releases.presetMutatorFree.version} · Runs locally in your browser</p>
       </div>
-
-      <div class="product-hero-media preset-mutator-sales-card">
-        <div class="preset-mutator-mark-frame">
-          <img src="/preset-mutator/preset-mutator-mark.svg" width="220" height="220" alt="Preset Mutator Free mark" />
-        </div>
-        <div class="product-media-actions">
-          <a class="button primary" href={appUrl}>
-            <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-            Open Preset Mutator Free
-          </a>
-          <a class="button secondary" href="/preset-mutator-pro/">
-            <i class="fa-solid fa-unlock-keyhole" aria-hidden="true"></i>
-            Open Preset Mutator Pro
-          </a>
-          <a class="button secondary" href="https://kreativ.gumroad.com/l/preset-mutator" target="_blank" rel="noopener noreferrer">
-            <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
-            Get Pro for ${presetMutatorPro.price.amount}
-          </a>
-        </div>
-        <p class="product-value-line">Explore three sounds for free. With Pro, lock the parts you love, compare 32 variations and export your favorites.</p>
+      <img class="preset-brand" src="/preset-mutator/preset-mutator-mark.svg" width="96" height="96" alt="" />
+      <div class="preset-actions">
+        <a class="button primary" href={appUrl}>Open Preset Mutator Free</a>
+        <a class="button secondary" href="/tools/preset-mutator/listen/">Hear the examples</a>
+        <a class="text-action" href="#preset-mutator-compare-title">Compare Free and Pro</a>
       </div>
-    </section>
+    </header>
 
-    <ProductAtAGlance product={product} />
-
-    <section class="product-proof-strip preset-mutator-proof" aria-label="Preset Mutator Free trust points">
-      <article>
-        <i class="fa-solid fa-laptop-code" aria-hidden="true"></i>
-        <p>Processing happens in the browser, so source material does not need to be uploaded.</p>
-      </article>
-      <article>
-        <i class="fa-solid fa-ban" aria-hidden="true"></i>
-        <p>Preset Mutator uses sound design rules and curated starting patches. No generative AI is involved.</p>
-      </article>
-      <article>
-        <i class="fa-solid fa-download" aria-hidden="true"></i>
-        <p>Download three individual presets with Free. With Pro, export your favorites or all 32 variations in a ZIP.</p>
-      </article>
-    </section>
-
-    <section class="product-story-grid preset-mutator-mode-grid">
-      <article class="product-panel product-panel-modern product-panel-accent">
-        <p class="product-section-kicker">Default</p>
-        <h2>From Scratch</h2>
-        <p>Choose intent, mood, register, and shape controls to generate a quick playable idea without a source file.</p>
-      </article>
-      <article class="product-panel product-panel-modern">
-        <p class="product-section-kicker">Preset source</p>
-        <h2>Mutate Preset</h2>
-        <p>Load a .vital, .SerumPreset, .pgtx or Surge XT .fxp file and create variations of the original sound.</p>
-      </article>
-      <article class="product-panel product-panel-modern">
-        <p class="product-section-kicker">Audio source</p>
-        <h2>Audio to Preset</h2>
-        <p>Loop a passage and use its tone and dynamics to shape your presets. Try a sustained note, a drone or a single drum hit.</p>
-      </article>
-      <article class="product-panel product-panel-modern product-panel-accent">
-        <p class="product-section-kicker">Formats</p>
-        <h2>Four stable formats</h2>
-        <p>Export native Vital, Serum 2, Arturia Pigments, and Surge XT presets in all three modes with Free or Pro.</p>
-      </article>
+    <section class="preset-modes" aria-label="Preset Mutator modes">
+      {modes.map((mode) => (
+        <a class="preset-mode" href={mode.href}>
+          <img
+            src={`/assets/preset-product/${mode.image}.webp`}
+            width="900"
+            height={mode.imageHeight}
+            alt={mode.alt}
+            decoding="async"
+          />
+          <div class="mode-copy">
+            <h2>{mode.name}</h2>
+            <p>{mode.description}</p>
+            <span class="mode-open">Open {mode.name} →</span>
+          </div>
+        </a>
+      ))}
     </section>
 
     <section class="preset-edition-compare" aria-labelledby="preset-mutator-compare-title">
       <header class="edition-intro">
         <h2 id="preset-mutator-compare-title">Free vs Pro</h2>
-        <p>Start from scratch, a preset or an audio clip. Both editions export native presets for Vital, Serum 2, Pigments and Surge XT.</p>
-        <a class="listen-link" href="/tools/preset-mutator/listen/">▶ Compare sounds in the listening room</a>
+        <p>All three modes and four synth formats are available in both editions.</p>
       </header>
 
       <table class="edition-table" role="table" aria-labelledby="preset-mutator-compare-title">
@@ -155,12 +126,12 @@ const softwareSchema = {
             <td class="edition-pro" role="cell"><strong>Up to 32</strong><span aria-hidden="true"> presets per run</span></td>
           </tr>
           {[
-            ["Sound direction", "A mixed set", "A mixed set or 9 directions, including Warmer and Wider"],
-            ["Variation range", "Adjust intensity", "Adjust intensity and choose Stay close, Explore, or Reimagine"],
-            ["Keep parts unchanged", "No component locks", "Lock oscillators, envelopes, filters or effects"],
-            ["Save and reopen", "Save variation settings", "Save batch settings, locks and your shortlist"],
-            ["Compare and collect", "Keep downloaded files", "Compare settings, undo batches and organize local favorites"],
-            ["Downloads", "Individual presets", "Individual presets or a ZIP of your picks or the full batch"],
+            ["Sound direction", "Mixed set", "Mixed set or 9 directions"],
+            ["Variation range", "Intensity control", "Intensity plus Stay close, Explore, or Reimagine"],
+            ["Component locks", "—", "Oscillators, envelopes, filters and effects"],
+            ["Save and reopen", "Variation settings", "Batch settings, locks and shortlist"],
+            ["Mutation Studio", "—", "Compare, undo and save local favorites"],
+            ["Downloads", "Individual presets", "Individual presets and ZIP bundles"],
           ].map(([label, free, pro]) => (
             <tr role="row">
               <th scope="row" role="rowheader">{label}</th>
@@ -177,53 +148,188 @@ const softwareSchema = {
           <p>Continue in Pro with your source, settings and a copy of one result.</p>
         </div>
         <div class="edition-pro">
-          <a class="button primary" href={presetMutatorPro.checkoutUrl} target="_blank" rel="noopener noreferrer">Get Pro</a>
-          <p>Activate with your Gumroad license key. <a href="/preset-mutator-pro/">Already own Pro?</a></p>
+          <a class="button primary" href={presetMutatorPro.checkoutUrl} aria-label={`Get Pro for $${presetMutatorPro.price.amount}`} target="_blank" rel="noopener noreferrer">Get Pro</a>
+          <p>Activate with your Gumroad license key. <a href="/preset-mutator-pro/">Open Preset Mutator Pro</a></p>
         </div>
       </div>
     </section>
 
-    <section class="product-landing-section">
-      <h2>Hear two Kreativ Sound patches in Surge XT</h2>
-      <p>Compare recorded variations of a pad and a pluck. Try locks and shortlisting on example batches without a license.</p>
-      <p>Your own presets and audio stay in your browser. No generative AI. Optional diagnostic reports are created locally for support.</p>
-      <a class="button secondary" href="/preset-mutator/#demo">Try Pro demo</a>
-    </section>
-
-    <PresetMutatorDetails />
-
-    <section class="product-cta-strip">
-      <div class="product-cta-copy">
-        <p class="product-section-kicker">Release focus</p>
-        <p class="product-cta-line">Activate Pro once to use locks, shortlists and ZIP export in Scratch, Preset and Audio.</p>
+    <section class="preset-support" aria-label="Formats and support">
+      <div>
+        <h2 id="preset-mutator-formats-title">Supported synths</h2>
+        <ul class="preset-formats">
+          {presetMutatorFormats.map((format) => (
+            <li>{format.synth} <code>{format.extension}</code></li>
+          ))}
+        </ul>
+        <p>Keep your source and <code>.mutator.json</code> file to recreate a variation.</p>
       </div>
-      <div class="product-actions">
-        <a class="button primary" href={appUrl}>
-          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-          Open Preset Mutator Free
-        </a>
-        <a class="button secondary" href="/preset-mutator-pro/">
-          <i class="fa-solid fa-unlock-keyhole" aria-hidden="true"></i>
-          Open Preset Mutator Pro
-        </a>
-        <a class="button secondary" href="https://kreativ.gumroad.com/l/preset-mutator" target="_blank" rel="noopener noreferrer">
-          <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
-          Get Pro for $19.95
-        </a>
+      <div>
+        <h2 id="preset-mutator-activation-title">Activate Pro</h2>
+        <p>Paste your Gumroad license key into <a href="/preset-mutator-pro/">Preset Mutator Pro</a>. Gumroad license-key verification needs an internet connection. Earlier signed Pro tokens still work.</p>
+        <a class="text-action" href="https://gumroad.com/license-key-lookup" target="_blank" rel="noopener noreferrer">Find your Gumroad purchase</a>
+      </div>
+      <div class="preset-resources">
+        <p>Preset generation uses sound design rules. Source files stay on your device. Optional diagnostic reports are created locally for support.</p>
+        <nav class="preset-links" aria-label="Preset Mutator resources">
+          <a href="/preset-mutator/#demo">Try Pro demo</a>
+          {editions.map((edition) => (
+            <a href={edition.changelog}>{edition.name} v{edition.version} changelog</a>
+          ))}
+          <a href="/license/">License</a>
+          <a href="/contact/">Support</a>
+        </nav>
       </div>
     </section>
   </article>
 </BaseLayout>
 
 <style>
-  .listen-link {
+  .preset-mutator-sales-page {
+    gap: clamp(1.3rem, 3vw, 2rem);
+  }
+
+  .preset-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .75rem 1rem;
+  }
+
+  .preset-intro .page-title {
+    margin: .28rem 0 .4rem;
+  }
+
+  .preset-intro .page-lead {
+    max-width: 59ch;
+    margin: 0;
+  }
+
+  .preset-back,
+  .text-action,
+  .preset-links a {
+    font-size: .88rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+
+  .preset-brand {
+    width: clamp(3rem, 9vw, 6rem);
+    height: auto;
+  }
+
+  .preset-trust,
+  .mode-copy p,
+  .preset-support p {
+    color: var(--muted);
+    font-size: .9rem;
+  }
+
+  .preset-trust { margin-top: .55rem; }
+  .preset-actions,
+  .preset-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .45rem .8rem;
+  }
+
+  .preset-actions { grid-column: 1 / -1; }
+  .text-action, .preset-links a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: .22em;
   }
+
+  .preset-modes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(.65rem, 1.8vw, 1rem);
+  }
+
+  .preset-mode {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--card-border);
+    border-radius: 15px;
+    background: var(--card);
+    color: var(--text);
+  }
+
+  .preset-mode:hover,
+  .preset-mode:focus-visible {
+    border-color: var(--accent-strong);
+    text-decoration: none;
+  }
+
+  .preset-mode img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 900 / 570;
+    object-fit: contain;
+    border-bottom: 1px solid var(--card-border);
+    background: #171922;
+  }
+
+  .mode-copy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: .35rem;
+    padding: .8rem .9rem;
+  }
+
+  .mode-copy h2,
+  .preset-support h2 {
+    margin: 0;
+    font-size: 1.18rem;
+    line-height: 1.25;
+  }
+
+  .mode-copy p { margin: 0; line-height: 1.42; }
+  .mode-open {
+    margin-top: auto;
+    padding-top: .35rem;
+    color: var(--accent-strong);
+    font-size: .88rem;
+    font-weight: 700;
+  }
+  .preset-mode:hover .mode-open { text-decoration: underline; }
+
+  .preset-support {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .85rem 1.4rem;
+  }
+
+  .preset-support h2 { margin-bottom: .45rem; }
+  .preset-support h2[id] { scroll-margin-top: 1.5rem; }
+  .preset-support p a { text-decoration: underline; }
+  .preset-formats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .4rem .8rem;
+    margin: 0 0 .6rem;
+    list-style: none;
+    font-size: .87rem;
+  }
+  .preset-formats code { display: block; color: var(--muted); overflow-wrap: anywhere; }
+  .preset-resources {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--card-border);
+    padding-top: .85rem;
+  }
+  .preset-links { row-gap: 0; }
+
+  @media (max-width: 660px) {
+    .preset-modes, .preset-support { grid-template-columns: minmax(0, 1fr); }
+    .preset-intro { align-items: start; }
+    .preset-brand { margin-top: .5rem; }
+  }
+
   .preset-edition-compare {
     --edition-rule: var(--card-border);
     --edition-pro-bg: color-mix(in srgb, var(--accent) 10%, var(--bg-alt));
